@@ -1895,14 +1895,26 @@ p.subtitle {
 
 [data-theme='list'] .history-entry {
     color: var(--text-muted);
-    /* 青笺行没有主卡（--container-bg: transparent）：页脚不该再带卡片圆角。
-       底色用「半透明纸 + 模糊」而不是实色 —— 页面本身是渐变光晕，
-       实色块会和背景之间出现一条明显的色带接缝。 */
+    /* 青笺行没有主卡（--container-bg: transparent），所以不能沿用 bubble 的
+       「吸底 + 不透明底」：任何实色/半透明底都会在渐变页面上留下矩形接缝
+       （截图里那条贴着的浅色横条）；只做模糊又会让按钮从文字底下透出来。
+       这里直接取消吸底 —— 入口跟着内容排在最后，滚到底才出现，最干净。 */
+    position: static;
     border-radius: 0;
-    background: rgba(247, 246, 243, 0.86);
-    backdrop-filter: blur(10px) saturate(120%);
-    -webkit-backdrop-filter: blur(10px) saturate(120%);
-    border-top-color: rgba(55, 53, 47, 0.08);
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-top-color: rgba(55, 53, 47, 0.1);
+    box-shadow: none;
+    /* 没有卡片边框可对齐，分隔线就对齐到按钮列：收回卡片内边距的负边距，
+       让分隔线两端与上方按钮严格同宽。
+       注意 `width: auto` 在 <button> 上是 fit-content（表单控件规则），会缩成
+       「文字宽」的小胶囊，必须显式 100%。 */
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 0;
+    padding-right: 0;
 }
 
 /* ===== UI-14 B4：自定义按钮模态框适配 list 主题 =====
