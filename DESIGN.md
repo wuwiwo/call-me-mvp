@@ -164,6 +164,7 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 - 新增主题后，`tools/theme-layer.mjs` 里对 `themes.valid` 的正则要同步，属有意契约变更，需在提交信息里写明。
 - **主题来源可追溯**：若配色/形状来自 StyleKit（`stylekit_search_styles` / `get_style` 的 tokens + brief），令牌值必须与来源一致，不得自造色值；偏离要写成注释说明。
 - **StyleKit `lint` 在原生 CSS 上不适用**：它按 Tailwind class token 校验，本项目无 Tailwind，会返回 `Status: inconclusive · No statically readable class tokens`。此时不要口头宣称「符合风格」，改用 computed style 取证（`border-*-width` / `border-radius` / `box-shadow` / `backdrop-filter` / `transform` / 字重 / 动画名）逐条对照该风格的 brief。
+- **`rounded-none` 风格必须全量归零**：野兽派第一轮只覆盖主卡/按钮/顶栏/菜单容器，结果菜单 hover 仍是薄荷半透明圆角条、回执卡与冷却条仍是圆角、toast 仍是毛玻璃。第二轮改成 `[data-theme='brutal'] * { border-radius: 0 !important }` + 逐类硬边化（弹层、toast、回执卡、表单、语言菜单、onboarding）。**新增任何组件后要按这条复查**：`border-radius` > 0、`box-shadow` 模糊半径 > 0、`backdrop-filter` ≠ none，三者都应为 0/0/none。例外只有菜单里的主题缩略图 `.theme-swatch` 内部 SVG —— 那是**被预览主题自己的形制**，属内容而非装饰。
 
 ## 7. 文案与多语言
 

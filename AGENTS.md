@@ -253,6 +253,7 @@ LocalStorage key：
 - 主题体系（UI-20）：四主题 `bubble` / `list` / `ink` / `brutal`，存储值写在 `config.js` 的 `themes.valid`，展示名走 i18n `theme.*`；`js/modules/theme.js` 是 `appTheme` 与 `<html data-theme>` 的**唯一写入者**，`state.js` 按 `themes.valid` 校验，非法值静默回落到 `bubble`。新增主题 = `config.js` 加名字 + `index.css` 加 `[data-theme='x']` 令牌块 + `index.html` `#morePanel` 加菜单项 + 四语言 `translations.js`，并同步 `tools/theme-layer.mjs` 的 `themes.valid` 正则（属**有意契约变更**，要写进提交信息）。
 - `index.css` 的 `--container-pad-x` / `--container-pad-bottom`（UI-20）：**派生自** `--container-padding`，主题只写单值就自动跟随；页脚宽度是 `calc(100% + var(--container-pad-x) * 2)`，所以主题里**不能**把 `--container-padding` 写成多值简写（会让 calc 整条失效、页脚缩成内容宽）。list 主题因用了三值简写，才显式钉 `16px` / `24px`。
 - 野兽派主题（UI-20，`brutal`）：风格来源 StyleKit `neo-brutalist`，硬约束是 2px/3px 纯黑边框、4px/8px **零模糊**硬阴影、全直角、禁渐变与半透明淡化、hover 加阴影并向左上位移、active 位移量必须等于阴影像素（压平）。焦点态是 `outline: 3px solid #ff006e` **加**粉色硬阴影 —— 只写 outline 在硬阴影上不可见。该风格的 StyleKit `lint` 对本项目（原生 CSS、无 Tailwind class）返回 `inconclusive`，不得当作通过凭证，要用 computed style / 像素统计取证。
+- 野兽派覆盖口径（UI-20b）：`rounded-none` 是全量约束，靠 `[data-theme='brutal'] * { border-radius: 0 !important }` 兜底，**新增组件默认即直角**；但仍需检查另两类残留 —— `box-shadow` 模糊半径必须为 0、`backdrop-filter` 必须为 none（弹层/toast/回执卡/表单/语言菜单/onboarding 都已逐类硬边化）。唯一例外是菜单里的 `.theme-swatch` 内部 SVG：那是被预览主题自己的形制，属内容不算装饰。改完用「全 DOM 扫描」自检：遍历可见元素，`borderRadius>0 || shadowBlur>0 || backdropFilter≠none` 必须为空。
 - 测试环境差异：本机 Chrome 158 把 `align-items: flex-start` 的 computed 值规范化为 `flow-start`，`tools/ui-layout.mjs` 已用 `isTopAligned()` 同时接受两种写法；不要把它改回单值比较，否则会在新 Chrome 上误报。
 
 ## 修改流程

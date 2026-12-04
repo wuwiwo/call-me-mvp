@@ -2092,6 +2092,10 @@ p.subtitle {
 /* 顶栏与主卡：几何边框代替阴影层次 */
 [data-theme='brutal'] .top-bar {
     border-bottom-width: 3px;
+    /* --topbar-blur 已归零，但 `blur(0px) saturate(160%)` 的计算值仍是 filter 链，
+       在野兽派里直接去掉整条滤镜，避免「没有模糊却还在做合成」的假毛玻璃 */
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
 }
 
 [data-theme='brutal'] .container {
@@ -2238,6 +2242,199 @@ p.subtitle {
     [data-theme='brutal'] .top-bar {
         border-bottom-width: 4px;
     }
+}
+
+/* ===== UI-20b：野兽派残余覆盖（第二轮）=====
+   第一轮只覆盖了主卡/按钮/顶栏/菜单容器，截图仍看到「菜单 hover 还是薄荷半透明圆角条、
+   主题色卡是圆角、回执卡与冷却条是圆角半透明底、toast 是毛玻璃圆角」——这些不是风格判断分歧，
+   而是**没被令牌覆盖到的组件**。StyleKit 的 neo-brutalist 是「rounded-none」的全量约束，
+   所以这里用一次全量归零 + 逐类硬边化补齐，不再逐个找选择器漏项。 */
+
+/* 1) 圆角全量归零：风格要求 rounded-none，任何组件都不得保留圆角。
+      `!important` 是必需的——这里要压过组件层的 var(--radius-*) 与各断点覆盖。 */
+[data-theme='brutal'] *,
+[data-theme='brutal'] *::before,
+[data-theme='brutal'] *::after {
+    border-radius: 0 !important;
+}
+
+/* 2) 毛玻璃与模糊阴影一律换成硬边缘（Do：硬边缘阴影，禁用 blur / 半透明淡化） */
+[data-theme='brutal'] .modal,
+[data-theme='brutal'] .notification,
+[data-theme='brutal'] .modal-content,
+[data-theme='brutal'] .onboarding-modal,
+[data-theme='brutal'] .onboarding-overlay {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+[data-theme='brutal'] .language-menu,
+[data-theme='brutal'] .notification,
+[data-theme='brutal'] .onboarding-modal,
+[data-theme='brutal'] .countdown,
+[data-theme='brutal'] .modal-content {
+    background: #ffffff;
+    border: 2px solid #000000;
+    box-shadow: 4px 4px 0 0 #000000;
+}
+
+[data-theme='brutal'] .modal-content {
+    border-width: 3px;
+    box-shadow: 8px 8px 0 0 #000000;
+}
+
+/* 3) 菜单行：hover/focus 用反白块，不用薄荷 10% 半透明底 */
+[data-theme='brutal'] .more-item:hover,
+[data-theme='brutal'] .more-item:focus-visible {
+    background: #000000;
+    color: #ffffff;
+}
+
+[data-theme='brutal'] .more-item:hover > i:first-child,
+[data-theme='brutal'] .more-item:focus-visible > i:first-child {
+    color: #ffffff;
+}
+
+/* 主题色卡：白纸黑框的小方块（内部 SVG 是该主题自己的缩略，属内容不算装饰渐变） */
+[data-theme='brutal'] .theme-swatch {
+    border: 2px solid #000000;
+    background: #ffffff;
+    padding: 0;
+}
+
+/* 4) 回执卡 / 冷却条：白底黑框，不用浅薄荷与半透明灰 */
+[data-theme='brutal'] .countdown {
+    border: 2px solid #000000;
+}
+
+[data-theme='brutal'] .countdown-bar {
+    background: #ffffff;
+    border: 2px solid #000000;
+    color: #000000;
+}
+
+[data-theme='brutal'] .countdown-bar-icon {
+    background: #ccff00;
+    border: 2px solid #000000;
+    color: #000000;
+}
+
+[data-theme='brutal'] .receipt-status {
+    background: #ffffff;
+    border: 2px solid #000000;
+    color: #000000;
+    font-weight: 800;
+}
+
+[data-theme='brutal'] .receipt-status.read {
+    background: #ccff00;
+    color: #000000;
+    animation: none;
+}
+
+[data-theme='brutal'] .receipt-status.read i {
+    color: #000000;
+}
+
+[data-theme='brutal'] .receipt-status.timeout {
+    background: #ff9500;
+    color: #000000;
+}
+
+[data-theme='brutal'] .receipt-status.timeout i {
+    color: #000000;
+}
+
+/* 5) 顶部 toast：白底黑字黑框，成功/失败用左侧粗色条区分（不靠半透明底） */
+[data-theme='brutal'] .notification {
+    color: #000000;
+    font-weight: 800;
+}
+
+[data-theme='brutal'] .notification.sent {
+    border-left: 8px solid #000000;
+}
+
+[data-theme='brutal'] .notification.sent i {
+    color: #000000;
+}
+
+[data-theme='brutal'] .notification.error {
+    border-left: 8px solid #ff006e;
+}
+
+[data-theme='brutal'] .notification.error i {
+    color: #cc0057;
+}
+
+/* 6) 头像、图标按钮、表单控件：黑边方块 */
+[data-theme='brutal'] .emoji-avatar {
+    background: #ffffff;
+    border: 2px solid #000000;
+    box-shadow: 2px 2px 0 0 #000000;
+}
+
+[data-theme='brutal'] .mode-toggle {
+    background: #ffffff;
+    border: 2px solid #000000;
+}
+
+[data-theme='brutal'] .form-group input,
+[data-theme='brutal'] .btn-text {
+    background: #ffffff;
+    border: 2px solid #000000;
+    color: #000000;
+}
+
+[data-theme='brutal'] .emoji-option {
+    background: #ffffff;
+    border: 2px solid #000000;
+}
+
+[data-theme='brutal'] .emoji-option.active {
+    background: #ccff00;
+    color: #000000;
+}
+
+[data-theme='brutal'] .btn-secondary,
+[data-theme='brutal'] .onboarding-btn-secondary {
+    background: #ffffff;
+    border: 2px solid #000000;
+    color: #000000;
+    box-shadow: 3px 3px 0 0 #000000;
+}
+
+[data-theme='brutal'] .onboarding-btn-primary {
+    background: #ccff00;
+    border: 2px solid #000000;
+    color: #000000;
+    box-shadow: 3px 3px 0 0 #000000;
+}
+
+/* 主保存按钮：粉底 + 黑字（白字在 #ff006e 上只有 3.6:1，黑字 5.8:1）
+   并套黑边 + 硬阴影，与其他野兽派控件同构 */
+[data-theme='brutal'] .save-btn {
+    background: #ff006e;
+    border: 2px solid #000000;
+    color: #000000;
+    box-shadow: 3px 3px 0 0 #000000;
+    font-weight: 800;
+}
+
+[data-theme='brutal'] .modal-header {
+    border-bottom: 2px solid #000000;
+}
+
+/* 7) 语言菜单项：hover 反白，选中项柠檬底 */
+[data-theme='brutal'] .language-option:hover,
+[data-theme='brutal'] .language-option:focus-visible {
+    background: #000000;
+    color: #ffffff;
+}
+
+[data-theme='brutal'] .language-option.active {
+    background: #ccff00;
+    color: #000000;
 }
 
 /* 移动端优化 */
