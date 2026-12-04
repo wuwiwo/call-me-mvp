@@ -80,7 +80,12 @@ export const CONFIG = {
         },
         // 全局点击音效（UI-14 A2）。带 `data-no-click-sound` 的元素不触发它
         // （已有专属音效的控件，例如头像、bubble-btn）。
-        click: 'sounds/click-soft.wav'
+        click: 'sounds/click-soft.wav',
+        // 格式/解码兜底（iOS 某些版本对 wav 支持不稳，且 canPlayType 不可靠）：
+        // 主文件触发 error / NotSupportedError 时，sounds.js 自动改用这里的备用文件。
+        fallbacks: {
+            'sounds/click-soft.wav': 'sounds/default-click.m4a'
+        }
     },
     //按钮
     buttons: {

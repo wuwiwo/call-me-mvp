@@ -16,7 +16,7 @@
 
 ```bash
 npm test                                # = node tools/run-all.mjs
-                                        #   lint + 8 个套件 + check-worktree，串行，约 4 分钟
+                                        #   lint + 14 个套件 + check-worktree，串行，约 7 分钟
 npm run test:quick                      # 只跑 lint + check-worktree（几秒）
 node tools/run-all.mjs                  # 等价于 npm test
 node tools/run-all.mjs --skip-browser   # 等价于 npm run test:quick
@@ -41,6 +41,12 @@ node tools/cooldown.mjs             # CM-006：87 项断言
 node tools/history-language.mjs     # CM-007：107 项断言
 node tools/receipt-lifecycle.mjs    # CM-008：54 项断言（约 2 分钟）
 node tools/password-gate.mjs        # CM-010：60 项断言
+node tools/sounds.mjs               # 音频链路 / iOS：34 项断言
+node tools/theme-layer.mjs          # S2：40 项断言
+node tools/theme-entry.mjs          # S3：77 项断言
+node tools/components.mjs           # S4：111 项断言
+node tools/pwa.mjs                  # S5：46 项断言
+node tools/ui-layout.mjs            # UI-15 版式：80 项断言
 ```
 
 ### 手工反向验证（不进 CI、不进 run-all）
@@ -92,7 +98,7 @@ npm test            # = node tools/run-all.mjs
 
 | 文件                                      | 用途                                                                                                                                              |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `run-all.mjs`                             | **统一入口**（CM-009）：串行跑 lint + 8 个套件 + `check-worktree.mjs`，逐项报套件名/断言汇总/退出码，任一失败整体非零                             |
+| `run-all.mjs`                             | **统一入口**（CM-009）：串行跑 lint + 14 个套件 + `check-worktree.mjs`，逐项报套件名/断言汇总/退出码，任一失败整体非零                             |
 | `chrome-path.mjs`                         | 套件共用的 Chrome 可执行文件解析（CM-009）：`<套件>_CHROME` > `CHROME_PATH` > 常见安装路径 > `which`                                              |
 | `server.mjs`                              | 零依赖静态服务器，服务仓库根目录（可选，供复用外部服务器时使用）                                                                                  |
 | `e2e.mjs`                                 | CM-002：CDP 驱动真实浏览器，29 项断言                                                                                                             |
@@ -111,6 +117,7 @@ npm test            # = node tools/run-all.mjs
 | `negative-receipt-lifecycle.mjs`          | CM-008：反向验证（从基线 ref 取原文覆盖 1 个被测源码）                                                                                            |
 | `password-gate.mjs`                       | CM-010：访问提示触发语义 / 单一来源 / 诚实文案，60 项断言                                                                                         |
 | `negative-password-gate.mjs`              | CM-010：反向验证（从基线 ref 取原文覆盖 2 个被测文件）                                                                                            |
+| `sounds.mjs`                              | 音频链路 / iOS 适配：config↔PRECACHE 覆盖、wav 格式与峰值、四类 iOS 失败路径（currentTime 同步抛错 / NotAllowed 解锁重试 / 解码失败切 m4a），34 项断言 |
 | `theme-layer.mjs`                         | S2：主题层（data-theme + 持久化 + 防闪），40 项断言                                                                                               |
 | `theme-entry.mjs`                         | S3：切换入口（甲顶栏 / ⋯ 菜单 / 新主题布局 / 首页内历史视图），77 项断言                                                                          |
 | `components.mjs`                          | S4：组件化（接口标准化 + 语言下拉 / ⋯ 菜单 / 模态框 / 图标选择器 / 确认对话框行为不变），87 项断言                                                |

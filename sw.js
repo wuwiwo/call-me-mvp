@@ -54,6 +54,9 @@ const PRECACHE = [
     './icons/icon-maskable-512.png',
     './sounds/cat-meow.mp3',
     './sounds/click-soft.wav',
+    // click 的格式兜底（见 config.js 的 soundEffects.fallbacks）：离线时也必须可取，
+    // 否则 wav 不可用的设备会连备用文件都拿不到。
+    './sounds/default-click.m4a',
     './sounds/dog-bark.mp3',
     './sounds/error-notification.wav',
     './sounds/lion-roaring.mp3',
