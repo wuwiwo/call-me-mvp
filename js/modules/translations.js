@@ -18,7 +18,7 @@ export const TRANSLATIONS = {
             // 名字是**用户可见文案**，改它要同步 tools/theme-entry.mjs 的 golden 断言。
             bubble: '浮光絮语',
             list: '青笺行',
-            ink: '墨白',
+            clay: '粘土拟态',
             brutal: '野兽派'
         },
         // UI-14 A4：音效开关（首页 ⋯ 菜单）。历史页无菜单，只读 soundEnabled。
@@ -132,7 +132,7 @@ export const TRANSLATIONS = {
             // B1：保留「光 / 纸笺」意象，不做字面直译。
             bubble: 'Gleam Whisper',
             list: 'Cyan Scroll',
-            ink: 'Ink & Paper',
+            clay: 'Claymorphism',
             brutal: 'Neo-Brutalist'
         },
         sound: {
@@ -245,7 +245,7 @@ export const TRANSLATIONS = {
             // B1：「浮光」（揺らめく光）／「青箋」（青い便箋）。
             bubble: '浮光の便り',
             list: '青箋の行',
-            ink: '墨白の紙',
+            clay: 'クレイモルフィズム',
             brutal: 'ネオ・ブルータリスト'
         },
         sound: {
@@ -358,7 +358,7 @@ export const TRANSLATIONS = {
             // B1：「잔물결 빛」（물결처럼 일렁이는 빛）／「푸른 전장（箋）」（푸른 편지지).
             bubble: '잔물결 빛',
             list: '푸른 전장',
-            ink: '묵백지',
+            clay: '클레이모피즘',
             brutal: '네오 브루탈리스트'
         },
         sound: {

@@ -66,7 +66,7 @@ history.css        历史页样式（依赖 index.css 的变量）
 | `--color-accent` | `#337ea9` | 4.47:1 | 3.95:1 | 描边、选中底块、聚光圆环、实心按钮底（非文字） |
 | `--color-accent-text` | `#2a6c93` | 5.73:1 | 4.98:1 | 强调**文字**（菜单选中项、链接、状态文字） |
 
-基色 `#337ea9` 当文字只有 4.47:1，低于正文阈值，所以文字一律走加深的 `--color-accent-text`；描边与底块只需要 3:1，继续用基色，避免整页视觉变重。墨白主题把这两个角色一起收成墨色（`#1c1b19`，白底 17.21:1、悬停面 `#f6f5f1` 上 15.78:1、7% 墨色选中底上 14.97:1）。野兽派沿用同一规则：粉 `#ff006e` 只做底块/描边（白底 3.83:1），文字角色换 `#cc0057`（白底 5.67:1、柠檬块上 4.82:1）。
+基色 `#337ea9` 当文字只有 4.47:1，低于正文阈值，所以文字一律走加深的 `--color-accent-text`；描边与底块只需要 3:1，继续用基色，避免整页视觉变重。粘土拟态把文字角色换成深梅 `#7c3f58`（白底 7.68:1、粉底 4.55:1、奶油 6.92:1、薄荷 6.00:1、柠檬 5.33:1、天蓝 5.80:1），而基色粉 `#f8b4d9` 只做底块与描边（白底 2.6:1，绝不承字）；薰衣草 `#c4b5fd` 只有 4.15:1，只做图标块不承字。野兽派沿用同一规则：粉 `#ff006e` 只做底块/描边（白底 3.83:1），文字角色换 `#cc0057`（白底 5.67:1、柠檬块上 4.82:1）。
 
 
 ---
@@ -127,7 +127,7 @@ history.css        历史页样式（依赖 index.css 的变量）
 
 | 主题 | 定位 | 底与分隔线 |
 | --- | --- | --- |
-| `bubble` / `ink` | `sticky` 吸在卡片底部（卡片有不透明表面，吸底不会穿帮） | 横贯卡片全宽（负边距外扩），实色底 + 顶部分隔线 |
+| `bubble` / `clay` / `brutal` | `sticky` 吸在卡片底部（卡片有不透明表面，吸底不会穿帮） | 横贯卡片全宽（负边距外扩），实色底 + 顶部分隔线；clay 把分隔线换成 `inset 0 3px 6px` 的柔和内阴影，底角跟随卡片 32 圆角 |
 | `list` | `static`（**不吸底**） | 与按钮列同宽（`width: 100%`、无负边距），透明底 + 顶部分隔线 |
 
 list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何底都会留下矩形接缝；只做 `backdrop-filter` 又会让按钮从文字下透出来。所以 list 主题取消吸底，入口跟着内容排在最后。若将来给 list 主题加回吸底，必须同时解决「渐变背景上的接缝 + 透字」两个问题。
@@ -144,10 +144,10 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 | --- | --- | --- | --- |
 | `bubble` | 浮光絮语 | 玻璃拟态 + 金色流光 | 半透明卡（72% 白 + 16px 模糊）、金色流动标题、胶囊按钮（圆角 10）、图标 6 色循环 |
 | `list` | 青笺行 | 薄荷清单 | 无主卡直铺、左对齐、薄荷渐变标题、14 圆角、图标底 36 |
-| `ink` | 墨白 | 纸面墨线 | 实底白纸 + 1px 墨线、纯墨标题（静止不流光）、6 圆角、无阴影无模糊、图标统一墨色、强调色收为墨色（`--accent` / `--notion-blue` / `--accent-soft`） |
+| `clay` | 粘土拟态 | 粘土拟态（StyleKit `claymorphism`） | 奶油→粉→薰衣草对角渐变底、白面 32 圆角、每个表面三层 clay 阴影（外阴影 + 内侧高光 + 内侧暗边，无描边）、按钮 24 圆角、按压缩放 `scale(1.05,0.9)` + 深 inset、缓动 `cubic-bezier(.34,1.56,.64,1)`、图标块四色淡彩循环、文字全走深梅（禁纯黑） |
 | `brutal` | 野兽派 | 新野兽派（StyleKit `neo-brutalist`） | 2px（移动）/3px（桌面）纯黑边框、硬边缘阴影 4/8px 零模糊、全直角、副标题纯黑高对比、图标块四色循环（柠檬/青/粉/橙）带黑边、焦点=3px 粉环 + 粉色硬阴影、active 位移 4px 完全压平 |
 
-> **主题只覆盖「语义角色」，不覆盖基色。** 组件 CSS 一律消费 `--color-accent` / `--color-accent-text` / `--color-accent-soft`（`css/tokens.css` 的语义层），不直接写 `var(--notion-blue)` 这类调色板条目；主题切色因此只需改语义层。墨白主题就是这样把强调色收成墨色的 —— 一旦主题去改 `--notion-blue`/`--accent`，等于改调色板，下一个主题就会继承到错误的基色。
+> **主题只覆盖「语义角色」，不覆盖基色。** 组件 CSS 一律消费 `--color-accent` / `--color-accent-text` / `--color-accent-soft`（`css/tokens.css` 的语义层），不直接写 `var(--notion-blue)` 这类调色板条目；主题切色因此只需改语义层。粘土拟态只把强调色与文字层级换成深梅/淡彩，没有动 `--notion-blue` 这类基色 —— 一旦主题去改 `--notion-blue`/`--accent`，等于改调色板，下一个主题就会继承到错误的基色。
 >
 > **例外**：`tools/pwa.mjs` 从 `index.css:root` 读取 `--accent` / `--notion-gray` 字面 hex 与 `manifest.json` 比对，这几个基色必须留在 `index.css`，且不能被主题覆盖。
 
@@ -162,6 +162,7 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 - 令牌轴清单见 `:root` 里的「主题轴令牌（S3）」注释块：`--title-*`、`--bg-glow-*`、`--topbar-*`、`--container-*`、`--btn-*`。新主题优先只动这些。
 - `--btn-justify` 改的是**卡内对齐**；「每行几个按钮」属于 `buttonDisplayMode`，主题不得覆盖。
 - 新增主题后，`tools/theme-layer.mjs` 里对 `themes.valid` 的正则要同步，属有意契约变更，需在提交信息里写明。
+- **删除主题的兼容行为**：`state.js` 按 `themes.valid` 校验存量 `appTheme`，命中不了就静默回落 `bubble`，不做迁移提示。UI-21 删除 `ink`（墨白）后，老用户存在 `appTheme='ink'` 会看到页面变成浮光絮语 —— 这是**有意行为**，不是数据损坏；不要为此加 localStorage 改写逻辑。
 - **主题来源可追溯**：若配色/形状来自 StyleKit（`stylekit_search_styles` / `get_style` 的 tokens + brief），令牌值必须与来源一致，不得自造色值；偏离要写成注释说明。
 - **StyleKit `lint` 在原生 CSS 上不适用**：它按 Tailwind class token 校验，本项目无 Tailwind，会返回 `Status: inconclusive · No statically readable class tokens`。此时不要口头宣称「符合风格」，改用 computed style 取证（`border-*-width` / `border-radius` / `box-shadow` / `backdrop-filter` / `transform` / 字重 / 动画名）逐条对照该风格的 brief。
 - **`rounded-none` 风格必须全量归零**：野兽派第一轮只覆盖主卡/按钮/顶栏/菜单容器，结果菜单 hover 仍是薄荷半透明圆角条、回执卡与冷却条仍是圆角、toast 仍是毛玻璃。第二轮改成 `[data-theme='brutal'] * { border-radius: 0 !important }` + 逐类硬边化（弹层、toast、回执卡、表单、语言菜单、onboarding）。**新增任何组件后要按这条复查**：`border-radius` > 0、`box-shadow` 模糊半径 > 0、`backdrop-filter` ≠ none，三者都应为 0/0/none。例外只有菜单里的主题缩略图 `.theme-swatch` 内部 SVG —— 那是**被预览主题自己的形制**，属内容而非装饰。

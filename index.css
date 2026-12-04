@@ -1961,94 +1961,6 @@ p.subtitle {
     background: #0fa480;
 }
 
-/* ===== [data-theme="ink"]：墨白（UI-18，第三个主题） =====
- *
- * 设计口径来自 ui-skills：
- * - wshobson/visual-design-foundations：字阶/间距/图标系统、标题行高 1.1–1.3
- * - jakubkrehel/better-colors：只用明度做层级、不得凭感觉报对比度
- *
- * 与另两个主题的差异（不新增 DOM，只靠令牌 + 少量结构规则）：
- * - 浮光絮语：玻璃拟态 + 金色流光标题 + 胶囊按钮（圆角 10）
- * - 青笺行：薄荷强调 + 左对齐 + 无卡直铺
- * - 墨白：纸面墨线 —— 实底白纸、1px 墨线、6px 小圆角、无阴影无模糊、标题静止
- *
- * 为什么"看得出换了主题"：标题从彩色渐变变纯墨、卡片从半透明玻璃变实底、
- * 按钮从奶油胶囊变纸上细框、图标从 6 色循环变统一墨色。 */
-[data-theme='ink'] {
-    /* 标题：实心墨色（沿用渐变机制，两端同色即纯色） */
-    --title-size: 2.75rem;
-    --title-align: center;
-    --title-gradient: linear-gradient(180deg, #1c1b19 0%, #1c1b19 100%);
-    /* 背景不放彩色光晕，只留纸底 */
-    --bg-glow-a: transparent;
-    --bg-glow-b: transparent;
-    /* 顶栏：纸白实底 + 墨线，不做玻璃 */
-    --topbar-bg: #fdfcf9;
-    --topbar-blur: 0px;
-    --topbar-border: rgba(28, 27, 25, 0.12);
-    --topbar-shadow: none;
-    /* 主卡：实底白纸 + 墨线，无阴影 */
-    --container-bg: #ffffff;
-    --container-border: rgba(28, 27, 25, 0.1);
-    --container-shadow: none;
-    --container-padding: var(--space-6);
-    /* 按钮：小圆角、居中、图标底收小 */
-    --btn-radius: 6px;
-    --btn-justify: center;
-    --btn-icon-size: 28px;
-    --btn-gap: var(--space-3);
-    /* 强调色收为墨色：选中行、焦点环、主按钮全部走同一墨色。
-       只覆盖**语义角色**（--color-accent / --color-accent-soft），
-       不覆盖 --accent / --notion-blue 这类基色 —— 基色是调色板，主题不该改调色板。 */
-    --color-accent: #1c1b19;
-    --color-accent-text: #1c1b19;
-    --color-accent-soft: rgba(28, 27, 25, 0.07);
-}
-
-/* 纸底：覆盖 body 的渐变，换成单色纸面 */
-[data-theme='ink'] body {
-    background: #fbfaf7;
-}
-
-[data-theme='ink'] .top-bar,
-[data-theme='ink'] .container {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-}
-
-/* 墨白主题要「静止」：去掉标题流光，渐变退化为纯色 */
-[data-theme='ink'] .dynamic-title {
-    animation: none;
-    background-size: 100% auto;
-}
-
-[data-theme='ink'] .bubble-btn {
-    background: #ffffff;
-    border-color: rgba(28, 27, 25, 0.14);
-    box-shadow: none;
-    font-weight: 600;
-}
-
-/* 图标从 6 色循环收敛为统一墨色（源顺序晚于 6n 规则） */
-[data-theme='ink'] .bubble-btn .bubble-content i {
-    background: color-mix(in srgb, #1c1b19 7%, transparent);
-    color: #1c1b19;
-}
-
-/* 悬浮只换底色与描边，不做位移 —— 纸上不该有"浮起" */
-@media (hover: hover) and (pointer: fine) {
-    [data-theme='ink'] .bubble-btn:hover {
-        background: #f6f5f1;
-        border-color: rgba(28, 27, 25, 0.3);
-        box-shadow: none;
-        transform: none;
-    }
-}
-
-[data-theme='ink'] .bubble-btn:active {
-    transform: scale(0.98);
-}
-
 /* ===== UI-20：第四个主题「野兽派」（brutal）=====
    风格来源：StyleKit `neo-brutalist`（tokens + brief，MCP 实取）。
    该风格的硬约束：2px/4px 纯黑边框、硬边缘阴影（无模糊）、直角、
@@ -2437,7 +2349,506 @@ p.subtitle {
     color: #000000;
 }
 
+/* ===== UI-21：第三个主题「粘土拟态」（clay）=====
+   风格来源：StyleKit `claymorphism`（tokens + brief，MCP 实取 2026-12-04）。
+   硬约束（照抄 brief，不自造）：
+   - 圆角必须大：cards 32px / buttons 24px / inputs 16px，**禁止**直角与小圆角
+   - 每个表面都是「外阴影 + 内侧高光 + 内侧暗边」三层组合，**禁止**单层与硬边缘阴影
+   - 只用糖果淡彩（粉 #f8b4d9 / 奶油 #fef3c7 / 薄荷 #a7f3d0 / 薰衣草 #c4b5fd / 柠檬 #fcd34d / 天蓝 #b6e9ff）
+   - 文字用深梅 #7c3f58，**禁止**纯黑
+   - 按压 = Squash & Stretch（横向变宽、纵向压扁）+ 加深内阴影；缓动必须带回弹
+     cubic-bezier(0.34, 1.56, 0.64, 1) 300ms，**禁止**线性缓动
+   - hover 上浮 -4px 并加大外阴影
+   对比度：深梅 #7c3f58 在奶油 6.92:1 / 白 7.68:1 / 粉 4.55:1 / 薄荷 6.00:1 / 柠檬 5.33:1 / 天蓝 5.80:1，
+   都过 AA 正文；薰衣草 #c4b5fd 只有 4.15:1，只做图标块不用来承字。 */
+[data-theme='clay'] {
+    /* 页面：奶油→粉→薰衣草的柔和对角渐变（brief: bg-gradient-to-br from-amber-100 via-pink-100 to-purple-100） */
+    --bg-glow-a: transparent;
+    --bg-glow-b: transparent;
+    /* 标题：粉紫渐变但只用中深两档，保证大字 3:1 以上 */
+    --title-size: 3rem;
+    --title-align: center;
+    --title-gradient: linear-gradient(110deg, #c2478a 0%, #7c3f58 100%);
+    /* 顶栏：半透明奶油 + 轻模糊 + 双层软阴影 */
+    --topbar-bg: rgba(255, 255, 255, 0.72);
+    --topbar-blur: 12px;
+    --topbar-border: rgba(124, 63, 88, 0.08);
+    --topbar-shadow: 0 8px 16px rgba(0, 0, 0, 0.06), inset 0 4px 8px rgba(255, 255, 255, 0.55);
+    /* 主卡：白面 + 32 圆角 + clay card 三层阴影，无描边 */
+    --container-bg: #ffffff;
+    --container-border: transparent;
+    --container-shadow:
+        12px 12px 24px rgba(0, 0, 0, 0.08),
+        inset 6px 6px 12px rgba(255, 255, 255, 0.6),
+        inset -4px -4px 8px rgba(0, 0, 0, 0.05);
+    --container-padding: var(--space-6);
+    /* 按钮：24 圆角、居中、图标块 30 */
+    --btn-radius: 24px;
+    --btn-justify: center;
+    --btn-icon-size: 30px;
+    --btn-gap: var(--space-3);
+    /* 强调色：粉只做底块与描边，文字角色走深梅（粉上 4.55:1，白上 7.68:1） */
+    --color-accent: #f8b4d9;
+    --color-accent-text: #7c3f58;
+    --color-accent-soft: rgba(248, 180, 217, 0.28);
+    /* 焦点环：淡彩在淡彩上读不出来，改用深梅（奶油底 6.92:1） */
+    --focus-ring-color: #7c3f58;
+    --focus-ring-width: 3px;
+    /* 文字层级：准时 clay 的「禁纯黑」，全部换成深梅的五档 alpha。
+       白底实测 4.50 / 4.92 / 5.47 / 6.04 / 6.80，保持原口径的单调递增与 ≥4.5。 */
+    --text-faint: rgba(124, 63, 88, 0.78);
+    --text-muted: rgba(124, 63, 88, 0.82);
+    --text-secondary: rgba(124, 63, 88, 0.86);
+    --text-soft: rgba(124, 63, 88, 0.9);
+    --text-strong: rgba(124, 63, 88, 0.95);
+    /* 圆润字体栈：有 Nunito 用 Nunito，其次 Quicksand / 系统圆体 */
+    --font-clay: 'Nunito', 'Quicksand', ui-rounded, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+[data-theme='clay'] body {
+    background: linear-gradient(135deg, #fef3c7 0%, #fce7f3 52%, #ede9fe 100%);
+    background-attachment: fixed;
+    font-family: var(--font-clay);
+    color: #7c3f58;
+}
+
+[data-theme='clay'] .container {
+    border-radius: 32px;
+}
+
+[data-theme='clay'] .dynamic-title {
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+/* 按钮：粉白渐变 + 三层 clay 阴影；按压缩放（Squash & Stretch） */
+[data-theme='clay'] .bubble-btn {
+    background: linear-gradient(180deg, #ffffff 0%, #fdf2f8 100%);
+    border-color: transparent;
+    color: #7c3f58;
+    font-weight: 700;
+    box-shadow:
+        8px 8px 16px rgba(0, 0, 0, 0.08),
+        inset 4px 4px 8px rgba(255, 255, 255, 0.6),
+        inset -2px -2px 4px rgba(0, 0, 0, 0.08);
+    transition:
+        transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+        background-color 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    [data-theme='clay'] .bubble-btn:hover {
+        background: linear-gradient(180deg, #ffffff 0%, #fce7f3 100%);
+        transform: translateY(-4px);
+        box-shadow:
+            12px 12px 24px rgba(0, 0, 0, 0.1),
+            inset 4px 4px 8px rgba(255, 255, 255, 0.65),
+            inset -2px -2px 4px rgba(0, 0, 0, 0.08);
+    }
+}
+
+[data-theme='clay'] .bubble-btn:active {
+    /* 粘土被按下：横向变宽、纵向压扁、内阴影加深（brief: active:scale-x-105 active:scale-y-90） */
+    transform: translateY(2px) scale(1.05, 0.9);
+    box-shadow:
+        2px 2px 4px rgba(0, 0, 0, 0.05),
+        inset 8px 8px 16px rgba(0, 0, 0, 0.15),
+        inset -4px -4px 8px rgba(255, 255, 255, 0.5);
+}
+
+/* 图标块：淡彩圆块 + 内高光，四色循环（薄荷 / 柠檬 / 天蓝 / 粉） */
+[data-theme='clay'] .bubble-btn .bubble-content i {
+    border: 0;
+    border-radius: 999px;
+    background: #a7f3d0;
+    color: #7c3f58;
+    box-shadow:
+        inset 3px 3px 6px rgba(255, 255, 255, 0.7),
+        inset -2px -2px 4px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme='clay'] .bubble-btn:nth-child(4n + 2) .bubble-content i {
+    background: #fcd34d;
+}
+
+[data-theme='clay'] .bubble-btn:nth-child(4n + 3) .bubble-content i {
+    background: #b6e9ff;
+}
+
+[data-theme='clay'] .bubble-btn:nth-child(4n + 4) .bubble-content i {
+    background: #f8b4d9;
+}
+
+/* 页脚入口：不做描边，用内阴影做一条柔和的分隔（clay 无 border） */
+[data-theme='clay'] .history-entry {
+    border-top: 0;
+    border-radius: 0 0 32px 32px;
+    background: linear-gradient(180deg, #ffffff 0%, #fff7fb 100%);
+    color: #7c3f58;
+    box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.04);
+}
+
+/* 顶栏控件：圆胶囊 + 软阴影，去掉玻璃描边 */
+[data-theme='clay'] .icon-btn,
+[data-theme='clay'] .language-toggle {
+    background: #ffffff;
+    border-color: transparent;
+    border-radius: 999px;
+    box-shadow:
+        4px 4px 8px rgba(0, 0, 0, 0.08),
+        inset 2px 2px 4px rgba(255, 255, 255, 0.5),
+        inset -1px -1px 2px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme='clay'] .emoji-avatar {
+    border-radius: 24px;
+    background: #ffffff;
+    box-shadow:
+        4px 4px 8px rgba(0, 0, 0, 0.08),
+        inset 2px 2px 4px rgba(255, 255, 255, 0.6);
+}
+
+/* 菜单：白面大圆角 + clay 阴影；行改胶囊，hover 粉底，选中粉底加粗 */
+[data-theme='clay'] .more-panel {
+    background: #ffffff;
+    border: 0;
+    border-radius: 24px;
+    box-shadow:
+        12px 12px 24px rgba(0, 0, 0, 0.1),
+        inset 6px 6px 12px rgba(255, 255, 255, 0.6),
+        inset -4px -4px 8px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme='clay'] .more-item {
+    border-radius: 16px;
+    color: #7c3f58;
+    transition:
+        background-color 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+        transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme='clay'] .more-item:hover,
+[data-theme='clay'] .more-item:focus-visible {
+    background: #fce7f3;
+    color: #7c3f58;
+}
+
+[data-theme='clay'] .more-item:hover > i:first-child,
+[data-theme='clay'] .more-item:focus-visible > i:first-child {
+    color: #7c3f58;
+}
+
+[data-theme='clay'] .more-item.active {
+    background: linear-gradient(180deg, #fce7f3 0%, #f8b4d9 100%);
+    color: #7c3f58;
+    font-weight: 800;
+    box-shadow: inset 2px 2px 6px rgba(255, 255, 255, 0.7), inset -2px -2px 6px rgba(219, 112, 147, 0.25);
+}
+
+[data-theme='clay'] .more-item.active .more-item-check {
+    color: #7c3f58;
+}
+
+[data-theme='clay'] .more-divider {
+    background: rgba(124, 63, 88, 0.1);
+    height: 2px;
+    border-radius: 999px;
+}
+
+/* 模态框 / 语言菜单 / toast：同一套 clay 表面 */
+[data-theme='clay'] .modal {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    background: rgba(124, 63, 88, 0.18);
+}
+
+[data-theme='clay'] .modal-content {
+    background: #ffffff;
+    border: 0;
+    border-radius: 32px;
+    box-shadow:
+        12px 12px 24px rgba(0, 0, 0, 0.12),
+        inset 6px 6px 12px rgba(255, 255, 255, 0.5),
+        inset -3px -3px 6px rgba(0, 0, 0, 0.06);
+}
+
+[data-theme='clay'] .modal-header {
+    border-bottom: 0;
+    box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme='clay'] .modal-footer {
+    background: rgba(248, 180, 217, 0.16);
+    border-top: 0;
+}
+
+[data-theme='clay'] .language-menu {
+    background: #ffffff;
+    border: 0;
+    border-radius: 24px;
+    box-shadow:
+        8px 8px 16px rgba(0, 0, 0, 0.1),
+        inset 4px 4px 8px rgba(255, 255, 255, 0.6);
+}
+
+[data-theme='clay'] .language-option {
+    border-radius: 16px;
+    color: #7c3f58;
+}
+
+[data-theme='clay'] .language-option:hover,
+[data-theme='clay'] .language-option:focus-visible {
+    background: #fce7f3;
+    color: #7c3f58;
+}
+
+[data-theme='clay'] .language-option.active {
+    background: linear-gradient(180deg, #fce7f3 0%, #f8b4d9 100%);
+    color: #7c3f58;
+    font-weight: 700;
+}
+
+[data-theme='clay'] .notification {
+    background: #ffffff;
+    border: 0;
+    border-radius: 24px;
+    color: #7c3f58;
+    font-weight: 700;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow:
+        8px 8px 16px rgba(0, 0, 0, 0.1),
+        inset 4px 4px 8px rgba(255, 255, 255, 0.6),
+        inset -2px -2px 4px rgba(0, 0, 0, 0.06);
+}
+
+[data-theme='clay'] .notification.sent {
+    border-left: 8px solid #a7f3d0;
+}
+
+[data-theme='clay'] .notification.sent i {
+    color: #2f8f68;
+}
+
+[data-theme='clay'] .notification.error {
+    border-left: 8px solid #f8b4d9;
+}
+
+[data-theme='clay'] .notification.error i {
+    color: #b3175f;
+}
+
+/* 回执卡 / 冷却条：奶油面 + 圆角，徽章改粉胶囊 */
+[data-theme='clay'] .countdown {
+    background: linear-gradient(180deg, #fffdf7 0%, #fef3c7 100%);
+    border-radius: 24px;
+    box-shadow:
+        8px 8px 16px rgba(0, 0, 0, 0.06),
+        inset 4px 4px 8px rgba(255, 255, 255, 0.65),
+        inset -2px -2px 4px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme='clay'] .countdown-bar {
+    background: #ecfdf5;
+    border-radius: 16px;
+    color: #7c3f58;
+    box-shadow: inset 2px 2px 6px rgba(0, 0, 0, 0.05), inset -2px -2px 6px rgba(255, 255, 255, 0.8);
+}
+
+[data-theme='clay'] .countdown-bar-icon {
+    background: #a7f3d0;
+    border-radius: 999px;
+    color: #2f8f68;
+    box-shadow: inset 2px 2px 4px rgba(255, 255, 255, 0.7), inset -1px -1px 2px rgba(0, 0, 0, 0.06);
+}
+
+[data-theme='clay'] .receipt-status {
+    background: #fce7f3;
+    border-radius: 999px;
+    color: #7c3f58;
+    font-weight: 700;
+    box-shadow: inset 2px 2px 4px rgba(255, 255, 255, 0.7), inset -2px -2px 4px rgba(219, 112, 147, 0.2);
+}
+
+[data-theme='clay'] .receipt-status.read {
+    background: #a7f3d0;
+    color: #1f6b4c;
+    animation: none;
+}
+
+[data-theme='clay'] .receipt-status.read i {
+    color: #1f6b4c;
+}
+
+[data-theme='clay'] .receipt-status.timeout {
+    background: #fcd34d;
+    color: #6b4a05;
+}
+
+[data-theme='clay'] .receipt-status.timeout i {
+    color: #6b4a05;
+}
+
+/* 表单：内凹的粘土凹槽 */
+[data-theme='clay'] .form-group input,
+[data-theme='clay'] .btn-text {
+    background: #fdfbf7;
+    border: 0;
+    border-radius: 16px;
+    color: #7c3f58;
+    box-shadow: inset 4px 4px 8px rgba(0, 0, 0, 0.08), inset -4px -4px 8px rgba(255, 255, 255, 0.9);
+}
+
+[data-theme='clay'] .mode-toggle {
+    background: #ffffff;
+    border: 0;
+    border-radius: 999px;
+    box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.08), inset 2px 2px 4px rgba(255, 255, 255, 0.6);
+}
+
+[data-theme='clay'] .emoji-option {
+    background: #ffffff;
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.06), inset 2px 2px 4px rgba(255, 255, 255, 0.7);
+}
+
+[data-theme='clay'] .emoji-option.active {
+    background: linear-gradient(180deg, #fce7f3 0%, #f8b4d9 100%);
+    box-shadow: inset 4px 4px 8px rgba(255, 255, 255, 0.7), inset -2px -2px 6px rgba(219, 112, 147, 0.3);
+}
+
+/* 主按钮：粉渐变 + 深梅字（白字在粉上只有 2.6:1，深梅 4.55:1） */
+[data-theme='clay'] .save-btn,
+[data-theme='clay'] .onboarding-btn-primary {
+    background: linear-gradient(180deg, #f8b4d9 0%, #f0a2cd 100%);
+    border: 0;
+    border-radius: 24px;
+    color: #7c3f58;
+    font-weight: 800;
+    box-shadow:
+        8px 8px 16px rgba(255, 182, 193, 0.5),
+        inset 4px 4px 8px rgba(255, 255, 255, 0.5),
+        inset -2px -2px 4px rgba(219, 112, 147, 0.2);
+    transition:
+        transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme='clay'] .save-btn:active,
+[data-theme='clay'] .onboarding-btn-primary:active {
+    transform: translateY(2px) scale(1.05, 0.9);
+    box-shadow: 2px 2px 4px rgba(255, 182, 193, 0.3), inset 6px 6px 12px rgba(219, 112, 147, 0.3);
+}
+
+[data-theme='clay'] .btn-secondary,
+[data-theme='clay'] .onboarding-btn-secondary {
+    background: #ffffff;
+    border: 0;
+    border-radius: 24px;
+    color: #7c3f58;
+    box-shadow: 6px 6px 12px rgba(0, 0, 0, 0.07), inset 2px 2px 6px rgba(255, 255, 255, 0.7);
+}
+
+/* 焦点：深梅 3px 环 + 粉色柔光，替代 brief 里视觉上不可读的淡粉外环 */
+[data-theme='clay'] .bubble-btn:focus-visible,
+[data-theme='clay'] .history-entry:focus-visible,
+[data-theme='clay'] .icon-btn:focus-visible,
+[data-theme='clay'] .language-toggle:focus-visible,
+[data-theme='clay'] .more-item:focus-visible,
+[data-theme='clay'] .save-btn:focus-visible {
+    outline: 3px solid #7c3f58;
+    outline-offset: 3px;
+    box-shadow:
+        0 0 0 6px rgba(248, 180, 217, 0.45),
+        8px 8px 16px rgba(0, 0, 0, 0.08),
+        inset 4px 4px 8px rgba(255, 255, 255, 0.6);
+}
+
+/* 密码提示条：base 是灰蓝信息底，改为天蓝淡彩 + 深梅字（天蓝上 5.80:1） */
+[data-theme='clay'] .password-hint {
+    background: #e6f6ff;
+    color: #7c3f58;
+    border-radius: 16px;
+    border: 0;
+}
+
+/* 新手引导卡：与主卡同为 32 圆角 clay 表面 */
+[data-theme='clay'] .onboarding-content {
+    border-radius: 32px;
+    border: 0;
+    box-shadow:
+        12px 12px 24px rgba(0, 0, 0, 0.1),
+        inset 6px 6px 12px rgba(255, 255, 255, 0.6),
+        inset -4px -4px 8px rgba(0, 0, 0, 0.05);
+}
+
+/* 历史页（history.html）：条目/标签换成 clay 表面，去掉硬描边与灰色标签 */
+[data-theme='clay'] .history-item {
+    background: #ffffff;
+    border: 0;
+    border-radius: 24px;
+    box-shadow:
+        6px 6px 12px rgba(0, 0, 0, 0.07),
+        inset 3px 3px 6px rgba(255, 255, 255, 0.6),
+        inset -2px -2px 4px rgba(0, 0, 0, 0.04);
+    transition:
+        transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme='clay'] .history-item:hover {
+    background: #ffffff;
+    transform: translateY(-2px);
+    box-shadow:
+        8px 10px 18px rgba(0, 0, 0, 0.1),
+        inset 3px 3px 6px rgba(255, 255, 255, 0.6);
+}
+
+[data-theme='clay'] .history-item.success {
+    border-left: 0;
+    background: linear-gradient(90deg, rgba(167, 243, 208, 0.34) 0%, #ffffff 24%);
+}
+
+[data-theme='clay'] .history-item.error {
+    border-left: 0;
+    background: linear-gradient(90deg, rgba(248, 180, 217, 0.34) 0%, #ffffff 24%);
+}
+
+[data-theme='clay'] .history-emoji {
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow:
+        3px 3px 6px rgba(0, 0, 0, 0.07),
+        inset 2px 2px 4px rgba(255, 255, 255, 0.6);
+}
+
+[data-theme='clay'] .history-time {
+    color: rgba(124, 63, 88, 0.66);
+}
+
+[data-theme='clay'] .history-tag.pending {
+    background: rgba(124, 63, 88, 0.08);
+    color: #7c3f58;
+}
+
+[data-theme='clay'] .history-tag.read {
+    background: #a7f3d0;
+    color: #14532d;
+}
+
+[data-theme='clay'] .history-tag.failed {
+    background: #f8b4d9;
+    color: #7c3f58;
+}
+
+[data-theme='clay'] .empty-state {
+    color: rgba(124, 63, 88, 0.66);
+}
+
 /* 移动端优化 */
+
 @media (max-width: 480px) {
     .language-toggle {
         padding: 6px 12px;
