@@ -50,6 +50,12 @@
     --weight-semibold: 600;
     --weight-bold: 700;
 
+    /* ── 字体族 ───────────────────────────────────────────────────── */
+    /* 只在需要「等宽语气」的主题里用（当前为野兽派），默认正文字体仍由
+       index.css 的 body 规则决定。 */
+    --font-mono:
+        ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace;
+
     /* ── 动效：三档时长 + 两种缓动 ────────────────────────────────── */
     --dur-fast: 120ms;
     --dur-base: 180ms;

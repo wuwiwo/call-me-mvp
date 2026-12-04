@@ -140,9 +140,12 @@
     /* 页脚「查看通知历史」要横贯卡片，需要**单值**的水平/底部内边距。
        不能直接复用 --container-padding：list 主题把它写成三值简写
        （12px 16px 24px），一旦进 calc() 整条声明在计算值阶段失效，
-       页脚会退回内容宽度（表现为短横线 + 半截圆角）。 */
-    --container-pad-x: var(--space-6);
-    --container-pad-bottom: var(--space-6);
+       页脚会退回内容宽度（表现为短横线 + 半截圆角）。
+       默认值**派生自** --container-padding：主题只要按纪律写单值，
+       页脚内边距就自动跟着走，不会出现「卡片 padding 24 / 页脚按 32 外扩」
+       这种页脚挂到卡片外面的事故（野兽派主题踩过）。 */
+    --container-pad-x: var(--container-padding);
+    --container-pad-bottom: var(--container-padding);
     /* 按钮排列：现状全宽胶囊 */
     --btn-radius: 10px;
     --btn-justify: center;
@@ -2044,6 +2047,197 @@ p.subtitle {
 
 [data-theme='ink'] .bubble-btn:active {
     transform: scale(0.98);
+}
+
+/* ===== UI-20：第四个主题「野兽派」（brutal）=====
+   风格来源：StyleKit `neo-brutalist`（tokens + brief，MCP 实取）。
+   该风格的硬约束：2px/4px 纯黑边框、硬边缘阴影（无模糊）、直角、
+   无渐变、无半透明淡化、hover 加大阴影并左上位移、active 位移量 = 阴影像素（压平）。
+   实现上只覆盖主题轴令牌 + 少量结构规则，DOM 不动。 */
+[data-theme='brutal'] {
+    --title-size: 2.875rem;
+    --title-align: left;
+    /* 禁止渐变：两端同色即纯黑 */
+    --title-gradient: linear-gradient(180deg, #000000 0%, #000000 100%);
+    --bg-glow-a: transparent;
+    --bg-glow-b: transparent;
+    --topbar-bg: #ffffff;
+    --topbar-blur: 0px;
+    --topbar-border: #000000;
+    --topbar-shadow: none;
+    --container-bg: #ffffff;
+    --container-border: #000000;
+    --container-shadow: 4px 4px 0 0 #000000;
+    --container-padding: var(--space-5);
+    --btn-radius: 0px;
+    --btn-justify: flex-start;
+    --btn-icon-size: 32px;
+    --btn-gap: var(--space-3);
+    /* 强调色：StyleKit 的 pink #ff006e 只做底块/描边；
+       当文字只有 3.83:1，文字角色换成加深的 #cc0057（白底 5.67 / 柠檬底 4.82） */
+    --color-accent: #ff006e;
+    --color-accent-text: #cc0057;
+    --color-accent-soft: rgba(255, 0, 110, 0.12);
+    /* 焦点环：黑边按钮上再套黑环会读成「双层边框」，改用粉色加粗到 3px
+       （粉底 3.83:1，非文本对比阈值 3:1 达标） */
+    --focus-ring-color: #ff006e;
+    --focus-ring-width: 3px;
+}
+
+[data-theme='brutal'] body {
+    background: #ffffff;
+    font-family: var(--font-mono);
+}
+
+/* 顶栏与主卡：几何边框代替阴影层次 */
+[data-theme='brutal'] .top-bar {
+    border-bottom-width: 3px;
+}
+
+[data-theme='brutal'] .container {
+    border-width: 2px;
+    border-radius: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+/* 标题：纯黑、重字重、等宽、静止（禁止流光渐变） */
+[data-theme='brutal'] .dynamic-title {
+    font-family: var(--font-mono);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    animation: none;
+    background-size: 100% auto;
+}
+
+/* 按钮：白底 + 2px 黑边 + 硬阴影；hover 加大阴影并左上位移，active 压平 */
+[data-theme='brutal'] .bubble-btn {
+    background: #ffffff;
+    border: 2px solid #000000;
+    border-radius: 0;
+    box-shadow: 4px 4px 0 0 #000000;
+    font-weight: 800;
+    transition:
+        background-color var(--dur-fast) var(--ease-standard),
+        box-shadow var(--dur-fast) var(--ease-standard),
+        transform var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    [data-theme='brutal'] .bubble-btn:hover {
+        background: #f2f2f2;
+        border-color: #000000;
+        box-shadow: 6px 6px 0 0 #000000;
+        transform: translate(-2px, -2px);
+    }
+}
+
+[data-theme='brutal'] .bubble-btn:active {
+    /* active 位移量必须等于阴影像素（Physical Crushing）：4px 阴影 → 位移 4px */
+    box-shadow: none;
+    transform: translate(4px, 4px);
+}
+
+/* 图标块：直角色块 + 黑边，四色循环（Cyclic accent blocks） */
+[data-theme='brutal'] .bubble-btn .bubble-content i {
+    border: 2px solid #000000;
+    border-radius: 0;
+    background: #ccff00;
+    color: #000000;
+}
+
+[data-theme='brutal'] .bubble-btn:nth-child(4n + 2) .bubble-content i {
+    background: #00d9ff;
+}
+
+[data-theme='brutal'] .bubble-btn:nth-child(4n + 3) .bubble-content i {
+    background: #ff006e;
+    color: #ffffff;
+}
+
+[data-theme='brutal'] .bubble-btn:nth-child(4n + 4) .bubble-content i {
+    background: #ff9500;
+}
+
+/* 页脚入口：卡片底部的黑线 + 直角，不做半透明 */
+[data-theme='brutal'] .history-entry {
+    border-top: 2px solid #000000;
+    border-radius: 0;
+    background: #ffffff;
+    color: #000000;
+}
+
+/* 高对比（Do：以黑白为主）：副标题不保留灰色层级 */
+[data-theme='brutal'] .subtitle {
+    color: #000000;
+}
+
+/* 顶栏控件与弹层：一律直角 + 黑边，禁用圆形与圆角 */
+[data-theme='brutal'] .icon-btn,
+[data-theme='brutal'] .language-toggle,
+[data-theme='brutal'] .language-menu,
+[data-theme='brutal'] .modal-content,
+[data-theme='brutal'] .theme-swatch {
+    border-radius: 0;
+}
+
+[data-theme='brutal'] .language-toggle,
+[data-theme='brutal'] .icon-btn {
+    background: #ffffff;
+    border: 2px solid #000000;
+    box-shadow: 2px 2px 0 0 #000000;
+}
+
+[data-theme='brutal'] .modal-content {
+    border: 3px solid #000000;
+    box-shadow: 8px 8px 0 0 #000000;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+/* 描述文字/次要信息在纸上仍要读得清：只降到 #000 的不透明度层级 */
+[data-theme='brutal'] .dynamic-title {
+    color: #000000;
+}
+
+/* 键盘焦点：外描边之外再把硬阴影染成粉色。
+   野兽派自己的令牌里就有「彩色硬阴影」（shadow.colored.pink = pink + rgba(255,0,110,1)），
+   黑边按钮上单靠深色 outline 容易读成「双层边框」，粉色硬阴影才够醒目。 */
+[data-theme='brutal'] .bubble-btn:focus-visible,
+[data-theme='brutal'] .history-entry:focus-visible,
+[data-theme='brutal'] .icon-btn:focus-visible,
+[data-theme='brutal'] .language-toggle:focus-visible,
+[data-theme='brutal'] .more-item:focus-visible {
+    outline: 3px solid #ff006e;
+    outline-offset: 2px;
+    box-shadow: 4px 4px 0 0 #ff006e;
+}
+
+/* 菜单选中行：反白块（黑底白字），不用半透明底 */
+[data-theme='brutal'] .more-item.active {
+    background: #000000;
+    color: #ffffff;
+}
+
+[data-theme='brutal'] .more-item.active .more-item-check {
+    color: #ffffff;
+}
+
+[data-theme='brutal'] .more-panel {
+    border: 2px solid #000000;
+    border-radius: 0;
+    box-shadow: 6px 6px 0 0 #000000;
+}
+
+@media (min-width: 481px) {
+    [data-theme='brutal'] .container {
+        border-width: 3px;
+        box-shadow: 8px 8px 0 0 #000000;
+    }
+
+    [data-theme='brutal'] .top-bar {
+        border-bottom-width: 4px;
+    }
 }
 
 /* 移动端优化 */

@@ -66,7 +66,7 @@ history.css        历史页样式（依赖 index.css 的变量）
 | `--color-accent` | `#337ea9` | 4.47:1 | 3.95:1 | 描边、选中底块、聚光圆环、实心按钮底（非文字） |
 | `--color-accent-text` | `#2a6c93` | 5.73:1 | 4.98:1 | 强调**文字**（菜单选中项、链接、状态文字） |
 
-基色 `#337ea9` 当文字只有 4.47:1，低于正文阈值，所以文字一律走加深的 `--color-accent-text`；描边与底块只需要 3:1，继续用基色，避免整页视觉变重。墨白主题把这两个角色一起收成墨色（`#1c1b19`，白底 17.21:1、悬停面 `#f6f5f1` 上 15.78:1、7% 墨色选中底上 14.97:1）。
+基色 `#337ea9` 当文字只有 4.47:1，低于正文阈值，所以文字一律走加深的 `--color-accent-text`；描边与底块只需要 3:1，继续用基色，避免整页视觉变重。墨白主题把这两个角色一起收成墨色（`#1c1b19`，白底 17.21:1、悬停面 `#f6f5f1` 上 15.78:1、7% 墨色选中底上 14.97:1）。野兽派沿用同一规则：粉 `#ff006e` 只做底块/描边（白底 3.83:1），文字角色换 `#cc0057`（白底 5.67:1、柠檬块上 4.82:1）。
 
 
 ---
@@ -121,7 +121,7 @@ history.css        历史页样式（依赖 index.css 的变量）
 - `--topbar-h` 是顶栏高度**唯一事实来源**，`.top-bar` 用 `min-height: var(--topbar-h)` 钉住，防止内容字阶变动导致 1px 漂移。改顶栏高度必须同步该令牌（`tools/ui-layout.mjs` 断言 72/61/57）。
 - 首页顶部留白只有一处来源：`body.home-page` 的 `padding-top: calc(var(--topbar-h) + var(--content-top-gap))`，由 `body.home-page .container { margin-top: 0 }` 抵消容器 margin。两者叠加会变成双倍留白。
 - 「每行几个按钮」由显示模式 `buttonDisplayMode` 语义决定（`minimal-mode` = 两列），**主题不得覆盖**。
-- `--container-padding` 允许主题改，但**只能写单值**：页脚宽度/负边距是 `calc(100% + var(--container-pad-x) * 2)`，多值简写替换进 `calc()` 会让整条声明在计算值阶段失效，页脚会退回内容宽度（曾经「短横线 + 半截圆角白块」就是这个原因）。水平与底部内边距因此拆成单值令牌 `--container-pad-x` / `--container-pad-bottom`。
+- `--container-padding` 允许主题改，但**只能写单值**：页脚宽度/负边距是 `calc(100% + var(--container-pad-x) * 2)`，多值简写替换进 `calc()` 会让整条声明在计算值阶段失效，页脚会退回内容宽度（曾经「短横线 + 半截圆角白块」就是这个原因）。水平与底部内边距因此拆成单值令牌 `--container-pad-x` / `--container-pad-bottom`，**默认值派生自 `--container-padding`**；只有 list 主题因为用了三值简写，才需要显式钉住 `16px` / `24px`。
 
 **页脚入口 `.history-entry` 的主题差异（有意不一致）**：
 
@@ -145,6 +145,7 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 | `bubble` | 浮光絮语 | 玻璃拟态 + 金色流光 | 半透明卡（72% 白 + 16px 模糊）、金色流动标题、胶囊按钮（圆角 10）、图标 6 色循环 |
 | `list` | 青笺行 | 薄荷清单 | 无主卡直铺、左对齐、薄荷渐变标题、14 圆角、图标底 36 |
 | `ink` | 墨白 | 纸面墨线 | 实底白纸 + 1px 墨线、纯墨标题（静止不流光）、6 圆角、无阴影无模糊、图标统一墨色、强调色收为墨色（`--accent` / `--notion-blue` / `--accent-soft`） |
+| `brutal` | 野兽派 | 新野兽派（StyleKit `neo-brutalist`） | 2px（移动）/3px（桌面）纯黑边框、硬边缘阴影 4/8px 零模糊、全直角、副标题纯黑高对比、图标块四色循环（柠檬/青/粉/橙）带黑边、焦点=3px 粉环 + 粉色硬阴影、active 位移 4px 完全压平 |
 
 > **主题只覆盖「语义角色」，不覆盖基色。** 组件 CSS 一律消费 `--color-accent` / `--color-accent-text` / `--color-accent-soft`（`css/tokens.css` 的语义层），不直接写 `var(--notion-blue)` 这类调色板条目；主题切色因此只需改语义层。墨白主题就是这样把强调色收成墨色的 —— 一旦主题去改 `--notion-blue`/`--accent`，等于改调色板，下一个主题就会继承到错误的基色。
 >
@@ -161,6 +162,8 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 - 令牌轴清单见 `:root` 里的「主题轴令牌（S3）」注释块：`--title-*`、`--bg-glow-*`、`--topbar-*`、`--container-*`、`--btn-*`。新主题优先只动这些。
 - `--btn-justify` 改的是**卡内对齐**；「每行几个按钮」属于 `buttonDisplayMode`，主题不得覆盖。
 - 新增主题后，`tools/theme-layer.mjs` 里对 `themes.valid` 的正则要同步，属有意契约变更，需在提交信息里写明。
+- **主题来源可追溯**：若配色/形状来自 StyleKit（`stylekit_search_styles` / `get_style` 的 tokens + brief），令牌值必须与来源一致，不得自造色值；偏离要写成注释说明。
+- **StyleKit `lint` 在原生 CSS 上不适用**：它按 Tailwind class token 校验，本项目无 Tailwind，会返回 `Status: inconclusive · No statically readable class tokens`。此时不要口头宣称「符合风格」，改用 computed style 取证（`border-*-width` / `border-radius` / `box-shadow` / `backdrop-filter` / `transform` / 字重 / 动画名）逐条对照该风格的 brief。
 
 ## 7. 文案与多语言
 
