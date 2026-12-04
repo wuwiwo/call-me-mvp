@@ -30,6 +30,8 @@
             rel="stylesheet"
             href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
         />
+        <!-- 设计令牌必须在 index.css 之前：index.css 的组件规则直接引用这些变量 -->
+        <link href="css/tokens.css" rel="stylesheet" />
         <link href="index.css?3.3" rel="stylesheet" />
         <link rel="stylesheet" href="history.css" />
         <script type="module" src="js/main.js"></script>
@@ -52,27 +54,15 @@
             <div class="top-controls">
                 <!-- 改进的语言选择器：下拉菜单（id 被 tools 钉死，不可改） -->
                 <div class="language-dropdown">
-                    <button id="languageToggle" class="language-toggle" title="选择语言">
+                    <button id="languageToggle" class="language-toggle" title="选择语言" aria-label="选择语言" aria-haspopup="true">
                         <span id="currentLanguage">中</span>
                         <i class="fas fa-chevron-down"></i>
                     </button>
                     <div id="languageMenu" class="language-menu">
-                        <div class="language-option" data-lang="zh">
-                            <span class="flag"></span>
-                            <span class="name">中文</span>
-                        </div>
-                        <div class="language-option" data-lang="en">
-                            <span class="flag"></span>
-                            <span class="name">English</span>
-                        </div>
-                        <div class="language-option" data-lang="ja">
-                            <span class="flag"></span>
-                            <span class="name">日本語</span>
-                        </div>
-                        <div class="language-option" data-lang="ko">
-                            <span class="flag"></span>
-                            <span class="name">한국어</span>
-                        </div>
+                        <button type="button" class="language-option" data-lang="zh"><span class="flag" aria-hidden="true"></span><span class="name">中文</span></button>
+                        <button type="button" class="language-option" data-lang="en"><span class="flag" aria-hidden="true"></span><span class="name">English</span></button>
+                        <button type="button" class="language-option" data-lang="ja"><span class="flag" aria-hidden="true"></span><span class="name">日本語</span></button>
+                        <button type="button" class="language-option" data-lang="ko"><span class="flag" aria-hidden="true"></span><span class="name">한국어</span></button>
                     </div>
                 </div>
 
@@ -179,7 +169,7 @@
                     <div class="countdown-head">
                         <div id="countdownAvatar" class="emoji-avatar"></div>
                         <span id="countdownName"></span>
-                        <div id="receiptStatus" class="receipt-status"></div>
+                        <div id="receiptStatus" class="receipt-status" role="status" aria-live="polite"></div>
                     </div>
                     <div class="countdown-bar">
                         <span class="countdown-bar-icon"><i class="fas fa-bolt"></i></span>
@@ -232,7 +222,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h2 id="modalTitle">绑定账号</h2>
-                    <button class="close-btn">&times;</button>
+                    <button class="close-btn" aria-label="关闭">&times;</button>
                 </div>
                 <div class="modal-body">
                     <div class="form-group">
@@ -248,16 +238,16 @@
                     <div class="form-group">
                         <label>选择头像（avatar）</label>
                         <div class="emoji-selection">
-                            <div class="emoji-option active" data-emoji="🐶">🐶</div>
-                            <div class="emoji-option" data-emoji="🐱">🐱</div>
-                            <div class="emoji-option" data-emoji="🦊">🦊</div>
-                            <div class="emoji-option" data-emoji="🐯">🐯</div>
-                            <div class="emoji-option" data-emoji="🦁">🦁</div>
-                            <div class="emoji-option" data-emoji="🐨">🐨</div>
-                            <div class="emoji-option" data-emoji="🐵">🐵</div>
-                            <div class="emoji-option" data-emoji="🐧">🐧</div>
-                            <div class="emoji-option" data-emoji="🦄">🦄</div>
-                            <div class="emoji-option" data-emoji="🐟">🐟</div>
+                            <button type="button" class="emoji-option active" data-emoji="🐶" aria-pressed="false">🐶</button>
+                            <button type="button" class="emoji-option" data-emoji="🐱" aria-pressed="false">🐱</button>
+                            <button type="button" class="emoji-option" data-emoji="🦊" aria-pressed="false">🦊</button>
+                            <button type="button" class="emoji-option" data-emoji="🐯" aria-pressed="false">🐯</button>
+                            <button type="button" class="emoji-option" data-emoji="🦁" aria-pressed="false">🦁</button>
+                            <button type="button" class="emoji-option" data-emoji="🐨" aria-pressed="false">🐨</button>
+                            <button type="button" class="emoji-option" data-emoji="🐵" aria-pressed="false">🐵</button>
+                            <button type="button" class="emoji-option" data-emoji="🐧" aria-pressed="false">🐧</button>
+                            <button type="button" class="emoji-option" data-emoji="🦄" aria-pressed="false">🦄</button>
+                            <button type="button" class="emoji-option" data-emoji="🐟" aria-pressed="false">🐟</button>
                         </div>
                     </div>
                 </div>
@@ -272,10 +262,10 @@
                 <div class="modal-header">
                     <h2>自定义按钮</h2>
                     <div class="header-actions">
-                        <button id="toggleMode" class="mode-toggle" title="切换首页按钮显示模式">
+                        <button id="toggleMode" class="mode-toggle" title="切换首页按钮显示模式" aria-label="切换首页按钮显示模式">
                             <i class="fas fa-th-large"></i>
                         </button>
-                        <button class="close-btn" id="closeButtonEdit">&times;</button>
+                        <button class="close-btn" id="closeButtonEdit" aria-label="关闭">&times;</button>
                     </div>
                 </div>
                 <div class="modal-body">

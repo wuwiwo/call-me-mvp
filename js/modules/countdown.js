@@ -161,6 +161,9 @@ export const countdown = {
         this.remainingTime = seconds;
         state.canClick = false;
 
+        // 视觉提示：冷却期间把按钮压暗（只影响观感，闸门仍是 state.canClick）。
+        // 由本模块单独写入，符合「冷却状态只有一个责任者」的边界。
+        document.documentElement.dataset.cooling = '1';
         // 武装新的一代，并让回调只认这一代
         this.generation += 1;
         const gen = this.generation;
@@ -206,6 +209,7 @@ export const countdown = {
         this.generation += 1;
         this.remainingTime = 0;
         state.canClick = true;
+        delete document.documentElement.dataset.cooling;
         this.updateDisplay();
     },
 

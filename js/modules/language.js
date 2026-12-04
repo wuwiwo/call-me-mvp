@@ -147,6 +147,11 @@ export const language = {
             const value = utils.getTranslation(el.dataset.i18nTitle);
             if (typeof value === 'string') {
                 el.title = value;
+                // 纯图标控件没有可见文字，title 就是它唯一的可访问名称；
+                // 已经显式声明 aria-label 的元素不覆盖（例如语言切换器）。
+                if (!el.hasAttribute('aria-label')) {
+                    el.setAttribute('aria-label', value);
+                }
             }
         });
     },

@@ -27,6 +27,9 @@ export const notification = {
     // 显示通知
     // /src/modules/notification.js
     show(message, isSuccess = true) {
+        // 节点缺失（历史页未传）时降级为「无反馈」，而不是抛错中断调用方
+        if (!this.element) return;
+
         soundManager.playNotificationSound(isSuccess);
         const icon = isSuccess ? 'paper-plane' : 'times-circle';
         const statusClass = isSuccess ? 'sent' : 'error';
@@ -38,8 +41,19 @@ export const notification = {
             displayMessage = utils.getTranslation(message);
         }
 
-        this.element.innerHTML = `<i class="fas fa-${icon}"></i> ${displayMessage}`;
         this.element.className = `notification ${statusClass}`;
+        // 语义：成功是状态更新（status），失败要打断当前朗读（alert）。
+        // 失败文案里含 fetch 的 error.message，属外部输入，因此正文一律走 textContent。
+        this.element.setAttribute('role', isSuccess ? 'status' : 'alert');
+        this.element.setAttribute('aria-live', isSuccess ? 'polite' : 'assertive');
+
+        this.element.textContent = '';
+        const iconEl = document.createElement('i');
+        iconEl.className = `fas fa-${icon}`;
+        iconEl.setAttribute('aria-hidden', 'true');
+        this.element.appendChild(iconEl);
+        this.element.appendChild(document.createTextNode(` ${String(displayMessage ?? '')}`));
+
         this.element.classList.add('show');
 
         setTimeout(() => this.element.classList.remove('show'), CONFIG.notificationDuration);

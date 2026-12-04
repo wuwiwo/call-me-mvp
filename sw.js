@@ -24,6 +24,7 @@ const PRECACHE = [
     './',
     './index.html',
     './history.html',
+    './css/tokens.css',
     './index.css',
     './history.css',
     './manifest.json',

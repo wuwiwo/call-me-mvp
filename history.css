@@ -8,8 +8,8 @@
 
 .history-item {
     background: white;
-    border-radius: 8px;
-    padding: 16px;
+    border-radius: var(--radius-sm);
+    padding: var(--space-4);
     display: flex;
     gap: 12px;
     align-items: flex-start;
@@ -48,7 +48,7 @@
 
 .history-time {
     color: var(--text-muted);
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
 }
 
 .history-message {
@@ -59,7 +59,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
 }
 
 .history-status .fa-check {
@@ -88,7 +88,7 @@
     display: flex;
     align-items: flex-start; /* 顶部对齐 */
     gap: 12px; /* 元素间距 */
-    padding: 12px;
+    padding: var(--space-3);
     border-bottom: 1px solid var(--list-divider);
 }
 
@@ -156,7 +156,7 @@
 
 .history-item {
     background: var(--surface-inset);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     padding: 15px;
     margin-bottom: 10px;
     display: flex;
@@ -181,7 +181,7 @@
 
 .history-error {
     color: var(--danger-text-strong);
-    font-size: 12px;
+    font-size: var(--text-xs);
     margin-top: 5px;
 }
 
@@ -199,8 +199,8 @@
 
 .history-item {
     background: white;
-    border-radius: 8px;
-    padding: 16px;
+    border-radius: var(--radius-sm);
+    padding: var(--space-4);
     display: flex;
     gap: 12px;
     align-items: flex-start;
@@ -268,7 +268,7 @@
 
 .history-time {
     color: var(--text-muted);
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     flex-shrink: 0;
 }
 

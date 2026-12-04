@@ -15,6 +15,16 @@ import { utils } from '../modules/utils.js';
 
 const OPEN_CLASS = 'show';
 
+/* 可在对话框内聚焦的元素。用于打开时定位首个焦点，以及 Tab 圈定。 */
+const FOCUSABLE_SELECTOR = [
+    'button:not([disabled])',
+    '[href]',
+    'input:not([disabled])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])'
+].join(', ');
+
 /**
  * 创建模态框组件（接管一个已存在的 `.modal` 节点）。
  *
@@ -78,19 +88,83 @@ export function createModal(el, options = {}) {
 
         open() {
             if (!this.el) return;
+
+            // ── 语义：读屏器必须知道这是模态对话框（WCAG 4.1.2）──
+            this.el.setAttribute('role', 'dialog');
+            this.el.setAttribute('aria-modal', 'true');
+            if (!this.el.hasAttribute('aria-labelledby') && !this.el.hasAttribute('aria-label')) {
+                const heading = this.el.querySelector('h2');
+                if (heading) {
+                    if (!heading.id) {
+                        heading.id = `modal-title-${Math.random().toString(36).slice(2, 8)}`;
+                    }
+                    this.el.setAttribute('aria-labelledby', heading.id);
+                }
+            }
+
+            // 记录触发元素：关闭后要把它接回来
+            this.previousFocus =
+                document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
             this.el.classList.add(this.openClass);
+
+            // ── 键盘：Esc 关闭（仅可关闭的对话框）+ Tab 圈定 ──
+            this.handleKeydown = (event) => {
+                if (event.key === 'Escape') {
+                    // 访问提示这类「必须做出选择」的模态框不响应 Esc
+                    if (!this.dismissible) return;
+                    event.stopPropagation();
+                    this.close();
+                    return;
+                }
+
+                if (event.key !== 'Tab') return;
+                const nodes = Array.from(this.el.querySelectorAll(FOCUSABLE_SELECTOR));
+                if (nodes.length === 0) return;
+
+                const first = nodes[0];
+                const last = nodes[nodes.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            };
+            document.addEventListener('keydown', this.handleKeydown);
+
+            // 焦点移入对话框，否则 Tab 会从背后的页面继续走
+            const firstFocusable = this.el.querySelector(FOCUSABLE_SELECTOR);
+            if (firstFocusable) {
+                firstFocusable.focus();
+            }
+
             if (typeof this.onOpen === 'function') this.onOpen(this);
         },
 
         close() {
             if (!this.el) return;
             this.el.classList.remove(this.openClass);
+
+            if (this.handleKeydown) {
+                document.removeEventListener('keydown', this.handleKeydown);
+                this.handleKeydown = null;
+            }
+
             if (typeof this.onClose === 'function') this.onClose(this);
+
+            // 把焦点还给触发元素；节点已被移除时不强求
+            const prev = this.previousFocus;
+            this.previousFocus = null;
+
             if (this.transient) {
                 this.unmount();
                 this.el.remove();
                 this.el = null;
             }
+
+            if (prev && prev.isConnected) prev.focus();
         },
 
         toggle() {

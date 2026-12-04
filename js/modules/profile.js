@@ -28,6 +28,7 @@ export const profile = {
         // 初始化选中的头像
         if (this.elements.emojiOptions?.length > 0) {
             this.selectedEmoji = this.elements.emojiOptions[0].dataset.emoji;
+            this.syncEmojiPressed();
         }
         this.elements.editProfileBtn.addEventListener('click', () => {
             this.showModal(false);
@@ -50,6 +51,7 @@ export const profile = {
 
                     // 更新选中的emoji
                     this.selectedEmoji = e.currentTarget.dataset.emoji;
+                    this.syncEmojiPressed();
                 });
             });
         }
@@ -66,6 +68,19 @@ export const profile = {
             this.elements.saveProfileBtn.addEventListener('click', () => this.save());
         }
     },
+    /**
+     * 把「当前选中的头像」同步成 aria-pressed。
+     *
+     * 视觉上选中态是边框 + 放大，读屏器读不到；aria-pressed 才是可感知的状态。
+     * 以 `active` class 为唯一依据，避免再维护一份选中状态。
+     */
+    syncEmojiPressed() {
+        if (!this.elements.emojiOptions) return;
+        this.elements.emojiOptions.forEach((opt) => {
+            opt.setAttribute('aria-pressed', opt.classList.contains('active') ? 'true' : 'false');
+        });
+    },
+
     //关闭模块框
     closeModal() {
         this.modal?.close();
@@ -77,6 +92,7 @@ export const profile = {
             this.elements.emojiOptions.forEach((opt) => {
                 opt.classList.toggle('active', opt.dataset.emoji === state.userProfile.emoji);
             });
+            this.syncEmojiPressed();
             this.selectedEmoji = state.userProfile.emoji;
         }
 

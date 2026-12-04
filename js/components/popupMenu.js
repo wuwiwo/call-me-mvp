@@ -69,6 +69,15 @@ export function createPopupMenu(options = {}) {
         mount() {
             if (!this.toggleEl || !this.panelEl) return;
 
+            // ── 可访问性：把「面板是否展开」暴露给读屏器（WCAG 4.1.2）──
+            // 不强行给面板加 role="menu"：面板里是普通 button，菜单角色
+            // 要求子项为 menuitem，半套 ARIA 反而更容易误导。
+            this.toggleEl.setAttribute('aria-haspopup', 'true');
+            this.toggleEl.setAttribute('aria-expanded', 'false');
+            if (this.panelEl.id) {
+                this.toggleEl.setAttribute('aria-controls', this.panelEl.id);
+            }
+
             this.handleToggleClick = (event) => {
                 event.stopPropagation();
                 this.toggle();
@@ -93,6 +102,15 @@ export function createPopupMenu(options = {}) {
             this.handleDocumentClick = () => this.close();
             document.addEventListener('click', this.handleDocumentClick);
 
+            // Esc 关闭并把焦点还给触发按钮（键盘用户不会困在浮层里）
+            this.handleKeydown = (event) => {
+                if (event.key !== 'Escape' || !this.isOpen()) return;
+                event.stopPropagation();
+                this.close();
+                this.toggleEl.focus();
+            };
+            document.addEventListener('keydown', this.handleKeydown);
+
             if (this.backdrop) {
                 this.handleBackdropClick = () => this.close();
                 this.backdrop.addEventListener('click', this.handleBackdropClick);
@@ -108,6 +126,10 @@ export function createPopupMenu(options = {}) {
             }
             if (this.handleDocumentClick) {
                 document.removeEventListener('click', this.handleDocumentClick);
+            }
+            if (this.handleKeydown) {
+                document.removeEventListener('keydown', this.handleKeydown);
+                this.handleKeydown = null;
             }
             if (this.backdrop && this.handleBackdropClick) {
                 this.backdrop.removeEventListener('click', this.handleBackdropClick);
@@ -129,6 +151,7 @@ export function createPopupMenu(options = {}) {
             if (!this.panelEl) return;
             this.panelEl.classList.add(this.openClass);
             this.toggleEl?.classList.add(ACTIVE_CLASS);
+            this.toggleEl?.setAttribute('aria-expanded', 'true');
             this.applyBackdrop(true);
             this.sync();
         },
@@ -137,6 +160,7 @@ export function createPopupMenu(options = {}) {
             if (!this.panelEl) return;
             this.panelEl.classList.remove(this.openClass);
             this.toggleEl?.classList.remove(ACTIVE_CLASS);
+            this.toggleEl?.setAttribute('aria-expanded', 'false');
             this.applyBackdrop(false);
         },
 

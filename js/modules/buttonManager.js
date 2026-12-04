@@ -283,12 +283,21 @@ export const buttonManager = {
     createButtonElement(button, index) {
         const data = button && typeof button === 'object' ? button : {};
 
-        const buttonEl = document.createElement('div');
+        // 用真正的 <button> 而不是 <div>：键盘可聚焦、Enter/Space 原生可触发，
+        // 读屏器也能识别为按钮（WCAG 2.1.1 / 4.1.2）。class 与 data 属性保持不变。
+        const buttonEl = document.createElement('button');
+        buttonEl.type = 'button';
         buttonEl.className = 'bubble-btn';
         buttonEl.setAttribute('data-button-index', String(index));
         // UI-14 A2：bubble-btn 点击会发通知 → 自带发送反馈音，
         // 不要再叠一层全局 click 音（否则一次点击两个声音）。
         buttonEl.setAttribute('data-no-click-sound', '');
+        buttonEl.setAttribute(
+            'aria-label',
+            typeof data.message === 'string' && data.message.trim()
+                ? data.message
+                : `呼叫按钮 ${index + 1}`
+        );
 
         const contentEl = document.createElement('div');
         contentEl.className = 'bubble-content';
