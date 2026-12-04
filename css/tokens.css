@@ -76,7 +76,9 @@
     --color-surface-muted: var(--notion-gray);
     --color-border: var(--notion-border);
     --color-accent: var(--accent);
+    --color-accent-text: var(--accent-strong);
+    --color-accent-soft: var(--accent-soft);
     --color-danger: var(--danger-solid);
     --color-success: var(--success-border);
-    --focus-ring-color: var(--accent);
+    --focus-ring-color: var(--color-accent);
 }

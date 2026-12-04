@@ -63,7 +63,7 @@
 }
 
 .history-status .fa-check {
-    color: var(--notion-blue);
+    color: var(--color-accent-text);
 }
 
 .history-status .fa-times {
@@ -71,7 +71,7 @@
 }
 
 .history-item.success {
-    border-left: 3px solid var(--notion-blue);
+    border-left: 3px solid var(--color-accent);
 }
 
 .history-item.error {
@@ -294,7 +294,7 @@
 
 /* 状态指示器 */
 .history-item.success {
-    border-left: 3px solid var(--notion-blue);
+    border-left: 3px solid var(--color-accent);
     background: linear-gradient(
         to right,
         var(--accent-trace) 0%,

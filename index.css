@@ -7,6 +7,10 @@
     --notion-dark-gray: #e3e2e0;
     --notion-text: #37352f;
     --notion-blue: #337ea9;
+    /* 强调色的「文字版」：--notion-blue 直接当文字色只有 4.47:1（白底）、
+       3.95:1（10% 自身底色上），小字不过 4.5。描边/底块仍用基色，
+       文字用这个加深值（实测 5.73:1 / 4.98:1）。 */
+    --accent-strong: #2a6c93;
     --notion-orange: #e9a15a;
     --notion-border: rgba(55, 53, 47, 0.16);
     /* 高级材质令牌 */
@@ -646,12 +650,12 @@ p.subtitle {
 /* 已读：蓝色 + 弹出 */
 .receipt-status.read {
     background: var(--accent-tint);
-    color: var(--notion-blue);
+    color: var(--color-accent-text);
     animation: receiptPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .receipt-status.read i {
-    color: var(--notion-blue);
+    color: var(--color-accent-text);
 }
 
 @keyframes receiptPop {
@@ -888,7 +892,7 @@ p.subtitle {
     background: var(--accent-chip);
     border-radius: var(--radius-lg);
     font-size: var(--text-sm);
-    color: var(--notion-blue);
+    color: var(--color-accent-text);
     font-weight: 600;
 }
 
@@ -950,8 +954,8 @@ p.subtitle {
 
 .buttons-edit-area.minimal-mode .button-edit-item:hover,
 .buttons-edit-area.minimal-mode .custom-button-form:hover {
-    border-color: var(--notion-blue);
-    box-shadow: 0 2px 8px var(--accent-soft);
+    border-color: var(--color-accent);
+    box-shadow: 0 2px 8px var(--color-accent-soft);
 }
 
 .buttons-edit-area.minimal-mode .form-header {
@@ -989,8 +993,8 @@ p.subtitle {
 .add-btn {
     width: 100%;
     background: var(--accent-wash);
-    color: var(--notion-blue);
-    border: 1px dashed var(--notion-blue);
+    color: var(--color-accent-text);
+    border: 1px dashed var(--color-accent);
     padding: var(--space-3);
     border-radius: var(--radius-sm);
     font-weight: 600;
@@ -1010,7 +1014,7 @@ p.subtitle {
 
 .add-btn:hover {
     background: var(--accent-chip-strong);
-    border-color: var(--notion-blue);
+    border-color: var(--color-accent);
 }
 
 .form-group {
@@ -1040,9 +1044,9 @@ p.subtitle {
 
 .form-group input:focus,
 .btn-text:focus {
-    border-color: var(--notion-blue);
+    border-color: var(--color-accent);
     outline: none;
-    box-shadow: 0 0 0 3px var(--accent-soft);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
 .icon-selector {
@@ -1061,9 +1065,9 @@ p.subtitle {
 }
 
 .icon-selector:focus {
-    border-color: var(--notion-blue);
+    border-color: var(--color-accent);
     outline: none;
-    box-shadow: 0 0 0 3px var(--accent-soft);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
 /* 图标选择器（带预览的网格弹出） */
@@ -1095,7 +1099,7 @@ p.subtitle {
 }
 
 .icon-picker-trigger:hover {
-    border-color: var(--notion-blue);
+    border-color: var(--color-accent);
 }
 
 .icon-picker-trigger > i:first-child {
@@ -1175,13 +1179,13 @@ p.subtitle {
 }
 
 .icon-picker-option.selected {
-    background: var(--accent-soft);
-    border-color: var(--notion-blue);
-    color: var(--notion-blue);
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent);
+    color: var(--color-accent-text);
 }
 
 .icon-picker-option.selected i {
-    color: var(--notion-blue);
+    color: var(--color-accent-text);
 }
 
 /* 按钮表单头部 */
@@ -1261,9 +1265,9 @@ p.subtitle {
 }
 
 .emoji-option.active {
-    border-color: var(--notion-blue);
+    border-color: var(--color-accent);
     transform: scale(1.15);
-    background: var(--accent-soft);
+    background: var(--color-accent-soft);
 }
 
 .modal-footer {
@@ -1353,7 +1357,7 @@ p.subtitle {
 }
 
 .save-btn {
-    background: var(--notion-blue);
+    background: var(--color-accent);
     padding: 10px 24px;
     border-radius: var(--radius-sm);
     font-weight: 600;
@@ -1468,8 +1472,8 @@ p.subtitle {
 }
 
 .language-option.active {
-    background: var(--accent-soft);
-    color: var(--notion-blue);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-text);
 }
 
 .language-option .flag {
@@ -1630,13 +1634,13 @@ p.subtitle {
 /* 当前主题的勾：只有 active 项显示 */
 .more-item-check {
     font-size: var(--text-sm);
-    color: var(--notion-blue);
+    color: var(--color-accent-text);
     visibility: hidden;
 }
 
 .more-item.active {
-    background: var(--accent-soft);
-    color: var(--notion-blue);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-text);
 }
 
 .more-item.active .more-item-check {
@@ -1978,11 +1982,12 @@ p.subtitle {
     --btn-justify: center;
     --btn-icon-size: 28px;
     --btn-gap: var(--space-3);
-    /* 强调色收为墨色：选中行、焦点环（--focus-ring-color 取 --accent）、主按钮
-       全部走同一墨色。否则纸面主题里会冒出蓝色选中块，主题就只是换了底色。 */
-    --accent: #1c1b19;
-    --notion-blue: #1c1b19;
-    --accent-soft: rgba(28, 27, 25, 0.07);
+    /* 强调色收为墨色：选中行、焦点环、主按钮全部走同一墨色。
+       只覆盖**语义角色**（--color-accent / --color-accent-soft），
+       不覆盖 --accent / --notion-blue 这类基色 —— 基色是调色板，主题不该改调色板。 */
+    --color-accent: #1c1b19;
+    --color-accent-text: #1c1b19;
+    --color-accent-soft: rgba(28, 27, 25, 0.07);
 }
 
 /* 纸底：覆盖 body 的渐变，换成单色纸面 */
@@ -2213,7 +2218,7 @@ p.subtitle {
 }
 
 .onboarding-dot.active {
-    background: var(--notion-blue);
+    background: var(--color-accent);
     width: 24px;
     border-radius: var(--radius-sm);
 }
@@ -2242,7 +2247,7 @@ p.subtitle {
 }
 
 .onboarding-btn-primary {
-    background: var(--notion-blue);
+    background: var(--color-accent);
     color: white;
 }
 
@@ -2266,7 +2271,7 @@ p.subtitle {
     position: relative;
     z-index: 10000;
     box-shadow:
-        0 0 0 4px var(--notion-blue),
+        0 0 0 4px var(--color-accent),
         0 0 20px var(--accent-glow);
     border-radius: var(--radius-sm);
     animation: pulse 2s infinite;
@@ -2276,13 +2281,13 @@ p.subtitle {
     0%,
     100% {
         box-shadow:
-            0 0 0 4px var(--notion-blue),
+            0 0 0 4px var(--color-accent),
             0 0 20px var(--accent-glow);
     }
 
     50% {
         box-shadow:
-            0 0 0 6px var(--notion-blue),
+            0 0 0 6px var(--color-accent),
             0 0 30px var(--accent-glow-strong);
     }
 }
@@ -2315,7 +2320,7 @@ p.subtitle {
 }
 
 .password-hint i {
-    color: var(--notion-blue);
+    color: var(--color-accent-text);
     font-size: var(--text-lg);
 }
 
