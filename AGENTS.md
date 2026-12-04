@@ -250,6 +250,9 @@ LocalStorage key：
 - `.top-bar`（UI-16）：高度由 `min-height: var(--topbar-h)` + `box-sizing: border-box` 钉住（72 / 61 / 57），不再依赖内容行高"测出来"；改顶栏高度必须同步 `--topbar-h`（`tools/ui-layout.mjs` 有像素断言）。
 - 可达性边界（UI-16）：可点元素必须是 `<button type="button">`（`.bubble-btn` 已由 `div` 改为 `button`，class 与 data 属性未变）；全局不得再出现无替代样式的 `outline: none`，统一走 `:focus-visible` + `--focus-ring-*`；`modal.js` 持有 `role="dialog"` / `aria-modal` / Tab 圈定 / Esc / 焦点回归，`popupMenu.js` 持有 `aria-haspopup` / `aria-expanded` / `aria-controls`（面板内是普通 button，**刻意不加** `role="menu"`）；`notification.show()` 用 `textContent` 构建，禁止回到 `innerHTML` 拼接 `error.message`。
 - `countdown.js`（UI-16）：`_arm()` 会在 `<html>` 写 `data-cooling="1"`，`_release()` 删除，用于 CSS 压暗冷却态按钮；该属性只由 `countdown.js` 读写。
+- 主题体系（UI-20）：四主题 `bubble` / `list` / `ink` / `brutal`，存储值写在 `config.js` 的 `themes.valid`，展示名走 i18n `theme.*`；`js/modules/theme.js` 是 `appTheme` 与 `<html data-theme>` 的**唯一写入者**，`state.js` 按 `themes.valid` 校验，非法值静默回落到 `bubble`。新增主题 = `config.js` 加名字 + `index.css` 加 `[data-theme='x']` 令牌块 + `index.html` `#morePanel` 加菜单项 + 四语言 `translations.js`，并同步 `tools/theme-layer.mjs` 的 `themes.valid` 正则（属**有意契约变更**，要写进提交信息）。
+- `index.css` 的 `--container-pad-x` / `--container-pad-bottom`（UI-20）：**派生自** `--container-padding`，主题只写单值就自动跟随；页脚宽度是 `calc(100% + var(--container-pad-x) * 2)`，所以主题里**不能**把 `--container-padding` 写成多值简写（会让 calc 整条失效、页脚缩成内容宽）。list 主题因用了三值简写，才显式钉 `16px` / `24px`。
+- 野兽派主题（UI-20，`brutal`）：风格来源 StyleKit `neo-brutalist`，硬约束是 2px/3px 纯黑边框、4px/8px **零模糊**硬阴影、全直角、禁渐变与半透明淡化、hover 加阴影并向左上位移、active 位移量必须等于阴影像素（压平）。焦点态是 `outline: 3px solid #ff006e` **加**粉色硬阴影 —— 只写 outline 在硬阴影上不可见。该风格的 StyleKit `lint` 对本项目（原生 CSS、无 Tailwind class）返回 `inconclusive`，不得当作通过凭证，要用 computed style / 像素统计取证。
 - 测试环境差异：本机 Chrome 158 把 `align-items: flex-start` 的 computed 值规范化为 `flow-start`，`tools/ui-layout.mjs` 已用 `isTopAligned()` 同时接受两种写法；不要把它改回单值比较，否则会在新 Chrome 上误报。
 
 ## 修改流程
