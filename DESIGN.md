@@ -115,7 +115,29 @@ history.css        历史页样式（依赖 index.css 的变量）
 
 ---
 
-## 6. 文案与多语言
+## 6. 主题体系
+
+主题名只是 `<html data-theme>` 上的一个属性，`js/modules/theme.js` 是唯一写入者；配色与布局**全部由 CSS 令牌覆盖承载**，JS 里不复制色值。
+
+| 存储值 | 展示名（zh） | 视觉身份 | 关键差异 |
+| --- | --- | --- | --- |
+| `bubble` | 浮光絮语 | 玻璃拟态 + 金色流光 | 半透明卡（72% 白 + 16px 模糊）、金色流动标题、胶囊按钮（圆角 10）、图标 6 色循环 |
+| `list` | 青笺行 | 薄荷清单 | 无主卡直铺、左对齐、薄荷渐变标题、14 圆角、图标底 36 |
+| `ink` | 墨白 | 纸面墨线 | 实底白纸 + 1px 墨线、纯墨标题（静止不流光）、6 圆角、无阴影无模糊、图标统一墨色 |
+
+新增主题的固定三步（不要改 DOM 结构）：
+
+1. `js/modules/config.js`：`themes.valid` 加存储值、`labelKeys` 加 i18n 键（`normalizeThemeName` 会自动认它）。
+2. `index.css`：加一段 `[data-theme='xxx'] { …令牌轴… }`，必要时补少量结构规则（如去掉 blur）。
+3. `index.html`：在 `#morePanel` 的主题区加一个 `button.more-item[data-theme-name]`，并给 `translations.js` 的四种语言补同一个键。
+
+约束：
+
+- 令牌轴清单见 `:root` 里的「主题轴令牌（S3）」注释块：`--title-*`、`--bg-glow-*`、`--topbar-*`、`--container-*`、`--btn-*`。新主题优先只动这些。
+- `--btn-justify` 改的是**卡内对齐**；「每行几个按钮」属于 `buttonDisplayMode`，主题不得覆盖。
+- 新增主题后，`tools/theme-layer.mjs` 里对 `themes.valid` 的正则要同步，属有意契约变更，需在提交信息里写明。
+
+## 7. 文案与多语言
 
 - 新增文案必须同时补 `zh/en/ja/ko` 四个 key，`tools/history-language.mjs` 会检查对称性。
 - 中文正文 `letter-spacing: 0.01em`，标题 `-0.01em`。
@@ -123,7 +145,7 @@ history.css        历史页样式（依赖 index.css 的变量）
 
 ---
 
-## 7. 改动自检清单
+## 8. 改动自检清单
 
 - [ ] 没有新增裸 `rem` / `px` 字号，没有新增非令牌圆角与间距
 - [ ] 没有 `transition: all`，没有 `outline: none` 无替代

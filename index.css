@@ -1924,6 +1924,88 @@ p.subtitle {
     background: #0fa480;
 }
 
+/* ===== [data-theme="ink"]：墨白（UI-18，第三个主题） =====
+ *
+ * 设计口径来自 ui-skills：
+ * - wshobson/visual-design-foundations：字阶/间距/图标系统、标题行高 1.1–1.3
+ * - jakubkrehel/better-colors：只用明度做层级、不得凭感觉报对比度
+ *
+ * 与另两个主题的差异（不新增 DOM，只靠令牌 + 少量结构规则）：
+ * - 浮光絮语：玻璃拟态 + 金色流光标题 + 胶囊按钮（圆角 10）
+ * - 青笺行：薄荷强调 + 左对齐 + 无卡直铺
+ * - 墨白：纸面墨线 —— 实底白纸、1px 墨线、6px 小圆角、无阴影无模糊、标题静止
+ *
+ * 为什么"看得出换了主题"：标题从彩色渐变变纯墨、卡片从半透明玻璃变实底、
+ * 按钮从奶油胶囊变纸上细框、图标从 6 色循环变统一墨色。 */
+[data-theme='ink'] {
+    /* 标题：实心墨色（沿用渐变机制，两端同色即纯色） */
+    --title-size: 2.75rem;
+    --title-align: center;
+    --title-gradient: linear-gradient(180deg, #1c1b19 0%, #1c1b19 100%);
+    /* 背景不放彩色光晕，只留纸底 */
+    --bg-glow-a: transparent;
+    --bg-glow-b: transparent;
+    /* 顶栏：纸白实底 + 墨线，不做玻璃 */
+    --topbar-bg: #fdfcf9;
+    --topbar-blur: 0px;
+    --topbar-border: rgba(28, 27, 25, 0.12);
+    --topbar-shadow: none;
+    /* 主卡：实底白纸 + 墨线，无阴影 */
+    --container-bg: #ffffff;
+    --container-border: rgba(28, 27, 25, 0.1);
+    --container-shadow: none;
+    --container-padding: var(--space-6);
+    /* 按钮：小圆角、居中、图标底收小 */
+    --btn-radius: 6px;
+    --btn-justify: center;
+    --btn-icon-size: 28px;
+    --btn-gap: var(--space-3);
+}
+
+/* 纸底：覆盖 body 的渐变，换成单色纸面 */
+[data-theme='ink'] body {
+    background: #fbfaf7;
+}
+
+[data-theme='ink'] .top-bar,
+[data-theme='ink'] .container {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+/* 墨白主题要「静止」：去掉标题流光，渐变退化为纯色 */
+[data-theme='ink'] .dynamic-title {
+    animation: none;
+    background-size: 100% auto;
+}
+
+[data-theme='ink'] .bubble-btn {
+    background: #ffffff;
+    border-color: rgba(28, 27, 25, 0.14);
+    box-shadow: none;
+    font-weight: 600;
+}
+
+/* 图标从 6 色循环收敛为统一墨色（源顺序晚于 6n 规则） */
+[data-theme='ink'] .bubble-btn .bubble-content i {
+    background: color-mix(in srgb, #1c1b19 7%, transparent);
+    color: #1c1b19;
+}
+
+/* 悬浮只换底色与描边，不做位移 —— 纸上不该有"浮起" */
+@media (hover: hover) and (pointer: fine) {
+    [data-theme='ink'] .bubble-btn:hover {
+        background: #f6f5f1;
+        border-color: rgba(28, 27, 25, 0.3);
+        box-shadow: none;
+        transform: none;
+    }
+}
+
+[data-theme='ink'] .bubble-btn:active {
+    transform: scale(0.98);
+}
+
 /* 移动端优化 */
 @media (max-width: 480px) {
     .language-toggle {

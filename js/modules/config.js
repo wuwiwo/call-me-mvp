@@ -38,7 +38,7 @@ export const CONFIG = {
     // `js/modules/theme.js` 只从这里读取默认主题、合法列表与展示名键。
     themes: {
         default: 'bubble', // bubble = 全宽胶囊气泡列表（意象名「浮光絮语」）
-        valid: ['bubble', 'list'], // list = 单列按钮列表主题（意象名「青笺行」）
+        valid: ['bubble', 'list', 'ink'], // list = 单列按钮列表（「青笺行」）；ink = 纸面墨线（「墨白」）
         // ⚠️ 这里的 bubble/list 是**存储值**（写进 localStorage、写进 CSS 选择器），
         // 不改；用户看到的「浮光絮语 / 青笺行」是展示名，走 labelKeys 经 i18n 渲染。
         // LocalStorage key。与 appLanguage / buttonDisplayMode 一致，存**纯字符串**
@@ -50,7 +50,8 @@ export const CONFIG = {
         // 新增主题 = 这里加一个名字 + CSS 加一组令牌 + html 加一个菜单项。
         labelKeys: {
             bubble: 'theme.bubble',
-            list: 'theme.list'
+            list: 'theme.list',
+            ink: 'theme.ink'
         }
     },
 

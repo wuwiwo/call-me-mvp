@@ -317,8 +317,8 @@ const historyHtml = read('history.html');
 
 check('config.js 定义 themes.default', /default:\s*'bubble'/.test(configSrc));
 check(
-    'config.js 定义 themes.valid 含 bubble 与 list',
-    /valid:\s*\[\s*'bubble',\s*'list'\s*\]/.test(configSrc)
+    'config.js 定义 themes.valid 含 bubble / list / ink（UI-18 新增墨白）',
+    /valid:\s*\[\s*'bubble',\s*'list',\s*'ink'\s*\]/.test(configSrc)
 );
 check('config.js 定义 themes.storageKey', /storageKey:\s*'appTheme'/.test(configSrc));
 check(

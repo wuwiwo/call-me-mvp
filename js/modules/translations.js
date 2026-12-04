@@ -17,7 +17,8 @@ export const TRANSLATIONS = {
             // UI-14 B1：主题改「意象命名」（Human 拍板）。
             // 名字是**用户可见文案**，改它要同步 tools/theme-entry.mjs 的 golden 断言。
             bubble: '浮光絮语',
-            list: '青笺行'
+            list: '青笺行',
+            ink: '墨白'
         },
         // UI-14 A4：音效开关（首页 ⋯ 菜单）。历史页无菜单，只读 soundEnabled。
         sound: {
@@ -129,7 +130,8 @@ export const TRANSLATIONS = {
             sectionTitle: 'Theme',
             // B1：保留「光 / 纸笺」意象，不做字面直译。
             bubble: 'Gleam Whisper',
-            list: 'Cyan Scroll'
+            list: 'Cyan Scroll',
+            ink: 'Ink & Paper'
         },
         sound: {
             on: 'Sound: On',
@@ -240,7 +242,8 @@ export const TRANSLATIONS = {
             sectionTitle: 'テーマ',
             // B1：「浮光」（揺らめく光）／「青箋」（青い便箋）。
             bubble: '浮光の便り',
-            list: '青箋の行'
+            list: '青箋の行',
+            ink: '墨白の紙'
         },
         sound: {
             on: '効果音：オン',
@@ -351,7 +354,8 @@ export const TRANSLATIONS = {
             sectionTitle: '테마',
             // B1：「잔물결 빛」（물결처럼 일렁이는 빛）／「푸른 전장（箋）」（푸른 편지지).
             bubble: '잔물결 빛',
-            list: '푸른 전장'
+            list: '푸른 전장',
+            ink: '묵백지'
         },
         sound: {
             on: '효과음: 켬',
