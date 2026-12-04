@@ -70,7 +70,7 @@ export const CONFIG = {
             '🐯': 'sounds/tiger-roar.wav',
             '🦁': 'sounds/lion-roaring.mp3',
             '🐵': 'sounds/monkey-sound.wav',
-            default: 'sounds/default-click.m4a'
+            default: 'sounds/click-soft.wav'
         },
         // 操作反馈音效
         notifications: {
@@ -80,7 +80,7 @@ export const CONFIG = {
         },
         // 全局点击音效（UI-14 A2）。带 `data-no-click-sound` 的元素不触发它
         // （已有专属音效的控件，例如头像、bubble-btn）。
-        click: 'sounds/default-click.m4a'
+        click: 'sounds/click-soft.wav'
     },
     //按钮
     buttons: {

@@ -53,7 +53,7 @@ const PRECACHE = [
     './icons/icon-512.png',
     './icons/icon-maskable-512.png',
     './sounds/cat-meow.mp3',
-    './sounds/default-click.m4a',
+    './sounds/click-soft.wav',
     './sounds/dog-bark.mp3',
     './sounds/error-notification.wav',
     './sounds/lion-roaring.mp3',
