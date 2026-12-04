@@ -905,7 +905,12 @@ const f1 = JSON.parse(
     })()`)
 );
 check('history.html 的 body 带 history-page 类', f1.hasClass === true, String(f1.hasClass));
-check("align-items 为 flex-start（不再垂直居中）", f1.alignItems === 'flex-start', f1.alignItems);
+// Chrome 158 起 flex-start 的 computed 值规范化为 flow-start（同语义），两种都接受
+check(
+    'align-items 为 flex-start（不再垂直居中）',
+    f1.alignItems === 'flex-start' || f1.alignItems === 'flow-start',
+    f1.alignItems
+);
 check(
     `padding-top (${f1.paddingTop}) 大于顶栏高度 (${Math.round(f1.barHeight)})`,
     f1.paddingTop > f1.barHeight,

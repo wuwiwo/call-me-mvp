@@ -24,14 +24,14 @@ history.html
 
 - `index.html` 是主页面，静态声明用户资料模态框、按钮编辑模态框、语言菜单、倒计时和通知区域；按钮本体由 `buttonManager.renderButtons()` 动态生成。
 - `js/main.js` 在 `DOMContentLoaded` 创建 `CallMeApp`，依次收集 DOM、初始化模块、恢复冷却、动态添加历史按钮。
-- `history.html` 自己导入 `history.js` 并初始化历史列表、返回和清除按钮；没有加载 `main.js` 或 `language.js`。
+- `history.html` 只导入 `history.js`；`history.js` 自己 `import { language }` 并调用 `language.init()` 处理本页静态文案（CM-007），不加载 `main.js`。`history.init()` 由 `DOMContentLoaded` 触发。
 
 ## 模块职责与实际依赖
 
 | 模块               | 实际职责                                                | 主要副作用                            |
 | ------------------ | ------------------------------------------------------- | ------------------------------------- |
 | `config.js`        | webhook、JSONBin、冷却、按钮、密码、音效配置            | 无                                    |
-| `state.js`         | 资料、语言、点击权限、请求状态；模块导入时立即 `init()` | 读 LocalStorage、创建恢复定时器       |
+| `state.js`         | 资料、语言、点击权限、请求状态；模块导入时立即 `init()` | 读 LocalStorage（不建定时器，冷却恢复已收敛到 `countdown.js`） |
 | `buttonManager.js` | 按钮配置加载/保存、首页渲染、编辑表单、点击入口         | 改 DOM、LocalStorage、调用通知/倒计时 |
 | `notification.js`  | toast、历史写入、webhook、回执轮询                      | fetch、LocalStorage、DOM、音效        |
 | `countdown.js`     | 倒计时 interval 与显示                                  | 改 state、LocalStorage、DOM           |
@@ -57,7 +57,7 @@ history.html
 
 ## 关键架构观察
 
-- `state.canClick` 是点击闸门，但点击时间由 `buttonManager` 和 `notification` 都写入；冷却恢复又由 `state.init`、`main.checkCooldown`、`countdown` 分别参与。
+- `state.canClick` 是点击闸门（只读），冷却状态转换与 `lastClickTime` 的写入/删除由 `countdown.js` 独占（CM-006）；`main.js` 的 `checkCooldown` 是页面加载/刷新时的唯一恢复入口。
 - 按钮数据同时表示默认按钮和自定义按钮，默认按钮身份在保存时改为按位置生成的 `default_1` 等；自定义 ID 每次保存用时间生成。
 - 历史记录、按钮配置、资料等使用无版本 JSON，任何一个损坏值都可能造成解析异常。
 - “密码模块先初始化”只是模态框显示顺序，不形成后端授权或真正的访问控制层。

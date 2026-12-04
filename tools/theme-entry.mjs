@@ -471,7 +471,9 @@ check(
 );
 check(
     '切到 list 后按钮内容左对齐',
-    listLayout.justify === 'flex-start' && bubbleLayout.justify === 'center',
+    // Chrome 158 起 justify-content: flex-start 的 computed 值规范化为 flow-start（同语义）
+    (listLayout.justify === 'flex-start' || listLayout.justify === 'flow-start') &&
+        bubbleLayout.justify === 'center',
     `${bubbleLayout.justify} -> ${listLayout.justify}`
 );
 check(

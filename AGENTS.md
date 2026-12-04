@@ -246,6 +246,11 @@ LocalStorage key：
 - `history.css`：宽屏（≥601px）历史条目是三列网格 `auto minmax(0,1fr) auto` + `.history-tag { position: static }`；绝对定位元素不占列，删掉 static 会让 tag 重新压住日期（UI-15）。
 - `buttonManager.js`：布局气泡 `.tip-show` 由 `showLayoutTip()` / `hideLayoutTip()` 独占管理；卸载监听必须复用同一引用 `__dismissTipRef`，且**必须挂 window 捕获阶段**（`#toggleMode` 的 click 里有 `stopPropagation()`）（UI-15）。
 - `config.js` 与 `password.js`：密码配置的重复定义已收敛为单一来源 `CONFIG.password`（CM-010）；`password.js` 不再硬编码默认密码与过期天数，损坏的 `passwordSetTime` 按「已过期」处理（fail-closed）。音效配置 `notifications.error` 已补上（CM-001-TD-08，`sounds/error-notification.wav`），`sounds.js` 的 `playNotificationSound` 加了防御性检查（配置缺失时 `console.warn` + return，不传 undefined 给 `play()`）。
+- `css/tokens.css`（UI-16）：**尺度令牌的单一来源**，必须在 `index.css` 之前引入，并列入 `sw.js` 的 `PRECACHE`。**颜色 hex 必须留在 `index.css` 的 `:root`** —— `tools/pwa.mjs` 从 `index.css` 读取 `--accent` / `--notion-gray` 字面值并与 `manifest.json` 比对，搬到 `tokens.css` 会让该断言失效。`z-index` 也不令牌化（`tools/components.mjs` 要求 `.more-backdrop` 与 `.top-bar` 为数字且后者更大）。界面规范文档见 `DESIGN.md`。
+- `.top-bar`（UI-16）：高度由 `min-height: var(--topbar-h)` + `box-sizing: border-box` 钉住（72 / 61 / 57），不再依赖内容行高"测出来"；改顶栏高度必须同步 `--topbar-h`（`tools/ui-layout.mjs` 有像素断言）。
+- 可达性边界（UI-16）：可点元素必须是 `<button type="button">`（`.bubble-btn` 已由 `div` 改为 `button`，class 与 data 属性未变）；全局不得再出现无替代样式的 `outline: none`，统一走 `:focus-visible` + `--focus-ring-*`；`modal.js` 持有 `role="dialog"` / `aria-modal` / Tab 圈定 / Esc / 焦点回归，`popupMenu.js` 持有 `aria-haspopup` / `aria-expanded` / `aria-controls`（面板内是普通 button，**刻意不加** `role="menu"`）；`notification.show()` 用 `textContent` 构建，禁止回到 `innerHTML` 拼接 `error.message`。
+- `countdown.js`（UI-16）：`_arm()` 会在 `<html>` 写 `data-cooling="1"`，`_release()` 删除，用于 CSS 压暗冷却态按钮；该属性只由 `countdown.js` 读写。
+- 测试环境差异：本机 Chrome 158 把 `align-items: flex-start` 的 computed 值规范化为 `flow-start`，`tools/ui-layout.mjs` 已用 `isTopAligned()` 同时接受两种写法；不要把它改回单值比较，否则会在新 Chrome 上误报。
 
 ## 修改流程
 

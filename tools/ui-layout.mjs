@@ -441,6 +441,10 @@ const TOP_GEO = `(() => {
     });
 })()`;
 
+// Chrome 158 起把 `align-items: flex-start` 的 computed 值规范化为 `flow-start`（同一语义，
+// 早期 Chrome 返回 `flex-start`）。这里两种都接受，避免断言被浏览器版本而非页面行为决定。
+const isTopAligned = (v) => v === 'flex-start' || v === 'flow-start';
+
 for (const vp of [
     { w: 1280, h: 900, barH: 72, label: '宽屏 1280' },
     { w: 480, h: 844, barH: 61, label: '窄屏 480' },
@@ -466,7 +470,7 @@ for (const vp of [
         );
         check(
             `${vp.label} · ${theme}：body 顶部对齐 + 容器无额外 margin-top`,
-            t.alignItems === 'flex-start' && parseFloat(t.marginTop) === 0,
+            isTopAligned(t.alignItems) && parseFloat(t.marginTop) === 0,
             `${t.alignItems} / ${t.marginTop}`
         );
     }
@@ -503,7 +507,7 @@ const histTop = JSON.parse(
 );
 check(
     '历史页保持自己的顶部留白（body 没有 home-page）',
-    !histTop.bodyClass.includes('home-page') && histTop.align === 'flex-start' && histTop.gap > 0,
+    !histTop.bodyClass.includes('home-page') && isTopAligned(histTop.align) && histTop.gap > 0,
     JSON.stringify(histTop)
 );
 
