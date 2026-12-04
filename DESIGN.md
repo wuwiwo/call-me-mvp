@@ -112,6 +112,7 @@ history.css        历史页样式（依赖 index.css 的变量）
 - `--topbar-h` 是顶栏高度**唯一事实来源**，`.top-bar` 用 `min-height: var(--topbar-h)` 钉住，防止内容字阶变动导致 1px 漂移。改顶栏高度必须同步该令牌（`tools/ui-layout.mjs` 断言 72/61/57）。
 - 首页顶部留白只有一处来源：`body.home-page` 的 `padding-top: calc(var(--topbar-h) + var(--content-top-gap))`，由 `body.home-page .container { margin-top: 0 }` 抵消容器 margin。两者叠加会变成双倍留白。
 - 「每行几个按钮」由显示模式 `buttonDisplayMode` 语义决定（`minimal-mode` = 两列），**主题不得覆盖**。
+- `--container-padding` 允许主题改，但**只能写单值**：页脚宽度/负边距是 `calc(100% + var(--container-pad-x) * 2)`，多值简写替换进 `calc()` 会让整条声明在计算值阶段失效，页脚会退回内容宽度（曾经「短横线 + 半截圆角白块」就是这个原因）。水平与底部内边距因此拆成单值令牌 `--container-pad-x` / `--container-pad-bottom`。
 
 ---
 
@@ -123,7 +124,9 @@ history.css        历史页样式（依赖 index.css 的变量）
 | --- | --- | --- | --- |
 | `bubble` | 浮光絮语 | 玻璃拟态 + 金色流光 | 半透明卡（72% 白 + 16px 模糊）、金色流动标题、胶囊按钮（圆角 10）、图标 6 色循环 |
 | `list` | 青笺行 | 薄荷清单 | 无主卡直铺、左对齐、薄荷渐变标题、14 圆角、图标底 36 |
-| `ink` | 墨白 | 纸面墨线 | 实底白纸 + 1px 墨线、纯墨标题（静止不流光）、6 圆角、无阴影无模糊、图标统一墨色 |
+| `ink` | 墨白 | 纸面墨线 | 实底白纸 + 1px 墨线、纯墨标题（静止不流光）、6 圆角、无阴影无模糊、图标统一墨色、强调色收为墨色（`--accent` / `--notion-blue` / `--accent-soft`） |
+
+> 主题可以覆盖「强调色」三个令牌。墨白把 `--accent`（焦点环取它）、`--notion-blue`、`--accent-soft` 一并改成墨色，否则纸面主题里会冒出蓝色选中块与蓝色焦点环，主题就只是换了底色。**改这三个令牌前先确认不是在全站语义上需要彩色区分（如错误/成功态）。**
 
 新增主题的固定三步（不要改 DOM 结构）：
 

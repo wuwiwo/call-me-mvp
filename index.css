@@ -1978,6 +1978,11 @@ p.subtitle {
     --btn-justify: center;
     --btn-icon-size: 28px;
     --btn-gap: var(--space-3);
+    /* 强调色收为墨色：选中行、焦点环（--focus-ring-color 取 --accent）、主按钮
+       全部走同一墨色。否则纸面主题里会冒出蓝色选中块，主题就只是换了底色。 */
+    --accent: #1c1b19;
+    --notion-blue: #1c1b19;
+    --accent-soft: rgba(28, 27, 25, 0.07);
 }
 
 /* 纸底：覆盖 body 的渐变，换成单色纸面 */
