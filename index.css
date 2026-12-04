@@ -133,6 +133,12 @@
     --container-border: var(--glass-border);
     --container-shadow: var(--shadow-md), var(--shadow-inset);
     --container-padding: var(--space-6);
+    /* 页脚「查看通知历史」要横贯卡片，需要**单值**的水平/底部内边距。
+       不能直接复用 --container-padding：list 主题把它写成三值简写
+       （12px 16px 24px），一旦进 calc() 整条声明在计算值阶段失效，
+       页脚会退回内容宽度（表现为短横线 + 半截圆角）。 */
+    --container-pad-x: var(--space-6);
+    --container-pad-bottom: var(--space-6);
     /* 按钮排列：现状全宽胶囊 */
     --btn-radius: 10px;
     --btn-justify: center;
@@ -1706,13 +1712,14 @@ p.subtitle {
 /* 底部历史入口（设计定稿：灰字 13px 居中） */
 .history-entry {
     display: block;
-    /* 100% 是内容盒宽度，负边距再左右各外扩一个卡片内边距才真正横贯卡片 */
-    width: calc(100% + var(--container-padding) * 2);
+    /* 100% 是内容盒宽度，负边距再左右各外扩一个卡片内边距才真正横贯卡片。
+       用单值令牌而非 --container-padding 简写，见 :root 处注释。 */
+    width: calc(100% + var(--container-pad-x) * 2);
     /* 负外边距 + 等值内边距：分隔线与底色横贯卡片全宽，紧贴卡片下沿，
        读作真正的「页脚」，而不是卡片内部又一块面板 */
-    margin: 20px calc(var(--container-padding) * -1) calc(var(--container-padding) * -1);
+    margin: 20px calc(var(--container-pad-x) * -1) calc(var(--container-pad-bottom) * -1);
     /* 12px 上下内边距把行盒撑到 44px 命中区（--hit-min），触屏也够点 */
-    padding: var(--space-3) var(--container-padding);
+    padding: var(--space-3) var(--container-pad-x);
     border-radius: 0 0 var(--radius-lg) var(--radius-lg);
     background: none;
     border: none;
@@ -1763,6 +1770,9 @@ p.subtitle {
     --container-shadow: none;
     /* B3：主卡消失后 20px 上边距显得空 → 收到 12px，整体内容上移 */
     --container-padding: 12px 16px 24px;
+    /* 与上面的简写配套的单值版本，供页脚 calc() 使用 */
+    --container-pad-x: 16px;
+    --container-pad-bottom: 24px;
     /* ① 按钮排列：全宽列表卡，圆角 14、左图标底 36 */
     --btn-radius: 14px;
     --btn-justify: flex-start;
@@ -1881,6 +1891,14 @@ p.subtitle {
 
 [data-theme='list'] .history-entry {
     color: var(--text-muted);
+    /* 青笺行没有主卡（--container-bg: transparent）：页脚不该再带卡片圆角。
+       底色用「半透明纸 + 模糊」而不是实色 —— 页面本身是渐变光晕，
+       实色块会和背景之间出现一条明显的色带接缝。 */
+    border-radius: 0;
+    background: rgba(247, 246, 243, 0.86);
+    backdrop-filter: blur(10px) saturate(120%);
+    -webkit-backdrop-filter: blur(10px) saturate(120%);
+    border-top-color: rgba(55, 53, 47, 0.08);
 }
 
 /* ===== UI-14 B4：自定义按钮模态框适配 list 主题 =====
