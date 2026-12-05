@@ -1,6 +1,7 @@
 // /src/modules/theme.js
 import { CONFIG } from './config.js';
 import { state, normalizeThemeName } from './state.js';
+import { themeNews } from './themeNews.js';
 import { createPopupMenu } from '../components/popupMenu.js';
 
 const THEME_ATTR = 'data-theme';
@@ -110,9 +111,15 @@ export const theme = {
                 // 这里什么都不做 —— 组件的默认行为就是"选完即关菜单"。
                 const themeItem = target.closest('[data-theme-name]');
                 if (!themeItem) return;
+                // 选中新主题当然算"看过了"：红点/胶囊一并撤掉
+                themeNews.markSeen();
                 this.setTheme(themeItem.dataset.themeName);
             },
-            onSync: () => this.syncMenu()
+            onSync: () => this.syncMenu(),
+            // 打开菜单即视为已读：提示只在"还没看过"时出现在入口上，
+            // 真正的内容（NEW 胶囊）留给这一次打开周期。
+            onOpen: () => themeNews.markSeen(),
+            onClose: () => themeNews.dismissBadge()
         });
 
         // 行为组件：节点已在 html 里，render() 只负责挂载（不传容器，不做插入）

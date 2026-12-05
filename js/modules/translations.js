@@ -9,6 +9,9 @@ export const TRANSLATIONS = {
             confirm: '确认',
             cancel: '取消',
             more: '更多',
+            // UI-24：图标按钮的唯一可访问名称（关闭 ×、语言胶囊）
+            close: '关闭',
+            selectLanguage: '选择语言',
             // UI-14 A3：保存成功反馈（notification.show(msg, true) 会自动带成功音）
             saveSuccess: '设置已保存'
         },
@@ -30,7 +33,7 @@ export const TRANSLATIONS = {
         // 这里的文案都是**静态**的，走 data-i18n，切语言时自动重刷。
         ui: {
             sectionTitle: '界面',
-            align: '标题对齐',
+            align: '对齐方式',
             alignCenter: '居中',
             alignLeft: '左对齐',
             layout: '按钮布局',
@@ -59,13 +62,26 @@ export const TRANSLATIONS = {
         profile: {
             bindTitle: '绑定账号',
             editTitle: '编辑资料',
+            nicknameLabel: '昵称',
+            randomNickname: '随机昵称',
             nicknamePlaceholder: '输入你的昵称',
             saveBtn: '保存信息',
             avatarLabel: '选择头像',
             customButton: '自定义按钮',
             buttonTextPlaceholder: '按钮文字(最多{maxLength}字)',
             randomIcon: '随机图标',
-            confirmReset: '确定要重置为默认按钮吗？'
+            confirmReset: '确定要重置为默认按钮吗？',
+            unset: '未设置'
+        },
+        // UI-24：按钮编辑器里原本写死中文的四处（按钮序号、新增、保存、恢复默认、
+        // 上限提示）。序号/上限用 {index} / {count} 占位，由 utils.formatString 填。
+        buttons: {
+            add: '添加自定义按钮',
+            save: '保存设置',
+            reset: '恢复默认',
+            maxCustom: '最多只能添加 {count} 个自定义按钮',
+            indexLabel: '按钮 {index}',
+            callLabel: '呼叫按钮 {index}'
         },
         time: {
             justNow: '刚刚',
@@ -84,6 +100,14 @@ export const TRANSLATIONS = {
             empty: '暂无历史记录',
             timeFormat: 'YYYY年MM月DD日 HH:mm:ss',
             viewEntry: '查看通知历史',
+            viewGroup: '历史视图',
+            viewList: '列表',
+            viewTimeline: '时间轴',
+            heatToggle: '近 6 个月',
+            heatCount: '{count} 条',
+            heatLess: '少',
+            heatMore: '多',
+            unknownDate: '日期未知',
             tag: {
                 pending: '未回执',
                 read: '已回执',
@@ -134,6 +158,8 @@ export const TRANSLATIONS = {
             confirm: 'Confirm',
             cancel: 'Cancel',
             more: 'More',
+            close: 'Close',
+            selectLanguage: 'Select language',
             saveSuccess: 'Settings saved'
         },
         theme: {
@@ -150,7 +176,7 @@ export const TRANSLATIONS = {
         },
         ui: {
             sectionTitle: 'Layout',
-            align: 'Title align',
+            align: 'Alignment',
             alignCenter: 'Center',
             alignLeft: 'Left',
             layout: 'Button layout',
@@ -179,13 +205,24 @@ export const TRANSLATIONS = {
         profile: {
             bindTitle: 'Bind Account',
             editTitle: 'Edit Profile',
+            nicknameLabel: 'Nickname',
+            randomNickname: 'Random nickname',
             nicknamePlaceholder: 'Enter your nickname',
             saveBtn: 'Save Profile',
             avatarLabel: 'Choose Avatar',
             customButton: 'Custom Button',
             buttonTextPlaceholder: 'Button text (max {maxLength} chars)',
             randomIcon: 'Random icon',
-            confirmReset: 'Reset to default buttons?'
+            confirmReset: 'Reset to default buttons?',
+            unset: 'Not set'
+        },
+        buttons: {
+            add: 'Add custom button',
+            save: 'Save settings',
+            reset: 'Restore defaults',
+            maxCustom: 'Up to {count} custom buttons',
+            indexLabel: 'Button {index}',
+            callLabel: 'Call button {index}'
         },
         time: {
             justNow: 'just now',
@@ -204,6 +241,14 @@ export const TRANSLATIONS = {
             empty: 'No history records',
             timeFormat: 'MM/DD/YYYY HH:mm:ss',
             viewEntry: 'View notification history',
+            viewGroup: 'History view',
+            viewList: 'List',
+            viewTimeline: 'Timeline',
+            heatToggle: 'Last 6 months',
+            heatCount: '{count} records',
+            heatLess: 'Less',
+            heatMore: 'More',
+            unknownDate: 'Unknown date',
             tag: {
                 pending: 'Unread',
                 read: 'Read',
@@ -254,6 +299,8 @@ export const TRANSLATIONS = {
             confirm: '確認',
             cancel: 'キャンセル',
             more: 'もっと見る',
+            close: '閉じる',
+            selectLanguage: '言語を選択',
             saveSuccess: '設定を保存しました'
         },
         theme: {
@@ -270,7 +317,7 @@ export const TRANSLATIONS = {
         },
         ui: {
             sectionTitle: '表示',
-            align: 'タイトル配置',
+            align: '配置',
             alignCenter: '中央',
             alignLeft: '左揃え',
             layout: 'ボタン配置',
@@ -299,13 +346,24 @@ export const TRANSLATIONS = {
         profile: {
             bindTitle: 'アカウント登録',
             editTitle: 'プロフィール編集',
+            nicknameLabel: 'ニックネーム',
+            randomNickname: 'ランダムなニックネーム',
             nicknamePlaceholder: 'ニックネームを入力',
             saveBtn: '情報を保存',
             avatarLabel: 'アバターを選択',
             customButton: 'カスタムボタン',
             buttonTextPlaceholder: 'ボタンテキスト(最大{maxLength}文字)',
             randomIcon: 'ランダムアイコン',
-            confirmReset: 'デフォルトボタンにリセットしますか？'
+            confirmReset: 'デフォルトボタンにリセットしますか？',
+            unset: '未設定'
+        },
+        buttons: {
+            add: 'カスタムボタンを追加',
+            save: '設定を保存',
+            reset: 'デフォルトに戻す',
+            maxCustom: 'カスタムボタンは最大 {count} 個まで',
+            indexLabel: 'ボタン {index}',
+            callLabel: '呼び出しボタン {index}'
         },
         time: {
             justNow: 'たった今',
@@ -324,6 +382,14 @@ export const TRANSLATIONS = {
             empty: '履歴がありません',
             timeFormat: 'YYYY年MM月DD日 HH:mm:ss',
             viewEntry: '通知履歴を見る',
+            viewGroup: '履歴の表示',
+            viewList: 'リスト',
+            viewTimeline: 'タイムライン',
+            heatToggle: '過去 6 か月',
+            heatCount: '{count} 件',
+            heatLess: '少',
+            heatMore: '多',
+            unknownDate: '日付不明',
             tag: {
                 pending: '未読',
                 read: '既読',
@@ -374,6 +440,8 @@ export const TRANSLATIONS = {
             confirm: '확인',
             cancel: '취소',
             more: '더보기',
+            close: '닫기',
+            selectLanguage: '언어 선택',
             saveSuccess: '설정이 저장되었습니다'
         },
         theme: {
@@ -390,7 +458,7 @@ export const TRANSLATIONS = {
         },
         ui: {
             sectionTitle: '화면',
-            align: '제목 정렬',
+            align: '정렬',
             alignCenter: '가운데',
             alignLeft: '왼쪽',
             layout: '버튼 배치',
@@ -419,13 +487,24 @@ export const TRANSLATIONS = {
         profile: {
             bindTitle: '계정 등록',
             editTitle: '프로필 수정',
+            nicknameLabel: '닉네임',
+            randomNickname: '랜덤 닉네임',
             nicknamePlaceholder: '닉네임을 입력하세요',
             saveBtn: '정보 저장',
             avatarLabel: '아바타 선택',
             customButton: '커스텀 버튼',
             buttonTextPlaceholder: '버튼 텍스트(최대 {maxLength}자)',
             randomIcon: '랜덤 아이콘',
-            confirmReset: '기본 버튼으로 초기화하시겠습니까？'
+            confirmReset: '기본 버튼으로 초기화하시겠습니까？',
+            unset: '설정 안 함'
+        },
+        buttons: {
+            add: '사용자 버튼 추가',
+            save: '설정 저장',
+            reset: '기본값 복원',
+            maxCustom: '사용자 버튼은 최대 {count}개까지',
+            indexLabel: '버튼 {index}',
+            callLabel: '호출 버튼 {index}'
         },
         time: {
             justNow: '방금',
@@ -444,6 +523,14 @@ export const TRANSLATIONS = {
             empty: '기록이 없습니다',
             timeFormat: 'YYYY년 MM월 DD일 HH:mm:ss',
             viewEntry: '알림 기록 보기',
+            viewGroup: '기록 보기 방식',
+            viewList: '목록',
+            viewTimeline: '타임라인',
+            heatToggle: '최근 6개월',
+            heatCount: '{count}건',
+            heatLess: '적음',
+            heatMore: '많음',
+            unknownDate: '날짜 없음',
             tag: {
                 pending: '미확인',
                 read: '확인됨',

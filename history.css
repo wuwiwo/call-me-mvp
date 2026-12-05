@@ -446,13 +446,21 @@ body.history-page .container {
     }
 }
 
-/* 窄屏：卡片在 600px 以下改成纵向 flex，tag 贴右上角会压到昵称。
-   改为静态定位、跟随内容流排在最后，宽度自适应。 */
+/* 窄屏：tag 贴**右上角**（Human 指出的位置）。
+ *
+ * 历史：UI-14 F2 时窄屏把 tag 改成静态定位、跟随内容流排在最后 ——
+ * 结果是它落在卡片**左下角**，与「时间 / 内容」的阅读顺序相反，
+ * 也与宽屏的右上位置不一致（同一张卡换个宽度就换位置）。
+ * 现在统一回右上：`.history-item` 已是 position:relative（见 UI-14 F2），
+ * 窄屏卡片是纵向 flex、首行只有 emoji（36px 高），tag 落在这一行右侧，
+ * 不会压到昵称/时间/正文，因此不需要给 .history-header 预留内边距。 */
 @media (max-width: 600px) {
     .history-tag {
-        position: static;
-        align-self: flex-start;
-        margin-top: 2px;
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        margin-top: 0;
+        align-self: auto;
     }
 }
 
@@ -501,4 +509,341 @@ body.history-page .container {
         max-width: 100%;
         padding: 0;
     }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   UI-24：首页内嵌历史视图的卡片与头部左右沿对齐
+   ═══════════════════════════════════════════════════════════
+
+   现象（Human 的 500px clay 截图）：卡片比「返回 / 通知历史 / 垃圾桶」
+   这一行左右各内缩一截，整列缩在白卡中间。
+
+   原因只有一处：`.history-list` 自带 `padding: 20px`（上面第 154 行的历史遗留），
+   而 `.home-history-head` 直接在 `.container` 的内容盒里 ——
+   头部在内容盒边缘、列表又往里让 20px，于是永远差 20px。
+
+   history.html 那边由 UI-22 的小屏规则单独处理（它有自己的页级留白），
+   首页内嵌视图没有那层结构，所以在这里给**视图作用域**的归零：
+   卡片左沿 = 返回键左沿，右沿 = 垃圾桶右沿。 */
+.home-history-view .history-list {
+    padding: 0;
+    margin-top: var(--space-3);
+    max-width: none;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   UI-24：历史工具行（列表 / 时间轴 + 近 6 个月热力图）
+   ═══════════════════════════════════════════════════════════
+
+   `.segmented` / `.segmented-btn` 复用 index.css 的既有形制（UI-23d），
+   这里只管这一行的排版：左分段控件、右热力图开关，窄屏允许换行。
+   两个页面（history.html 与首页内嵌视图）共用同一套。 */
+.history-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    margin-top: var(--space-2);
+}
+
+.history-view-switch .segmented-btn {
+    /* 比菜单里的更矮一档：这一行是"工具条"，不该抢标题的视线 */
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: var(--text-xs);
+}
+
+.history-heat-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--notion-border);
+    border-radius: var(--radius-full);
+    background: var(--surface-subtle);
+    font-family: inherit;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        color var(--dur-base) var(--ease-standard),
+        background-color var(--dur-base) var(--ease-standard);
+}
+
+.history-heat-toggle:hover {
+    color: var(--notion-text);
+}
+
+.history-heat-toggle[aria-expanded='true'] {
+    background: var(--light);
+    color: var(--notion-text);
+    box-shadow: var(--shadow-sm);
+}
+
+.history-heat-toggle:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring-shadow);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   UI-24：近 6 个月热力图
+   ═══════════════════════════════════════════════════════════
+
+   结构：26 列 × 7 行（每列一周，周一起），由 JS 按天吐出
+   `span.heat-cell[data-level="0-4"]`，配色全在 CSS ——
+   四套主题各自覆盖 `--heat-base` 即可，JS 不认识颜色。
+
+   色阶走同色相 alpha 递进（0 级是中性灰底），不跨色相，
+   避免出现"发脏"的混色（与标题金同一处理原则）。 */
+.history-heatmap {
+    --heat-base: 51, 126, 169; /* 默认：--accent #337ea9 */
+    --heat-0: rgba(55, 53, 47, 0.07);
+    --heat-max: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: var(--space-3) 0 var(--space-2);
+}
+
+.history-heatmap[hidden] {
+    display: none;
+}
+
+/* 26 列 = 26 周，列宽**自适应内容盒**（不写死像素）：
+   窄屏 390px 一格约 8px、桌面封顶 420px 时约 13px。
+   这样"近 6 个月"永远能一眼看全，不需要横向滚动去找最近的那几格
+   —— 固定 11px 时 26 列宽 361px，在 390px 屏上会把最近 5 周推出视口外。 */
+.heat-grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(7, auto);
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 3px;
+    width: 100%;
+    max-width: var(--heat-max);
+    overflow-x: auto;
+    padding-bottom: 2px;
+}
+
+.heat-cell {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 3px;
+    background: var(--heat-0);
+}
+
+.heat-cell[data-level='1'] {
+    background: rgba(var(--heat-base), 0.3);
+}
+
+.heat-cell[data-level='2'] {
+    background: rgba(var(--heat-base), 0.52);
+}
+
+.heat-cell[data-level='3'] {
+    background: rgba(var(--heat-base), 0.75);
+}
+
+.heat-cell[data-level='4'] {
+    background: rgba(var(--heat-base), 1);
+}
+
+.heat-legend {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    width: 100%;
+    max-width: var(--heat-max);
+    margin-top: 0;
+    font-size: var(--text-xs);
+    color: var(--text-faint);
+}
+
+.heat-cell--legend {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    aspect-ratio: auto;
+    border-radius: 2px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   UI-24：时间轴视图
+   ═══════════════════════════════════════════════════════════
+
+   按天分组：日期 + 条数 + 一条竖轴，卡片贴在竖轴右侧。
+   卡片本身复用 `.history-item`（tag、错误态、主题形制全部继承），
+   所以这里只补"组"的装饰，不复制第二套卡片样式。 */
+.history-list[data-history-view='timeline'] {
+    gap: 4px;
+}
+
+.history-day {
+    position: relative;
+    padding-left: 18px;
+    margin-bottom: var(--space-3);
+}
+
+/* 竖轴：从本组圆点往下连到组尾，最后一组自然收在末条卡片处 */
+.history-day::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 14px;
+    bottom: 2px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--list-divider);
+}
+
+.history-day:last-child::before {
+    display: none;
+}
+
+.history-day-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+}
+
+.history-day-dot {
+    position: absolute;
+    left: 0;
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    border: 2px solid var(--light);
+}
+
+.history-day-date {
+    font-weight: 600;
+    color: var(--notion-text);
+}
+
+.history-day-count {
+    padding: 0 6px;
+    border-radius: var(--radius-full);
+    background: var(--surface-quiet);
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+
+.history-day-items {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* 时间轴里的卡片更紧凑：日期已在组头，卡内只留时刻 */
+.history-item--timeline {
+    padding: var(--space-3);
+}
+
+/* ── 四主题：热力图色相 + 时间轴圆点 ─────────────────────
+   只换色，不改几何（几何由令牌与 [data-theme='brutal'] 的全局约束管） */
+[data-theme='list'] .history-heatmap {
+    --heat-base: 15, 163, 128; /* mint */
+}
+
+[data-theme='clay'] .history-heatmap {
+    --heat-base: 124, 63, 88; /* 深梅，与 clay 的文字色同相 */
+    --heat-0: rgba(124, 63, 88, 0.12);
+}
+
+[data-theme='clay'] .heat-cell {
+    /* 粘土：格子也带一点厚度，不能是纯色片 */
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+[data-theme='brutal'] .history-heatmap {
+    --heat-base: 0, 0, 0;
+    --heat-0: #fff;
+}
+
+[data-theme='brutal'] .heat-cell {
+    border: 1px solid #000;
+    box-shadow: none;
+}
+
+[data-theme='brutal'] .history-tools .history-heat-toggle,
+[data-theme='brutal'] .history-view-switch {
+    border: 2px solid #000;
+    box-shadow: 3px 3px 0 #000;
+}
+
+[data-theme='brutal'] .heat-legend {
+    color: #000;
+}
+
+/* 野兽派：tag 现在是卡片上的可见元素，必须硬边化 ——
+   默认的柔底圆角胶囊在零圆角/纯黑边框的体系里会读成"没适配"的死色块。
+   配色沿用该主题既有三色：白底（未回执）/ 柠檬 #ccff00（已回执）/ 粉 (失败)。 */
+[data-theme='brutal'] .history-tag {
+    border: 2px solid #000;
+    border-radius: 0;
+    background: #fff;
+    color: #000;
+}
+
+[data-theme='brutal'] .history-tag.read {
+    background: #ccff00;
+    color: #000;
+}
+
+[data-theme='brutal'] .history-tag.failed {
+    background: #ff006e;
+    color: #fff;
+}
+
+/* 野兽派：时间轴竖轴与圆点同样走几何硬边，不用主题灰线 */
+[data-theme='brutal'] .history-day::before {
+    left: 5px;
+    width: 2px;
+    background: #000;
+}
+
+[data-theme='brutal'] .history-day-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 0;
+    background: #ff006e;
+    border: 2px solid #000;
+}
+
+[data-theme='brutal'] .history-day-count {
+    border: 1px solid #000;
+    border-radius: 0;
+    background: #fff;
+}
+
+/* 粘土：tag 从"文档流末端的灰胶囊"变成卡片右上角的可见元素后，
+   默认的 rgba 灰底在糖果淡彩卡面上读起来是"脏灰"。
+   改用该主题既有的糖果色 + 深梅字（白字在粉上只有 2.6:1，不能承字）。 */
+[data-theme='clay'] .history-tag {
+    color: #7c3f58;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+[data-theme='clay'] .history-tag.pending {
+    background: #fef3c7; /* 奶油 */
+}
+
+[data-theme='clay'] .history-tag.read {
+    background: #a7f3d0; /* 薄荷 */
+}
+
+[data-theme='clay'] .history-tag.failed {
+    background: #f8b4d9; /* 粉 */
+    color: #7c3f58;
 }

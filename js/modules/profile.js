@@ -2,6 +2,7 @@
 import { utils } from './utils.js';
 import { state } from './state.js';
 import { notification } from './notification.js';
+import { nickname } from './nickname.js';
 import { createModal } from '../components/modal.js';
 
 // 用户资料管理
@@ -66,6 +67,17 @@ export const profile = {
 
         if (this.elements.saveProfileBtn) {
             this.elements.saveProfileBtn.addEventListener('click', () => this.save());
+        }
+
+        // UI-24：随机昵称。只填输入框、不直接保存 —— 用户还要选头像、
+        // 还可能想改一两个字，掷完立刻落盘会让人措手不及。
+        if (this.elements.randomNicknameBtn && this.elements.nicknameInput) {
+            this.elements.randomNicknameBtn.addEventListener('click', () => {
+                const input = this.elements.nicknameInput;
+                input.value = nickname.pick(input.value.trim());
+                // 掷完把焦点交回输入框：键盘/读屏用户能立刻确认并继续编辑
+                input.focus();
+            });
         }
     },
     /**

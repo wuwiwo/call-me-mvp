@@ -56,16 +56,31 @@ export const CONFIG = {
         }
     },
 
-    // 界面偏好 —— 标题 / 副标题的对齐
+    // 界面偏好 —— 标题 / 副标题 / 按钮内容的对齐
     //
     // 对齐是**用户偏好**，不是主题的一部分：list 主题默认左对齐，
     // 但用户在 ⋯ 菜单里选定「居中」后就以用户为准。
-    // CSS 用 `html[data-align]` 覆盖主题的 --title-align（权重更高，见 index.css）。
+    // CSS 用 `html[data-align]` 覆盖主题的 --title-align 与 --btn-justify
+    // （权重更高，见 index.css）——「左对齐」因此会同时移动标题、副标题
+    // 与按钮里的图标+文字，而不是只挪标题那几个像素。
     // 与 appTheme 同构：合法值与默认值只在这一处，读写在 state / align 各一处。
     alignment: {
         storageKey: 'titleAlign', // 纯字符串（center / left），便于控制台排查
         default: 'center',
         valid: ['center', 'left']
+    },
+
+    // 新主题提示 —— 「⋯ 上红点 + 菜单里 NEW 胶囊」
+    //
+    // ⚠️ 提示对象是**主题**，所以配置只写主题名（必须是 themes.valid 里的值），
+    // 不写死 DOM 位置；渲染由 index.html 的 `[data-theme-name]` 行承载。
+    // `version` 变化即视为「又来新主题」，红点会再出现一次 ——
+    // 用版本号而不是布尔值，避免每加一个主题就要清一次 localStorage。
+    // 已读记录由 js/modules/themeNews.js 独占写入。
+    themeNews: {
+        storageKey: 'themeNewsSeen',
+        version: 'clay-v1',
+        theme: 'clay'
     },
 
     // 新手引导配置

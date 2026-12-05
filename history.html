@@ -46,18 +46,72 @@
                 <!-- 以下静态文案由 js/modules/history.js 按 appLanguage 覆盖。
                  这里保留中文默认值，作为脚本执行前/执行失败时的回退 ——
                  与 index.html 对 title/subtitle 的处理方式一致。 -->
-                <div id="historyBack" class="icon-btn" title="返回">
-                    <i class="fas fa-arrow-left"></i>
-                </div>
+                <!-- UI-24：改成真正的 <button>（原来是可点的 <div>）——
+                     可点元素必须是 button，键盘/读屏器才拿得到（UI-16 可达性边界）。 -->
+                <button
+                    type="button"
+                    id="historyBack"
+                    class="icon-btn"
+                    title="返回"
+                    data-i18n-title="history.backTitle"
+                >
+                    <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                </button>
                 <span id="historyTitle">通知历史</span>
             </div>
             <!-- 添加清除按钮 -->
-            <button id="clearHistory" class="icon-btn" title="清除记录">
-                <i class="fas fa-trash-alt"></i>
+            <button
+                id="clearHistory"
+                class="icon-btn"
+                title="清除记录"
+                data-i18n-title="history.clearTitle"
+            >
+                <i class="fas fa-trash-alt" aria-hidden="true"></i>
             </button>
         </div>
 
         <div class="container">
+            <!-- 历史工具行（UI-24）：列表 / 时间轴切换 + 近 6 个月热力图开关。
+                 结构与 index.html 的 #homeHistoryView 内同构，样式共用 history.css。 -->
+            <div class="history-tools">
+                <div
+                    id="historyViewSwitch"
+                    class="segmented history-view-switch"
+                    role="group"
+                    aria-label="视图"
+                    data-i18n-aria-label="history.viewGroup"
+                >
+                    <button
+                        type="button"
+                        class="segmented-btn active"
+                        data-history-view="cards"
+                        aria-pressed="true"
+                        data-i18n="history.viewList"
+                    >
+                        列表
+                    </button>
+                    <button
+                        type="button"
+                        class="segmented-btn"
+                        data-history-view="timeline"
+                        aria-pressed="false"
+                        data-i18n="history.viewTimeline"
+                    >
+                        时间轴
+                    </button>
+                </div>
+                <button
+                    type="button"
+                    id="historyHeatToggle"
+                    class="history-heat-toggle"
+                    aria-expanded="false"
+                    aria-controls="historyHeat"
+                    data-i18n="history.heatToggle"
+                >
+                    近 6 个月
+                </button>
+            </div>
+            <div id="historyHeat" class="history-heatmap" hidden></div>
             <div class="history-list" id="historyList">
                 <!-- 动态生成历史记录 -->
             </div>
@@ -77,7 +131,10 @@
                     backBtn: document.getElementById('historyBack'),
                     clearBtn: document.getElementById('clearHistory'),
                     topTitleEl: document.getElementById('historyTitle'),
-                    notificationEl: document.getElementById('notification')
+                    notificationEl: document.getElementById('notification'),
+                    viewSwitch: document.getElementById('historyViewSwitch'),
+                    heatToggle: document.getElementById('historyHeatToggle'),
+                    heatPanel: document.getElementById('historyHeat')
                 });
             });
         </script>

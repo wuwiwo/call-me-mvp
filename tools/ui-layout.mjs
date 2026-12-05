@@ -541,14 +541,18 @@ const TAG_GEO = `(() => {
         const time = el.querySelector('.history-time');
         const t = tag ? tag.getBoundingClientRect() : null;
         const m = time ? time.getBoundingClientRect() : null;
+        const card = el.getBoundingClientRect();
         return {
             display: getComputedStyle(el).display,
             tagPos: tag ? getComputedStyle(tag).position : null,
             tagText: tag ? tag.textContent : null,
             overlap: t && m ? !(t.right < m.left || t.left > m.right || t.bottom < m.top || t.top > m.bottom) : null,
-            // tag 在时间右侧（宽屏）；窄屏纵向流时为 <= 0（tag 在下方）
+            // tag 在时间右侧（宽屏）；窄屏绝对定位时可能为负
             tagLeftMinusTimeRight: t && m ? Math.round(t.left - m.right) : null,
-            tagTopMinusTimeBottom: t && m ? Math.round(t.top - m.bottom) : null
+            tagTopMinusTimeBottom: t && m ? Math.round(t.top - m.bottom) : null,
+            // 窄屏（UI-24 起统一右上角）用"距卡片右沿/上沿"判断贴角
+            tagRightInset: t ? Math.round(card.right - t.right) : null,
+            tagTopInset: t ? Math.round(t.top - card.top) : null
         };
     }));
 })()`;
@@ -572,18 +576,24 @@ for (const w of [1000, 601]) {
     }
 }
 
-// 窄屏维持 UI-14 F2 的纵向流行为（tag 跟在内容后面，不与日期同行）
+// 窄屏（UI-24 契约变更）：tag 从"跟在内容后面（左下）"改为**贴卡片右上角**。
+// 旧断言（静态定位 + 排在日期下方）对应的是被 Human 否决的旧行为，故整体改写。
 await setViewport(390, 900);
 await seed('/history.html', { notificationHistory: RECORDS });
 const narrowItems = JSON.parse(await evalJs(TAG_GEO));
 check(
-    '390px：仍为纵向 flex + 静态 tag（UI-14 F2 行为不变）',
-    narrowItems.every((i) => i.display === 'flex' && i.tagPos === 'static'),
+    '390px：卡片仍是纵向 flex，tag 改为绝对定位（脱离阅读顺序）',
+    narrowItems.every((i) => i.display === 'flex' && i.tagPos === 'absolute'),
     JSON.stringify(narrowItems.map((i) => `${i.display}/${i.tagPos}`))
 );
 check(
-    '390px：tag 排在日期下方，不与日期相交',
-    narrowItems.every((i) => i.overlap === false && i.tagTopMinusTimeBottom > 0),
+    '390px：tag 贴右上角（距右沿/上沿 ≤ 14px）',
+    narrowItems.every((i) => i.tagRightInset !== null && i.tagRightInset >= 0 && i.tagRightInset <= 14 && i.tagTopInset >= 0 && i.tagTopInset <= 14),
+    JSON.stringify(narrowItems.map((i) => `${i.tagRightInset}/${i.tagTopInset}`))
+);
+check(
+    '390px：tag 不与日期/昵称所在行相交（纯展示不压内容）',
+    narrowItems.every((i) => i.overlap === false),
     JSON.stringify(narrowItems.map((i) => `${i.overlap}/${i.tagTopMinusTimeBottom}`))
 );
 
@@ -751,6 +761,108 @@ await seed('/index.html', { appTheme: 'list', titleAlign: 'left' });
 const listLeft = await evalJs(`getComputedStyle(document.querySelector('.header')).textAlign`);
 check('list 主题 + 左对齐仍为左对齐', listLeft === 'left', String(listLeft));
 
+// ── UI-23f：左对齐必须"看得见" ────────────────────────────────
+// 只改 --title-align 时，手机上标题只挪 20px、按钮纹丝不动，用户会判定"没效果"。
+// 这条反向门禁把「标题 + 按钮内容 + 页脚」三处一起钉住。
+const ALIGN_GEOM = `(() => {
+    const title = document.getElementById('title');
+    const inner = document.querySelector('.bubble-btn > *');
+    const foot = document.querySelector('.history-entry');
+    return JSON.stringify({
+        titleX: title ? Math.round(title.getBoundingClientRect().x) : null,
+        innerX: inner ? Math.round(inner.getBoundingClientRect().x) : null,
+        justify: inner ? getComputedStyle(inner).justifyContent : null,
+        footAlign: foot ? getComputedStyle(foot).textAlign : null
+    });
+})()`;
+
+for (const theme of ['bubble', 'list', 'clay', 'brutal']) {
+    await seed('/index.html', { appTheme: theme, titleAlign: 'center' });
+    const centered = JSON.parse(await evalJs(ALIGN_GEOM));
+    await seed('/index.html', { appTheme: theme, titleAlign: 'left' });
+    const left = JSON.parse(await evalJs(ALIGN_GEOM));
+
+    check(
+        `${theme}：左对齐同时移动标题与按钮内容（标题 ${centered.titleX}→${left.titleX}，内容 ${centered.innerX}→${left.innerX}）`,
+        left.titleX < centered.titleX && left.innerX < centered.innerX,
+        JSON.stringify({ centered, left })
+    );
+    check(
+        `${theme}：左对齐把页脚入口也带成左对齐`,
+        left.footAlign === 'left' && centered.footAlign === 'center',
+        JSON.stringify([centered.footAlign, left.footAlign])
+    );
+    check(
+        `${theme}：按钮内容的 justify-content 跟着翻（${centered.justify} → ${left.justify}）`,
+        centered.justify === 'center' && ['flex-start', 'flow-start', 'start'].includes(left.justify),
+        JSON.stringify([centered.justify, left.justify])
+    );
+}
+
+// ══════════════════════════════════════════════════════════════
+// 5b2. 新主题提示：⋯ 红点 + 菜单 NEW 胶囊 + 版本号记忆（UI-23f）
+// ══════════════════════════════════════════════════════════════
+console.log('\n[5b2] 新主题提示：红点 / NEW 胶囊 / 版本号记忆');
+
+const NEWS_STATE = `(() => {
+    const toggle = document.getElementById('moreToggle');
+    const item = document.querySelector('#morePanel [data-theme-name="clay"]');
+    const badge = item?.querySelector('.theme-news-badge');
+    return JSON.stringify({
+        dot: toggle ? toggle.classList.contains('has-news') : null,
+        itemNews: item ? item.classList.contains('is-news') : null,
+        badgeShown: badge ? getComputedStyle(badge).display !== 'none' : null,
+        seen: localStorage.getItem('themeNewsSeen')
+    });
+})()`;
+
+// 没看过 → 入口红点 + 该主题行的 NEW 胶囊都出现
+await setViewport(390, 844);
+await seed('/index.html', { appTheme: 'bubble', titleAlign: 'center', themeNewsSeen: '' });
+const newsFresh = JSON.parse(await evalJs(NEWS_STATE));
+check(
+    '首次进入：⋯ 上有红点，粘土拟态那行有 NEW 胶囊',
+    newsFresh.dot === true && newsFresh.itemNews === true && newsFresh.badgeShown === true,
+    JSON.stringify(newsFresh)
+);
+
+// 打开一次菜单 → 记版本号、红点撤掉；胶囊留到本次关闭
+await evalJs(`document.getElementById('moreToggle').click(); true`);
+await sleep(400);
+const newsOpened = JSON.parse(await evalJs(NEWS_STATE));
+check(
+    '打开菜单即算看过：写入版本号、红点消失，胶囊留到关闭',
+    newsOpened.dot === false && newsOpened.seen === 'clay-v1' && newsOpened.badgeShown === true,
+    JSON.stringify(newsOpened)
+);
+
+await evalJs(`document.getElementById('moreToggle').click(); true`);
+await sleep(400);
+const newsClosed = JSON.parse(await evalJs(NEWS_STATE));
+check(
+    '关闭菜单后胶囊也撤掉（提示只活一次打开周期）',
+    newsClosed.itemNews === false && newsClosed.badgeShown === false,
+    JSON.stringify(newsClosed)
+);
+
+// 刷新后不该再打扰
+await seed('/index.html', { appTheme: 'bubble', titleAlign: 'center', themeNewsSeen: 'clay-v1' });
+const newsSeen = JSON.parse(await evalJs(NEWS_STATE));
+check(
+    '已读版本号匹配：刷新后既无红点也无胶囊',
+    newsSeen.dot === false && newsSeen.itemNews === false && newsSeen.badgeShown === false,
+    JSON.stringify(newsSeen)
+);
+
+// 版本号变化（将来又加主题）必须重新提示一次 —— 用旧版本号模拟
+await seed('/index.html', { appTheme: 'bubble', titleAlign: 'center', themeNewsSeen: 'clay-v0' });
+const newsOld = JSON.parse(await evalJs(NEWS_STATE));
+check(
+    '旧版本号不算已读：换版本后红点重新出现',
+    newsOld.dot === true && newsOld.badgeShown === true,
+    JSON.stringify(newsOld)
+);
+
 // ══════════════════════════════════════════════════════════════
 // 5c. 主题色卡统一 + 「随机」= 随机挑一个图标（UI-23e）
 // ══════════════════════════════════════════════════════════════
@@ -902,6 +1014,138 @@ check(
     '700px：仍保留外层白卡内边距（修复未泄漏到平板/桌面）',
     tablet.padX[0] !== '0px' && tablet.item[0] > tablet.container[0],
     `padX=${tablet.padX} container=${tablet.container} item=${tablet.item}`
+);
+
+// ══════════════════════════════════════════════════════════════
+// 6b. 首页内嵌历史视图：卡片对齐 + tag 右上 + 时间轴 + 热力图（UI-24）
+// ══════════════════════════════════════════════════════════════
+console.log('\n[6b] 首页内嵌历史视图：卡片对齐 / tag 右上角 / 时间轴 / 热力图');
+
+// 截图（500px clay）里的对象是 index.html 的 #homeHistoryView，
+// 不是 history.html —— 之前 [6] 只测了后者，所以 20px 错位一直没被拦住。
+const HOME_GEO = `(() => {
+    const r = (sel) => { const el = document.querySelector(sel); return el ? el.getBoundingClientRect() : null; };
+    const item = r('#homeHistoryList .history-item');
+    const tag = r('#homeHistoryList .history-tag');
+    const back = r('#homeHistoryBack');
+    const clear = r('#homeHistoryClear');
+    const listEl = document.getElementById('homeHistoryList');
+    return JSON.stringify({
+        item: item ? [item.left, item.right, item.top] : null,
+        tag: tag ? [tag.left, tag.right, tag.top, getComputedStyle(document.querySelector('#homeHistoryList .history-tag')).position] : null,
+        back: back ? back.left : null,
+        clear: clear ? clear.right : null,
+        listPadX: listEl ? getComputedStyle(listEl).paddingLeft : null
+    });
+})()`;
+
+await setViewport(390, 900);
+await seed('/index.html', { appTheme: 'clay', notificationHistory: RECORDS });
+await evalJs(`document.getElementById('historyEntry').click()`);
+const homeGeo = JSON.parse(await evalJs(HOME_GEO));
+check('390px · clay 首页内嵌视图：渲染出记录卡', Array.isArray(homeGeo.item), JSON.stringify(homeGeo));
+check(
+    '390px · clay 首页内嵌视图：卡片左沿 = 返回键左沿（容差 0.5px）',
+    Math.abs(homeGeo.item[0] - homeGeo.back) <= 0.5,
+    `卡片 ${homeGeo.item[0]} vs 返回键 ${homeGeo.back}`
+);
+check(
+    '390px · clay 首页内嵌视图：卡片右沿 = 垃圾桶右沿（容差 0.5px）',
+    Math.abs(homeGeo.item[1] - homeGeo.clear) <= 0.5,
+    `卡片 ${homeGeo.item[1]} vs 垃圾桶 ${homeGeo.clear}`
+);
+check(
+    '390px · clay 首页内嵌视图：列表横向内边距归零（不再二次内缩 20px）',
+    homeGeo.listPadX === '0px',
+    String(homeGeo.listPadX)
+);
+check(
+    '390px · clay 首页内嵌视图：tag 绝对定位且贴卡片右上角',
+    homeGeo.tag &&
+        homeGeo.tag[3] === 'absolute' &&
+        homeGeo.item[1] - homeGeo.tag[1] <= 14 &&
+        homeGeo.tag[2] - homeGeo.item[2] <= 14,
+    JSON.stringify(homeGeo)
+);
+
+// 工具行 + 时间轴 + 热力图（同一页、同一次渲染链路）
+const TOOLS_STATE = `(() => {
+    const sw = document.getElementById('homeHistoryViewSwitch');
+    const heat = document.getElementById('homeHistoryHeat');
+    const toggle = document.getElementById('homeHistoryHeatToggle');
+    const list = document.getElementById('homeHistoryList');
+    const btns = sw ? [...sw.querySelectorAll('[data-history-view]')] : [];
+    return JSON.stringify({
+        btns: btns.map((b) => ({
+            mode: b.dataset.historyView,
+            pressed: b.getAttribute('aria-pressed'),
+            active: b.classList.contains('active')
+        })),
+        view: list ? list.dataset.historyView : null,
+        days: document.querySelectorAll('#homeHistoryList .history-day').length,
+        items: document.querySelectorAll('#homeHistoryList .history-item').length,
+        tagDirectChild: [...document.querySelectorAll('#homeHistoryList .history-item')].every((el) => {
+            const t = el.querySelector('.history-tag');
+            return !!t && t.parentElement === el;
+        }),
+        heatHidden: heat ? heat.hidden : null,
+        heatCells: heat ? heat.querySelectorAll('.heat-cell:not(.heat-cell--legend)').length : 0,
+        legend: heat ? heat.querySelectorAll('.heat-cell--legend').length : 0,
+        expanded: toggle ? toggle.getAttribute('aria-expanded') : null
+    });
+})()`;
+
+const listState = JSON.parse(await evalJs(TOOLS_STATE));
+check(
+    '视图切换：两个选项且默认「列表」选中（aria-pressed 与 .active 同步）',
+    listState.btns.length === 2 &&
+        listState.btns[0].mode === 'cards' &&
+        listState.btns[0].pressed === 'true' &&
+        listState.btns[0].active === true &&
+        listState.btns[1].pressed === 'false',
+    JSON.stringify(listState.btns)
+);
+check('热力图默认隐藏（Human 要求默认关闭）', listState.heatHidden === true && listState.expanded === 'false', JSON.stringify(listState));
+
+await evalJs(`document.querySelector('#homeHistoryViewSwitch [data-history-view="timeline"]').click()`);
+const tlState = JSON.parse(await evalJs(TOOLS_STATE));
+check('切到时间轴：列表视图生效（data-history-view=timeline）', tlState.view === 'timeline', String(tlState.view));
+check(
+    '切到时间轴：按天分组且记录一条不少（3 条）',
+    tlState.days >= 1 && tlState.items === 3,
+    `days=${tlState.days} items=${tlState.items}`
+);
+check(
+    '切到时间轴：tag 仍是 .history-item 的直接子节点（F2 DOM 契约不变）',
+    tlState.tagDirectChild === true,
+    ''
+);
+check(
+    '切到时间轴：aria-pressed 同步翻转',
+    tlState.btns[0].pressed === 'false' && tlState.btns[1].pressed === 'true' && tlState.btns[1].active === true,
+    JSON.stringify(tlState.btns.map((b) => b.pressed))
+);
+
+await evalJs(`document.getElementById('homeHistoryHeatToggle').click()`);
+const heatState = JSON.parse(await evalJs(TOOLS_STATE));
+check(
+    '热力图展开：面板可见 + aria-expanded=true',
+    heatState.heatHidden === false && heatState.expanded === 'true',
+    JSON.stringify(heatState)
+);
+check(
+    '热力图：覆盖近 6 个月（26 周 ≈ 182–189 格）',
+    heatState.heatCells >= 182 && heatState.heatCells <= 189,
+    String(heatState.heatCells)
+);
+check('热力图：图例五个档位齐全', heatState.legend === 5, String(heatState.legend));
+
+await evalJs(`document.querySelector('#homeHistoryViewSwitch [data-history-view="cards"]').click()`);
+const backState = JSON.parse(await evalJs(TOOLS_STATE));
+check(
+    '切回列表：视图恢复且热力图保持展开（不因切视图而收起）',
+    backState.view === 'cards' && backState.heatHidden === false && backState.days === 0 && backState.items === 3,
+    JSON.stringify({ view: backState.view, heat: backState.heatHidden, days: backState.days, items: backState.items })
 );
 
 // ══════════════════════════════════════════════════════════════

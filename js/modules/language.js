@@ -154,6 +154,24 @@ export const language = {
                 }
             }
         });
+
+        // 输入框提示语（UI-24）：placeholder 不在 textContent 上，
+        // 之前的声明式通道覆盖不到 —— 昵称框、按钮文字框因此一直是中文。
+        document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+            const value = utils.getTranslation(el.dataset.i18nPlaceholder);
+            if (typeof value === 'string') {
+                el.setAttribute('placeholder', value);
+            }
+        });
+
+        // 分组 / 区域的说明名（UI-24）：`aria-label` 同样不是 textContent，
+        // 例如视图切换的 role="group"。显式声明的元素优先，这里只覆盖遗漏。
+        document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => {
+            const value = utils.getTranslation(el.dataset.i18nAriaLabel);
+            if (typeof value === 'string') {
+                el.setAttribute('aria-label', value);
+            }
+        });
     },
 
     // 更新语言选项状态

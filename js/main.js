@@ -4,6 +4,7 @@ import { profile } from './modules/profile.js';
 import { language } from './modules/language.js';
 import { theme } from './modules/theme.js';
 import { align } from './modules/align.js';
+import { themeNews } from './modules/themeNews.js';
 import { homeHistory } from './modules/homeHistory.js';
 import { notification } from './modules/notification.js';
 import { countdown } from './modules/countdown.js';
@@ -50,6 +51,7 @@ class CallMeApp {
             closeModalBtn: document.querySelector('#profileModal .close-btn'),
             saveProfileBtn: document.getElementById('saveProfile'),
             nicknameInput: document.getElementById('nickname'),
+            randomNicknameBtn: document.getElementById('randomNickname'),
             emojiOptions: document.querySelectorAll('.emoji-option'),
             modalTitle: document.getElementById('modalTitle'),
             buttonContainer: document.querySelector('.bubble-container'),
@@ -92,6 +94,10 @@ class CallMeApp {
             // 对齐偏好：把 titleAlign 同步到 <html data-align>（UI-23c）。
             // 防闪同样由 <head> 内联脚本完成；历史页没有 ⋯ 菜单 → 只应用不绑事件。
             align.init();
+
+            // 新主题提示：没看过就在 ⋯ 上亮红点、菜单里给该主题挂 NEW 胶囊。
+            // 必须在 theme.init() 之后 —— 菜单项是那个时候才被组件接管的。
+            themeNews.init();
 
             // UI-14 A4：音效开关（首页有 ⋯ 菜单 → 绑定；历史页无节点 → 静默跳过）
             soundToggle.init();
@@ -160,7 +166,10 @@ class CallMeApp {
             view: document.getElementById('homeHistoryView'),
             list: document.getElementById('homeHistoryList'),
             back: document.getElementById('homeHistoryBack'),
-            clear: document.getElementById('homeHistoryClear')
+            clear: document.getElementById('homeHistoryClear'),
+            viewSwitch: document.getElementById('homeHistoryViewSwitch'),
+            heatToggle: document.getElementById('homeHistoryHeatToggle'),
+            heatPanel: document.getElementById('homeHistoryHeat')
         });
     }
 }

@@ -239,7 +239,9 @@ export const buttonManager = {
             // 检查是否超过最大自定义按钮数量
             if (currentCustomCount >= CONFIG.buttons.maxCustomButtons) {
                 notification.show(
-                    `最多只能添加 ${CONFIG.buttons.maxCustomButtons} 个自定义按钮`,
+                    utils.formatString(utils.getTranslation('buttons.maxCustom'), {
+                        count: CONFIG.buttons.maxCustomButtons
+                    }),
                     false
                 );
                 return;
@@ -321,7 +323,9 @@ export const buttonManager = {
             'aria-label',
             typeof data.message === 'string' && data.message.trim()
                 ? data.message
-                : `呼叫按钮 ${index + 1}`
+                : utils.formatString(utils.getTranslation('buttons.callLabel'), {
+                      index: index + 1
+                  })
         );
 
         const contentEl = document.createElement('div');
@@ -389,7 +393,12 @@ export const buttonManager = {
         if (!state.canClick) {
             const remaining = countdown.remaining();
             if (remaining > 0) {
-                notification.show(`请等待 ${remaining} 秒后再试`, false);
+                notification.show(
+                    utils.formatString(utils.getTranslation('mainPage.countdownText'), {
+                        seconds: remaining
+                    }),
+                    false
+                );
             }
             return;
         }
@@ -404,7 +413,7 @@ export const buttonManager = {
         notification
             .sendNotification({
                 message: button.message,
-                nickname: state.userProfile?.nickname || '未设置',
+                nickname: state.userProfile?.nickname || utils.getTranslation('profile.unset'),
                 emoji: state.userProfile?.emoji || CONFIG.defaultAvatar
             })
             .then((success) => {
@@ -516,7 +525,7 @@ export const buttonManager = {
         form.innerHTML = `
             <div class="form-group">
                 <div class="form-header">
-                    <label>按钮 ${index + 1}</label>
+                    <label></label>
                 </div>
                 <input type="text" class="btn-text" 
                        id="button${index + 1}Text"
@@ -525,6 +534,13 @@ export const buttonManager = {
         `;
 
         const formGroup = form.querySelector('.form-group');
+        const labelEl = form.querySelector('.form-header label');
+        if (labelEl) {
+            // 序号文案走 i18n（模板本身只放内部常量，不放任何可翻译文本）
+            labelEl.textContent = utils.formatString(utils.getTranslation('buttons.indexLabel'), {
+                index: index + 1
+            });
+        }
         const textInput = form.querySelector('.btn-text');
         textInput.value = buttonData?.message || '';
         textInput.placeholder = utils.formatString(
@@ -654,7 +670,9 @@ export const buttonManager = {
             CONFIG.buttons.maxCustomButtons + CONFIG.buttons.defaultButtons.length
         ) {
             notification.show(
-                `最多只能添加 ${CONFIG.buttons.maxCustomButtons} 个自定义按钮`,
+                utils.formatString(utils.getTranslation('buttons.maxCustom'), {
+                    count: CONFIG.buttons.maxCustomButtons
+                }),
                 false
             );
             return;

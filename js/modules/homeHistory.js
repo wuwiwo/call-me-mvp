@@ -32,6 +32,16 @@ export const homeHistory = {
         }
 
         this.elements = dom;
+
+        // 工具行（列表/时间轴 + 热力图）由 history 托管状态：
+        // 这里只把节点交过去，不复制第二套 viewMode。
+        history.attachTools({
+            list: dom.list,
+            viewSwitch: dom.viewSwitch,
+            heatToggle: dom.heatToggle,
+            heatPanel: dom.heatPanel
+        });
+
         this.bindEvents();
         return true;
     },
@@ -56,7 +66,8 @@ export const homeHistory = {
     open() {
         if (!this.elements) return;
 
-        history.renderList(this.elements.list);
+        // 按当前视图重绘（列表 / 时间轴都走 history 的同一份渲染口径）
+        history.renderInto(this.elements.list);
         this.elements.homeView.hidden = true;
         this.elements.view.hidden = false;
     },

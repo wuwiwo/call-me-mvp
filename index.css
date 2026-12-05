@@ -70,8 +70,14 @@
 
     /* 金色 —— 标题 / 徽章 / 图标底
        UI-23：金色整体压深（原 #d4af37 在 12% 自底色块上只有 1.6:1）。
-       UI-23b：标题改用单色金 --title-gold，不再走金属渐变。 */
-    --title-gold: #96681a;
+       UI-23g：标题金改成**同色相三档亮金**（亮 → 主 → 深），只在明度上走、
+       不跨色相，所以不会出现旧三停渐变那种"橄榄中段"的脏感：
+         亮 #a8781b = 3.66:1、主 #8c6413 = 4.98:1、深 #6d4c0c = 7.30:1（象牙底 #faf7f1）。
+       大字（3.2rem/700）只需 3:1，最亮一档也过；实际字面大部分压主/深两档，
+       对比 ≈5:1。--title-gold 保留为主档（徽章、描边仍引用它）。 */
+    --title-gold-hi: #a8781b;
+    --title-gold: #8c6413;
+    --title-gold-lo: #6d4c0c;
     --gold-text: #b8932f;
     --gold-text-strong: #9a7d1f;
     --gold-wash: rgba(198, 150, 64, 0.18);
@@ -134,16 +140,17 @@
        新主题只在 [data-theme="list"] 里覆盖，不动任何具体规则。 */
     --title-size: 3.2rem;
     --title-align: center;
-    /* 标题（UI-23b）：单色金箔，去掉金属渐变。
-       三停 #6b4f12 → #b4832a → #6b4f12 在大字上会横穿一段橄榄金，
-       再加上 200% 背景位移，整行看起来像褪了色的金属（用户反馈"发脏"）。
-       现在是一个色值走到底：#96681a，象牙底 4.58:1 —— 大字、正文都过 AA，
-       金色仍是主角，但不存在明暗扫过的过渡带。
-       写法保留 gradient 是因为 background-clip:text 依赖它，两端同色即实色。 */
+    /* 标题（UI-23b → UI-23g）：一度改成单色金，用户仍觉得"不够尊贵"。
+       现在三档同色相：顶亮、腰主、底深 —— 光从上方打在金箔上的自然走向，
+       不跨色相所以不会发脏；配合 [data-theme='bubble'] 里的 0.05em 字距
+       与极细深金描边，读起来是压印金箔而不是"土黄大字"。
+       写法仍是 gradient（`background-clip: text` 依赖它），但两端**不同色**，
+       因此流动动画在 bubble 主题里保持关闭（见下方 animation: none）。 */
     --title-gradient: linear-gradient(
         180deg,
-        var(--title-gold) 0%,
-        var(--title-gold) 100%
+        var(--title-gold-hi) 0%,
+        var(--title-gold) 46%,
+        var(--title-gold-lo) 100%
     );
     /* 背景光晕：晨光琥珀（上）+ 暮蓝（右下）。
        UI-23 之前两者只有 0.07 / 0.06，渲染色几乎等于底色，
@@ -346,18 +353,27 @@ body {
     text-align: var(--title-align);
 }
 
-/* UI-23c：用户对齐偏好。
+/* UI-23c/f：用户对齐偏好。
    对齐是**用户偏好**，所以它必须能盖过主题的默认值（list 默认左对齐、
    clay 默认居中……）。这里用 `html[data-align]`（1 类型 + 1 属性）而不是
    再加一个 `[data-theme]` 级别的规则：权重天然高于主题块里的单条
-   `--title-align` 覆盖，不需要 !important，也不依赖文件顺序。
+   `--title-align` / `--btn-justify` 覆盖，不需要 !important，也不依赖文件顺序。
+   ⚠️ 两个令牌必须成对覆盖（UI-23f）：只改 --title-align 时，手机上的
+   标题只挪 30px、副标题与按钮纹丝不动，用户读起来就是"左对齐没效果"。
    取值只可能是 center / left —— 由 config.js 的 alignment.valid 收口。 */
 html[data-align='center'] {
     --title-align: center;
+    --btn-justify: center;
 }
 
 html[data-align='left'] {
     --title-align: left;
+    --btn-justify: flex-start;
+}
+
+/* 页脚入口是块级按钮、默认居中：不跟着走会让左对齐只完成一半 */
+html[data-align='left'] .history-entry {
+    text-align: left;
 }
 
 /* 标题：金属光泽流动（高级感，替代霓虹彩虹）
@@ -386,10 +402,14 @@ html[data-align='left'] {
     }
 }
 
-/* 单色标题不需要流动（UI-23b）：200% 背景位移在均匀色上不产生任何视觉变化，
-   只剩每帧重绘。list / clay 仍是渐变，保留动画。 */
+/* 浮光絮语的标题形制（UI-23g）：
+   - 静止：三档金只做"光从上打下来"的明度差，不要 200% 位移的流光（会重新读成褪色金属）；
+   - 字距 0.05em：奢侈品牌的字标都是松字距，"挤在一起的粗金"更像告示牌；
+   - 0.25px 深金描边：大字边缘发虚时会显脏，一层极细描边把轮廓咬住（高 DPI 下才有实感）。 */
 [data-theme='bubble'] .dynamic-title {
     animation: none;
+    letter-spacing: 0.05em;
+    -webkit-text-stroke: 0.25px rgba(80, 56, 8, 0.22);
 }
 
 p.subtitle {
@@ -1093,6 +1113,91 @@ p.subtitle {
     box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
+/* UI-24：昵称行 = 输入框 + 掷骰子按钮。
+   骰子是 44×44 的命中区（--hit-min），与输入框同高、同圆角；
+   输入框在 flex 里必须改 flex:1 + min-width:0 —— 它的 width:100%
+   是按父容器算的，直接塞进 flex 行会被按钮挤出可视区。 */
+.nickname-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.nickname-row input {
+    flex: 1;
+    min-width: 0;
+}
+
+.nickname-dice {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--notion-border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    font-size: var(--text-md);
+    cursor: pointer;
+    transition:
+        background-color var(--dur-base) var(--ease-standard),
+        color var(--dur-base) var(--ease-standard),
+        border-color var(--dur-base) var(--ease-standard),
+        transform var(--dur-base) var(--ease-emphasis);
+}
+
+.nickname-dice:hover {
+    color: var(--color-accent-text);
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent);
+}
+
+.nickname-dice:active {
+    transform: scale(0.94);
+}
+
+.nickname-dice:focus-visible {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+/* 野兽派：2px 黑边 + 零模糊硬阴影；按压压平（与按钮同一套物理） */
+[data-theme='brutal'] .nickname-dice {
+    border: 2px solid #000000;
+    background: #ffffff;
+    color: #000000;
+    box-shadow: 3px 3px 0 #000000;
+}
+
+[data-theme='brutal'] .nickname-dice:active {
+    transform: translate(3px, 3px);
+    box-shadow: none;
+}
+
+/* 粘土拟态：糖果奶油底 + 三层粘土阴影，按压挤一下 */
+[data-theme='clay'] .nickname-dice {
+    border: none;
+    border-radius: 16px;
+    background: #fef3c7;
+    color: #7c3f58;
+    box-shadow:
+        3px 3px 7px rgba(124, 63, 88, 0.16),
+        inset 1px 1px 2px rgba(255, 255, 255, 0.95),
+        inset -1px -1px 2px rgba(124, 63, 88, 0.12);
+}
+
+[data-theme='clay'] .nickname-dice:active {
+    transform: scale(1.05, 0.9);
+}
+
+[data-theme='clay'] .nickname-dice:hover {
+    background: #f8b4d9;
+    color: #7c3f58;
+}
+
 .icon-selector {
     width: 100%;
     padding: 12px 16px;
@@ -1671,12 +1776,16 @@ p.subtitle {
     display: block;
 }
 
+/* 标签不再吃掉全部剩余空间（UI-23f）：NEW 胶囊要紧跟在主题名后面读作
+   「粘土拟态 · NEW」，而不是被推到行尾当成另一个控件。行尾对齐改由
+   勾选图标自己 `margin-left: auto` 负责。 */
 .more-item-label {
-    flex: 1;
+    flex: 0 1 auto;
 }
 
-/* 当前主题的勾：只有 active 项显示 */
+/* 当前主题的勾：只有 active 项显示；行尾对齐靠它自己吃掉剩余空间 */
 .more-item-check {
+    margin-left: auto;
     font-size: var(--text-sm);
     color: var(--color-accent-text);
     visibility: hidden;
@@ -1689,6 +1798,87 @@ p.subtitle {
 
 .more-item.active .more-item-check {
     visibility: visible;
+}
+
+/* ===== 新主题提示（UI-23f）=====
+   两处提示、两个职责：
+   - `#moreToggle.has-news::after`：入口红点，只说明"里面有新东西"；
+   - `.more-item.is-news .theme-news-badge`：菜单里那一行的 NEW 胶囊。
+   都由 js/modules/themeNews.js 切 class，CSS 不判断版本号。
+   胶囊刻意不是一个可点元素：它属于该主题行的说明，不引入第二个焦点。 */
+#moreToggle {
+    position: relative;
+}
+
+#moreToggle.has-news::after {
+    content: '';
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c6);
+    /* 2px 纸色描边：脱离按钮底色也看得见，且不靠外阴影（野兽派禁止模糊） */
+    box-shadow: 0 0 0 2px var(--light);
+    pointer-events: none;
+}
+
+.theme-news-badge {
+    display: none;
+    flex-shrink: 0;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(140, 100, 19, 0.14);
+    color: var(--title-gold-lo);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.6;
+}
+
+.more-item.is-news .theme-news-badge {
+    display: inline-block;
+}
+
+/* NEW 与当前主题的勾同时出现时，胶囊让位：勾更该被读到 */
+.more-item.is-news.active .theme-news-badge {
+    display: none;
+}
+
+/* 提示的四个主题形制：胶囊/红点属于"界面控件"，必须跟主题同一套语言，
+   不能四主题共用一枚薄荷胶囊（那是 UI-21 之前的老问题）。 */
+[data-theme='list'] .theme-news-badge {
+    background: var(--mint-chip);
+    color: var(--mint-deep);
+}
+
+[data-theme='list'] #moreToggle.has-news::after {
+    background: var(--mint);
+}
+
+[data-theme='clay'] .theme-news-badge {
+    background: #f8b4d9;
+    color: #7c3f58;
+    /* 粘土拟态：药丸必须有内侧高光，否则读成贴纸 */
+    box-shadow: inset 1px 1px 2px rgba(255, 255, 255, 0.9);
+}
+
+[data-theme='clay'] #moreToggle.has-news::after {
+    background: #7c3f58;
+}
+
+[data-theme='brutal'] .theme-news-badge {
+    /* 野兽派：黑底白字、直角、零模糊 —— 与全局 rounded-none 一致 */
+    background: #000000;
+    color: #ffffff;
+    padding: 0 5px;
+}
+
+[data-theme='brutal'] #moreToggle.has-news::after {
+    background: #ff006e;
+    box-shadow: 0 0 0 2px #ffffff;
 }
 
 .more-divider {

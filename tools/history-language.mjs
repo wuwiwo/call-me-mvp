@@ -18,7 +18,7 @@
 //           静态服务器必须与浏览器同进程。
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { createReadStream, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -925,6 +925,64 @@ check(
     `内容起点在顶栏之下（container.top=${Math.round(f1.containerTop)} > bar=${Math.round(f1.barHeight)}）`,
     f1.containerTop >= f1.barHeight,
     `${Math.round(f1.containerTop)} vs ${Math.round(f1.barHeight)}`
+);
+
+// ── 页面异常 ──
+console.log('\n' + '─'.repeat(64));
+console.log('T10c UI-24 声明式文案的覆盖完整性（静态检查）');
+console.log('─'.repeat(64));
+
+// HTML 上声明的每个 data-i18n* key，都必须在四种语言里解析得到一个非空字符串。
+// 这条守卫的动机：placeholder / aria-label 两条通道是 UI-24 才补的，
+// 之前它们的 key 只存在于中文里也没人发现 —— 页面照常渲染，只是切语言不生效。
+const I18N_ATTRS = [
+    'data-i18n',
+    'data-i18n-title',
+    'data-i18n-placeholder',
+    'data-i18n-aria-label'
+];
+const declaredKeys = new Set();
+for (const f of ['index.html', 'history.html']) {
+    const src = readFileSync(path.join(__dirname, '..', f), 'utf8');
+    for (const attr of I18N_ATTRS) {
+        const re = new RegExp(`${attr}="([^"]+)"`, 'g');
+        let m;
+        while ((m = re.exec(src))) declaredKeys.add(m[1]);
+    }
+}
+const lookup = (lang, key) =>
+    key
+        .split('.')
+        .reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), TRANSLATIONS[lang]);
+const missingKeys = [];
+for (const key of declaredKeys) {
+    for (const l of tableLangs) {
+        const v = lookup(l, key);
+        if (typeof v !== 'string' || v.trim() === '') missingKeys.push(`${l}:${key}`);
+    }
+}
+check(
+    `HTML 里 ${declaredKeys.size} 个声明式文案 key 四语言齐全且非空`,
+    missingKeys.length === 0,
+    missingKeys.slice(0, 10).join(', ')
+);
+
+// 四语言的 key 集合必须一致：新增 buttons.* 这类分块最容易只补一种语言。
+// 只比较 data-i18n 用到的顶层分组，避免把语言特有的说明性字段判成缺失。
+const flattenKeys = (obj, prefix = '') =>
+    Object.entries(obj).flatMap(([k, v]) =>
+        v && typeof v === 'object' ? flattenKeys(v, `${prefix}${k}.`) : [`${prefix}${k}`]
+    );
+const keySets = new Map(tableLangs.map((l) => [l, new Set(flattenKeys(TRANSLATIONS[l]))]));
+const allKeys = new Set([...keySets.values()].flatMap((s) => [...s]));
+const asymmetric = [];
+for (const [l, set] of keySets) {
+    for (const k of allKeys) if (!set.has(k)) asymmetric.push(`${l}:${k}`);
+}
+check(
+    '四语言 key 集合完全一致（无遗漏、无孤立 key）',
+    asymmetric.length === 0,
+    asymmetric.slice(0, 10).join(', ')
 );
 
 // ── 页面异常 ──

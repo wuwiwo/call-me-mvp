@@ -469,13 +469,32 @@ check(
     listLayout.radius === '14px' && bubbleLayout.radius === '10px',
     `${bubbleLayout.radius} -> ${listLayout.radius}`
 );
+// UI-23f 契约变更：对齐方式从「主题决定」改为「用户偏好优先」。
+// `html[data-align]` 的权重高于主题块，所以默认（居中）下 list 主题的
+// `--btn-justify: flex-start` 被覆盖 —— 这是有意的：用户显式选过的对齐
+// 不该被换主题悄悄改掉。旧断言（list 一进来就左对齐）因此改写为两条：
+// 一条守住"偏好优先"，一条守住"主题的左对齐底子在偏好为 left 时仍然生效"。
 check(
-    '切到 list 后按钮内容左对齐',
-    // Chrome 158 起 justify-content: flex-start 的 computed 值规范化为 flow-start（同语义）
-    (listLayout.justify === 'flex-start' || listLayout.justify === 'flow-start') &&
-        bubbleLayout.justify === 'center',
+    '切到 list 后：按钮对齐由用户偏好决定（默认居中，主题 flex-start 被覆盖）',
+    listLayout.justify === 'center' && bubbleLayout.justify === 'center',
     `${bubbleLayout.justify} -> ${listLayout.justify}`
 );
+
+await evalJs(`document.getElementById('moreToggle').click(); true`);
+await sleep(120);
+await evalJs(`document.querySelector('#alignSwitch [data-align="left"]').click(); true`);
+await sleep(120);
+const listLeft = JSON.parse(await evalJs(LAYOUT));
+check(
+    'list 主题 + 显式左对齐：按钮内容左对齐（偏好能覆盖主题）',
+    listLeft.justify === 'flex-start' || listLeft.justify === 'flow-start',
+    listLeft.justify
+);
+// 归位：后续断言假设的是默认偏好
+await evalJs(`document.querySelector('#alignSwitch [data-align="center"]').click(); true`);
+await sleep(120);
+await evalJs(`document.getElementById('moreToggle').click(); true`);
+await sleep(120);
 check(
     '切到 list 后图标底变为 36px',
     listLayout.iconW === '36px' && bubbleLayout.iconW === '30px',

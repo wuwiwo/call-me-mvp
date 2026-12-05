@@ -35,6 +35,9 @@ const ACTIVE_CLASS = 'active';
  *        返回 `false` 表示处理了但**不关闭**菜单。
  * @param {Function} [options.onSync] `() => void`；开合与 update 时调用，
  *        用来把外部状态（当前语言 / 当前主题）映射成菜单里的选中态。
+ * @param {Function} [options.onOpen] `() => void`；面板展开后调用。
+ *        用于"打开即视为已读"这类提示语义（新主题红点），组件本身不关心含义。
+ * @param {Function} [options.onClose] `() => void`；面板关闭后调用。
  * @returns {Object} 组件实例
  */
 export function createPopupMenu(options = {}) {
@@ -45,7 +48,9 @@ export function createPopupMenu(options = {}) {
         createBackdrop = null,
         itemSelector = '',
         onSelect = null,
-        onSync = null
+        onSync = null,
+        onOpen = null,
+        onClose = null
     } = options;
 
     return defineComponent({
@@ -57,6 +62,8 @@ export function createPopupMenu(options = {}) {
         itemSelector,
         onSelect,
         onSync,
+        onOpen,
+        onClose,
         openClass: OPEN_CLASS,
 
         /**
@@ -154,6 +161,7 @@ export function createPopupMenu(options = {}) {
             this.toggleEl?.setAttribute('aria-expanded', 'true');
             this.applyBackdrop(true);
             this.sync();
+            if (typeof this.onOpen === 'function') this.onOpen(this);
         },
 
         close() {
@@ -162,6 +170,7 @@ export function createPopupMenu(options = {}) {
             this.toggleEl?.classList.remove(ACTIVE_CLASS);
             this.toggleEl?.setAttribute('aria-expanded', 'false');
             this.applyBackdrop(false);
+            if (typeof this.onClose === 'function') this.onClose(this);
         },
 
         /** 开合：已展开则关闭，否则打开 */

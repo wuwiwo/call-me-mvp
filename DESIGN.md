@@ -183,9 +183,23 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 
 ### 6.2 界面设置：对齐与布局（UI-23c / UI-23d）
 
-- **标题对齐**（⋯ 菜单 → 界面）：存储值 `titleAlign`（`center` / `left`），唯一写入者是 `js/modules/align.js`，取值只来自 `CONFIG.alignment.valid`。CSS 用 `html[data-align='…'] { --title-align: … }` 覆盖，权重高于主题块里的单条令牌覆盖 —— 所以 list 主题默认左对齐，用户选「居中」时仍以用户为准。防闪在 `index.html` 的 `<head>` 内联脚本里，改键名要同步。
+- **标题对齐**（⋯ 菜单 → 界面）：存储值 `titleAlign`（`center` / `left`），唯一写入者是 `js/modules/align.js`，取值只来自 `CONFIG.alignment.valid`。CSS 用 `html[data-align='…']` 同时覆盖 `--title-align` 与 `--btn-justify`，权重高于主题块里的单条令牌覆盖 —— **默认值 `center` 意义上就是"用户偏好优先"**：list / brutal 主题自带的左对齐只在偏好为 `left` 时生效，否则以居中呈现（`tools/theme-entry.mjs` 与 `tools/ui-layout.mjs` [5b2] 都按这条口径断言）。防闪在 `index.html` 的 `<head>` 内联脚本里，改键名要同步。
 - **按钮布局**（编辑框顶部）：`#layoutSwitch` 是两个可见选项（`data-mode="default|minimal"` + `aria-pressed`），点选的是**目标模式**而不是取反。旧的「顶栏图标按钮 + 常驻气泡提示」契约已删除（`#toggleMode` / `data-tip` / `tip-show` 都不再存在），`tools/ui-layout.mjs` 段落 [5] 钉着新契约 —— 不要为了"省一次点击"把它改回去。
 - **随机图标**（编辑框图标选择器）：存储值仍是 `random`，语义是**功能**而非图标 —— `resolveButtonIcon()` 每次会话从 `CONFIG.buttons.availableIcons` 里抽一个真实图标，按按钮 id 缓存并尽量避重；白名单外的非法值仍回退稳定字形 `fa-random`（错误态不得伪装成随机）。
+
+### 6.3 历史视图：列表 / 时间轴 / 热力图（UI-24）
+
+历史记录在两处出现：`history.html` 与首页内嵌的 `#homeHistoryView`，共用 `js/modules/history.js` 与 `history.css`。视图与热力图**只改变渲染方式**，不改存储结构，也不写新的 LocalStorage key。
+
+| 部分 | 规则 |
+| --- | --- |
+| 视图切换 | 工具行左侧分段控件，值只有 `cards` / `timeline`（**不能写 `list`**，那是主题名）。`aria-pressed` 由 `viewMode` 推导，刷新回 `cards` |
+| 时间轴 | 按**本地日期**分组，组头 = 圆点 + 日期 + 条数；卡片复用 `.history-item`（tag、错误态、主题形制全部继承），只多一个 `history-item--timeline` 收紧内边距 |
+| 热力图 | 默认收起；26 列 × 7 行（周一起），`span.heat-cell[data-level=0-4]`，配色只在 CSS：`--heat-base` 默认 `--accent`，list 薄荷 / clay 深梅 / brutal 纯黑硬边 |
+| 宽度 | 格子宽度自适应内容盒（`grid-auto-columns: minmax(0,1fr)` + `--heat-max: 420px`）。写死 11px 会让最近 5 周在 390px 屏上被挤出视口 |
+| 对齐 | 首页内嵌视图的 `.history-list` 横向内边距归零，卡片左右沿与「返回 / 标题 / 垃圾桶」这一行重合（`tools/ui-layout.mjs` [6b]，容差 0.5px） |
+| 回执 tag | 始终贴卡片右上角：≥601px 是网格第三列（static），≤600px 是 `absolute; top/right: 10px`；`pointer-events: none` |
+
 
 
 ## 7. 文案与多语言

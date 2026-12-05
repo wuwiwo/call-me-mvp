@@ -38,15 +38,15 @@ node tools/storage-resilience.mjs   # CM-003：51 项断言（自带服务器）
 node tools/button-ids.mjs           # CM-004：52 项断言（自带服务器）
 node tools/input-safety.mjs         # CM-005：97 项断言
 node tools/cooldown.mjs             # CM-006：87 项断言
-node tools/history-language.mjs     # CM-007：107 项断言
+node tools/history-language.mjs     # CM-007：148 项断言
 node tools/receipt-lifecycle.mjs    # CM-008：54 项断言（约 2 分钟）
 node tools/password-gate.mjs        # CM-010：60 项断言
 node tools/sounds.mjs               # 音频链路 / iOS：34 项断言
 node tools/theme-layer.mjs          # S2：40 项断言
-node tools/theme-entry.mjs          # S3：77 项断言
+node tools/theme-entry.mjs          # S3：78 项断言
 node tools/components.mjs           # S4：111 项断言
 node tools/pwa.mjs                  # S5：46 项断言
-node tools/ui-layout.mjs            # UI-15 版式 + UI-23 设置项：106 项断言
+node tools/ui-layout.mjs            # UI-15 版式 + UI-23 设置项 + UI-24 历史视图：139 项断言
 ```
 
 ### 手工反向验证（不进 CI、不进 run-all）
@@ -111,7 +111,7 @@ npm test            # = node tools/run-all.mjs
 | `negative-input-safety.mjs`               | CM-005：反向验证（从基线 ref 取原文覆盖，非手写回退片段）                                                                                         |
 | `cooldown.mjs`                            | CM-006：cooldown 单一责任（状态转换 / 持久化 / timer 生命周期），87 项断言                                                                        |
 | `negative-cooldown.mjs`                   | CM-006：反向验证（从基线 ref 取原文覆盖 5 个被测源码）                                                                                            |
-| `history-language.mjs`                    | CM-007：历史页语言初始化与多语言文案，107 项断言                                                                                                  |
+| `history-language.mjs`                    | CM-007：历史页语言初始化与多语言文案 + 声明式文案覆盖，148 项断言                                                                                                  |
 | `negative-history-language.mjs`           | CM-007：反向验证（从基线 ref 取原文覆盖 4 个被测文件）                                                                                            |
 | `receipt-lifecycle.mjs`                   | CM-008：已读回执轮询的可取消与单一所有权，54 项断言                                                                                               |
 | `negative-receipt-lifecycle.mjs`          | CM-008：反向验证（从基线 ref 取原文覆盖 1 个被测源码）                                                                                            |
