@@ -125,6 +125,8 @@ history.css        历史页样式（依赖 index.css 的变量）
 - 首页顶部留白只有一处来源：`body.home-page` 的 `padding-top: calc(var(--topbar-h) + var(--content-top-gap))`，由 `body.home-page .container { margin-top: 0 }` 抵消容器 margin。两者叠加会变成双倍留白。
 - 「每行几个按钮」由显示模式 `buttonDisplayMode` 语义决定（`minimal-mode` = 两列），**主题不得覆盖**。
 - `--container-padding` 允许主题改，但**只能写单值**：页脚宽度/负边距是 `calc(100% + var(--container-pad-x) * 2)`，多值简写替换进 `calc()` 会让整条声明在计算值阶段失效，页脚会退回内容宽度（曾经「短横线 + 半截圆角白块」就是这个原因）。水平与底部内边距因此拆成单值令牌 `--container-pad-x` / `--container-pad-bottom`，**默认值派生自 `--container-padding`**；只有 list 主题因为用了三值简写，才需要显式钉住 `16px` / `24px`。
+- toast（`.notification`）是**底部居中**的浮层：`bottom: calc(env(safe-area-inset-bottom) + 24px)` + `left: 50%` + `translate(-50%, …)`。不要再移回顶栏下沿 —— 顶栏下沿到主卡顶只有 `--content-top-gap`（48px），会压在主卡右上角的回执 tag 上（Human 已否决）。`tools/ui-layout.mjs` 段落 [6c] 在 390 / 1280 两个宽度上断言「水平居中 ≤0.5px、距底 24px、与主卡和顶栏零相交」。
+- 滚动条只在 `@media (pointer: fine)` 里接管：8px、轨道透明、圆头拇指，颜色走主题令牌 `--scrollbar-thumb` / `--scrollbar-thumb-hover`（bubble 暖黑 / list 薄荷 / clay 深梅 / brutal 纯黑直角）。`pointer: coarse` **故意不接管**，iOS / iPadOS 用它原生的浮层指示条；Firefox 走 `@supports not selector(::-webkit-scrollbar)` 里的 `scrollbar-width` / `scrollbar-color`。接管后滚动条占位从 15–17px 降到 8px，窄容器（精简布局的图标菜单）因此不再被吃掉一列。
 
 **页脚入口 `.history-entry` 的主题差异（有意不一致）**：
 
@@ -148,7 +150,7 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 | `bubble` | 浮光絮语 | 晨光琥珀：象牙纸 + 金箔标题 + 暮蓝光晕（UI-23） | 象牙纸底 `#faf7f1` + 双色光晕（金 `#c69640@0.18` / 暮蓝 `#608ca8@0.16`）、标题**单色金** `#96681a`（象牙底 4.58:1，无渐变、无流光动画）、卡片 160° 暖白玻璃（95%→90% 白 + 16px 模糊 + 1px 暖褐描边）、暖褐柔影、胶囊按钮（圆角 10）、图标 6 色循环（金色档压到 `#a9781f`，12% 底色块上 3.40:1） |
 | `list` | 青笺行 | 薄荷清单 | 无主卡直铺、左对齐、薄荷渐变标题、14 圆角、图标底 36 |
 | `clay` | 粘土拟态 | 粘土拟态（StyleKit `claymorphism`） | 奶油→粉→薰衣草对角渐变底、白面 32 圆角、每个表面三层 clay 阴影（外阴影 + 内侧高光 + 内侧暗边，无描边）、按钮 24 圆角、按压缩放 `scale(1.05,0.9)` + 深 inset、缓动 `cubic-bezier(.34,1.56,.64,1)`、图标块四色淡彩循环、文字全走深梅（禁纯黑） |
-| `brutal` | 野兽派 | 新野兽派（StyleKit `neo-brutalist`） | 2px（移动）/3px（桌面）纯黑边框、硬边缘阴影 4/8px 零模糊、全直角、副标题纯黑高对比、图标块四色循环（柠檬/青/粉/橙）带黑边、焦点=3px 粉环 + 粉色硬阴影、active 位移 4px 完全压平 |
+| `brutal` | 野兽派 | 新野兽派（StyleKit `neo-brutalist`） | 2px（移动）/3px（桌面）纯黑边框、硬边缘阴影 4/8px 零模糊、全直角、副标题实色灰 `#8a8a8a`（禁半透明淡化，不能写 alpha）、图标块四色循环（柠檬/青/粉/橙）带黑边、焦点=3px 粉环 + 粉色硬阴影、active 位移 4px 完全压平、滚动条纯黑直角（白边 2px 做留白） |
 
 > **主题只覆盖「语义角色」，不覆盖基色。** 组件 CSS 一律消费 `--color-accent` / `--color-accent-text` / `--color-accent-soft`（`css/tokens.css` 的语义层），不直接写 `var(--notion-blue)` 这类调色板条目；主题切色因此只需改语义层。粘土拟态只把强调色与文字层级换成深梅/淡彩，没有动 `--notion-blue` 这类基色 —— 一旦主题去改 `--notion-blue`/`--accent`，等于改调色板，下一个主题就会继承到错误的基色。
 >

@@ -43,6 +43,11 @@
     --scrim-modal: rgba(55, 53, 47, 0.32);
     --surface-toast: rgba(55, 53, 47, 0.82);
 
+    /* 滚动条拇指（UI-24）：只在 `@media (pointer: fine)` 里被消费，
+       默认主题走暖黑低透明度，主题块各自覆盖。 */
+    --scrollbar-thumb: rgba(55, 53, 47, 0.22);
+    --scrollbar-thumb-hover: rgba(55, 53, 47, 0.4);
+
     /* 文字层级 —— 暖黑基色
        UI-17：按实测口径重算 alpha（better-colors：只改 lightness，不改色相）。
        原 .50 / .60 / .65 在旧纸底 #f7f6f3 上的对比度是 2.74 / 3.55 / 4.04，
@@ -203,6 +208,50 @@
    焦点可见性是键盘可达性的前提（WCAG 2.4.7）。 */
 * {
     -webkit-tap-highlight-color: transparent;
+}
+
+/* 滚动条（UI-24）
+   ——默认（不接管）时 Windows Chrome 画的是带浅灰轨道、两端带箭头的**经典**滚动条，
+   在模态框、图标菜单、历史列表里都非常抢眼，窄容器里还会直接吃掉一列内容。
+   这里只在**精确指针**设备上接管：细拇指 + 轨道透明 + 圆头，视觉上接近 iOS 的
+   覆盖式指示条；触控设备（`pointer: coarse`）**不接管**，让 iOS / iPadOS 用它
+   自己的浮层滚动条，行为与系统一致。
+   拇指颜色走主题令牌，见各主题块里的 `--scrollbar-thumb*`。 */
+@media (pointer: fine) {
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+
+    /* 2px 透明边框 + background-clip 让拇指比轨道窄，形成留白 */
+    ::-webkit-scrollbar-thumb {
+        background-color: var(--scrollbar-thumb);
+        background-clip: padding-box;
+        border: 2px solid transparent;
+        border-radius: 999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background-color: var(--scrollbar-thumb-hover);
+    }
+}
+
+/* Firefox 没有 `::-webkit-scrollbar`，只能吃标准属性。
+   刻意用 `@supports not selector(...)` 圈住：Chrome 121+ 也支持标准属性，
+   一旦让它生效就会**压掉**上面那套 8px 圆头的 webkit 样式（变回系统灰条），
+   所以这里只给「不支持 webkit 伪元素」的引擎。 */
+@supports not selector(::-webkit-scrollbar) {
+    @media (pointer: fine) {
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: var(--scrollbar-thumb) transparent;
+        }
+    }
 }
 
 /* 针对按钮特别处理（可选） */
@@ -767,11 +816,15 @@ p.subtitle {
 
 .notification {
     position: fixed;
-    /* UI-24：原先是 top: 20px —— 在 1280 / 手机上都压在顶栏里，
-       会盖住 ⋯ 菜单与语言胶囊。改为贴着顶栏下沿出现（顶栏高度走
-       `--topbar-h` 令牌，三档断点自动跟随），不再遮挡顶栏控件。 */
-    top: calc(var(--topbar-h) + 12px);
-    right: 20px;
+    /* UI-24：落点从「顶栏下沿右侧」改到**底部居中**（Toast 的 iOS 惯例位置）。
+       原因：顶栏下沿到主卡顶只有 `--content-top-gap`（48px），toast 会与主卡
+       右上角（回执 tag 所在处）交叠 —— Human 明确要求另选落点。
+       底部区域在首页是页脚之后的空白，历史视图里也只剩列表末尾，遮挡面积最小；
+       `env(safe-area-inset-bottom)` 让 iPhone 的 Home 指示条区域也被让开。 */
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+    left: 50%;
+    right: auto;
+    max-width: min(420px, calc(100vw - 32px));
     background: var(--surface-toast);
     backdrop-filter: blur(12px) saturate(160%);
     -webkit-backdrop-filter: blur(12px) saturate(160%);
@@ -780,7 +833,8 @@ p.subtitle {
     border-radius: var(--radius-sm);
     box-shadow: var(--shadow-lg);
     border: 1px solid var(--overlay-border);
-    transform: translateX(150%);
+    /* 只动 Y：X 方向必须保留 -50%（居中靠 translate，不再用 right 定位） */
+    transform: translate(-50%, 160%);
     transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     z-index: 1000;
     font-size: var(--text-md);
@@ -791,7 +845,7 @@ p.subtitle {
 }
 
 .notification.show {
-    transform: translateX(0);
+    transform: translate(-50%, 0);
 }
 
 .notification.sent {
@@ -941,6 +995,8 @@ p.subtitle {
     padding: var(--space-5);
     max-height: 60vh;
     overflow-y: auto;
+    /* iOS 惯性滚动（老版本 Safari 需要显式声明；新版无副作用） */
+    -webkit-overflow-scrolling: touch;
 }
 
 /* 设置行（UI-23c / UI-23d）：左边一句说明，右边一个分段控件。
@@ -1304,8 +1360,16 @@ p.subtitle {
     padding: var(--space-2);
     max-height: 240px;
     overflow-y: auto;
-    grid-template-columns: repeat(3, 1fr);
+    -webkit-overflow-scrolling: touch;
+    /* UI-24：原先固定 `repeat(3, 1fr)` —— 精简布局下卡片只有 175px 宽，
+       菜单内容盒 137px → 每列 41px，「随机图标」被拆成两行，右侧一列还会被
+       系统滚动条挤掉。改成 auto-fill + minmax，列数跟着容器自己算：
+       精简 2 列（各 ~65px，4 字标签放得下）、默认布局 5 列。 */
+    grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
     gap: 6px;
+    /* 宽度只跟着触发器走（left/right 都为 0）：右侧那一列卡片若把菜单撑宽，
+       菜单会伸出模态框右边沿。列数自适应已经把「挤成竖排」解决了，
+       不需要再动宽度。 */
 }
 
 .icon-picker-menu.show {
@@ -1316,8 +1380,9 @@ p.subtitle {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    padding: 10px 4px;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 8px 2px;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     background: none;
@@ -1333,6 +1398,9 @@ p.subtitle {
         opacity var(--dur-base) var(--ease-standard),
         transform var(--dur-base) var(--ease-standard);
     text-align: center;
+    /* UI-24：两行标签（「随机图标」/「Random icon」）也要紧凑，别把格子撑高 */
+    line-height: 1.2;
+    word-break: break-word;
 }
 
 .icon-picker-option i {
@@ -2045,6 +2113,9 @@ p.subtitle {
     --btn-justify: flex-start;
     --btn-icon-size: 36px;
     --btn-gap: var(--space-3);
+    /* 滚动条拇指（UI-24）：跟着薄荷强调色走 */
+    --scrollbar-thumb: rgba(15, 164, 127, 0.28);
+    --scrollbar-thumb-hover: rgba(15, 164, 127, 0.5);
 }
 
 [data-theme='list'] .top-bar {
@@ -2436,6 +2507,20 @@ p.subtitle {
     border-radius: 0 !important;
 }
 
+/* 滚动条也是组件（UI-24）：`*` 通配不会匹配伪元素，所以拇指要单独写一遍 ——
+   野兽派禁半透明淡化，拇指走纯黑实色 + 直角；白边保留 2px 是「留白」，
+   不是半透明淡化，否则 8px 的黑条会直接贴住内容。 */
+[data-theme='brutal'] {
+    --scrollbar-thumb: #000000;
+    --scrollbar-thumb-hover: #000000;
+}
+
+[data-theme='brutal'] ::-webkit-scrollbar-thumb {
+    background-color: #000000;
+    border: 2px solid #ffffff;
+    border-radius: 0;
+}
+
 /* 2) 毛玻璃与模糊阴影一律换成硬边缘（Do：硬边缘阴影，禁用 blur / 半透明淡化） */
 [data-theme='brutal'] .modal,
 [data-theme='brutal'] .notification,
@@ -2688,6 +2773,9 @@ p.subtitle {
     --text-strong: rgba(124, 63, 88, 0.95);
     /* 副标题专用灰（UI-24）：同样**不入上面这张 AA 表**，只给首页副标题用 */
     --text-ghost: rgba(124, 63, 88, 0.5);
+    /* 滚动条拇指（UI-24）：粘土里也用深梅，不用纯黑 */
+    --scrollbar-thumb: rgba(124, 63, 88, 0.24);
+    --scrollbar-thumb-hover: rgba(124, 63, 88, 0.45);
     /* 圆润字体栈：有 Nunito 用 Nunito，其次 Quicksand / 系统圆体 */
     --font-clay: 'Nunito', 'Quicksand', ui-rounded, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
 }

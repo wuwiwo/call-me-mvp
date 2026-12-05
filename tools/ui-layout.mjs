@@ -1189,6 +1189,124 @@ check(
 );
 
 // ══════════════════════════════════════════════════════════════
+// 6c. toast 落点 / 图标菜单列数 / 滚动条契约（UI-24）
+// ══════════════════════════════════════════════════════════════
+console.log('\n[6c] toast 底部居中 / 图标菜单列数 / 滚动条只接管桌面');
+
+const TOAST_GEO = `(() => {
+    const el = document.getElementById('notification');
+    const card = document.querySelector('.container');
+    if (!el || !card) return JSON.stringify(null);
+    const t = el.getBoundingClientRect();
+    const c = card.getBoundingClientRect();
+    const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'));
+    return JSON.stringify({
+        centerOffset: Math.round((t.left + t.width / 2 - window.innerWidth / 2) * 10) / 10,
+        bottomGap: Math.round((window.innerHeight - t.bottom) * 10) / 10,
+        overlapsCard: t.top < c.bottom - 0.5 && t.bottom > c.top + 0.5,
+        overlapsTopbar: t.top < bar - 0.5,
+        width: Math.round(t.width)
+    });
+})()`;
+
+// Human 已否决「贴顶栏下沿」：顶栏下沿到主卡顶只有 48px，toast 会压住主卡右上角。
+// 新落点 = 底部居中（iOS 惯例），并要求两个宽度下都与主卡 / 顶栏零相交。
+for (const w of [390, 1280]) {
+    await setViewport(w, 900);
+    await seed('/index.html', { appTheme: 'clay', buttonAlign: 'center' });
+    // 先挂 show 类，再等滑入过渡结束 —— `.notification` 有 300ms transform 过渡，
+    // 同一 tick 读矩形读到的是动画起点（会误判成"没贴底"）。
+    await evalJs(`(() => {
+        const el = document.getElementById('notification');
+        el.className = 'notification show sent';
+        el.textContent = '已发送！';
+        return true;
+    })()`);
+    await sleep(500);
+    const toast = JSON.parse(await evalJs(TOAST_GEO));
+    check(`${w}px：toast 水平居中（容差 0.5px）`, Math.abs(toast.centerOffset) <= 0.5, JSON.stringify(toast));
+    check(`${w}px：toast 贴底（距视口底 24px）`, toast.bottomGap === 24, JSON.stringify(toast));
+    check(
+        `${w}px：toast 不与主卡 / 顶栏相交`,
+        toast.overlapsCard === false && toast.overlapsTopbar === false,
+        JSON.stringify(toast)
+    );
+}
+
+// 图标菜单：精简布局下卡片只有 175px 宽，固定 3 列会把标签拆成两行、右侧再被滚动条吃掉一列
+await setViewport(390, 900);
+await seed('/index.html', { appTheme: 'clay', buttonDisplayMode: 'minimal', buttonAlign: 'center' });
+await evalJs(`document.getElementById('moreToggle').click()`);
+await sleep(350);
+await evalJs(`document.getElementById('editButtons').click()`);
+await sleep(600);
+await evalJs(`document.querySelector('.icon-picker-trigger').click()`);
+await sleep(350);
+
+const MENU_GEO = `(() => {
+    const menu = document.querySelector('.icon-picker-menu.show');
+    const body = document.querySelector('#buttonEditModal .modal-body');
+    if (!menu || !body) return JSON.stringify(null);
+    const m = menu.getBoundingClientRect();
+    const b = body.getBoundingClientRect();
+    const cols = getComputedStyle(menu).gridTemplateColumns.split(' ').filter(Boolean);
+    const opts = [...menu.querySelectorAll('.icon-picker-option')];
+    const firstLabel = opts[0]?.querySelector('span');
+    return JSON.stringify({
+        cols: cols.length,
+        colW: Math.round(parseFloat(cols[0])),
+        // 列宽小于标签宽度时文字必然换行/被裁 —— 用「标签行数」直接判
+        labelLines: firstLabel ? firstLabel.getClientRects().length : -1,
+        clipped: opts.some((o) => o.scrollWidth - o.clientWidth > 1),
+        menuBottom: Math.round(m.bottom),
+        bodyBottom: Math.round(b.bottom),
+        bodyTop: Math.round(b.top),
+        menuTop: Math.round(m.top),
+        sbW: menu.offsetWidth - menu.clientWidth
+    });
+})()`;
+
+const menuGeo = JSON.parse(await evalJs(MENU_GEO));
+check('390px 精简：图标菜单至少 2 列（不再固定 3 列压成竖排）', menuGeo.cols >= 2, JSON.stringify(menuGeo));
+check(
+    '390px 精简：「随机图标」单行显示（不换行、不被横向裁切）',
+    menuGeo.labelLines === 1 && menuGeo.clipped === false,
+    JSON.stringify(menuGeo)
+);
+check(
+    '390px 精简：菜单打开后整块落在模态框可视区内（scrollIntoView 生效）',
+    menuGeo.menuBottom <= menuGeo.bodyBottom + 0.5 && menuGeo.menuTop >= menuGeo.bodyTop - 0.5,
+    JSON.stringify(menuGeo)
+);
+check(
+    '滚动条已接管：菜单占用 ≤12px（经典 Windows 滚动条是 15–17px）',
+    menuGeo.sbW > 0 && menuGeo.sbW <= 12,
+    String(menuGeo.sbW)
+);
+check(
+    '本套件跑在精确指针下（说明上面的滚动条断言测的是生效的那一支）',
+    (await evalJs(`window.matchMedia('(pointer: fine)').matches`)) === true,
+    ''
+);
+
+// 静态契约：接管规则必须被 `@media (pointer: fine)` 圈住（触控端交给 iOS 原生浮层条），
+// 且四个主题都提供了拇指令牌 —— 缺一个就会回落成暖黑。
+const cssSrc = readFileSync(path.join(ROOT, 'index.css'), 'utf8');
+const fineBlock = cssSrc.slice(cssSrc.indexOf('@media (pointer: fine)'));
+check(
+    'CSS 契约：滚动条样式在 @media (pointer: fine) 内接管（触控端不接管）',
+    cssSrc.includes('@media (pointer: fine)') &&
+        fineBlock.slice(0, fineBlock.indexOf('\n}\n')).includes('::-webkit-scrollbar-thumb'),
+    ''
+);
+check(
+    'CSS 契约：四主题都定义了 --scrollbar-thumb / --scrollbar-thumb-hover',
+    (cssSrc.match(/--scrollbar-thumb:/g) || []).length === 4 &&
+        (cssSrc.match(/--scrollbar-thumb-hover:/g) || []).length === 4,
+    `thumb=${(cssSrc.match(/--scrollbar-thumb:/g) || []).length} hover=${(cssSrc.match(/--scrollbar-thumb-hover:/g) || []).length}`
+);
+
+// ══════════════════════════════════════════════════════════════
 // 7. 页面无异常
 // ══════════════════════════════════════════════════════════════
 console.log('\n[7] 页面无异常');

@@ -214,6 +214,13 @@ export function bindIconPickerDelegation(root) {
             closeAllExcept(pickerEl);
             menu.classList.toggle('show', !isOpen);
             pickerEl.classList.toggle('open', !isOpen);
+
+            // 菜单是绝对定位的，会被 `.modal-body` 的滚动边界切掉底部（精简布局
+            // 下卡片窄、菜单高，最明显）。打开时把最近的滚动容器挪到刚好露出整块
+            // 菜单为止 —— `nearest` 只做最小位移，不会把整页弹走。
+            if (!isOpen) {
+                menu.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }
             return;
         }
 
