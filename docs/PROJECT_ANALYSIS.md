@@ -40,7 +40,7 @@ Call Me MVP 是一个纯前端、静态部署的通知推送工具。用户绑�
 - Git：`main` 与 `origin/main` 同步，无未提交改动；近期提交按功能拆分，但提交前后存在多次修复同一模块的历史。
 - `npm run lint`：通过。
 - `npm run format:check`：失败，报告 29 个文件存在格式问题。
-- 自动化测试：`package.json` 仍没有 test 脚本，也没有 CI；本次新增了 CM-002 专用的 `.cm002_tools/` 零依赖 CDP E2E 工具和运行日志，已独立复跑 29/29 通过，但尚未形成通用测试入口。
+- 自动化测试：审计当时 `package.json` 没有 test 脚本、也没有 CI，只有 CM-002 专用的零依赖 CDP E2E 工具（29/29 通过）。**现状（CM-009 之后）**：`npm test` = `node tools/run-all.mjs`（lint + 14 个回归套件 + check-worktree），`.github/workflows/ci.yml` 在 push(main)/PR 上跑全量，E2E 已迁到 `tools/e2e.mjs`。
 - CI/CD：仓库未发现 GitHub Actions；README 描述 GitHub Pages 手工分支部署。
 - 构建：无构建步骤，静态文件直接服务。
 - 浏览器验证：CM-002 已在 Chrome 152/headless 环境独立复跑 29/29 通过，并完成缺陷版本反向验证；其他功能和移动端表现仍未全面验证。

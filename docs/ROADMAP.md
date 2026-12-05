@@ -11,7 +11,7 @@
 - 反向验证：回退到缺陷版本后，步骤 4 按预期失败；恢复校验通过。
 - 语法、lint、提交空白检查：通过。
 - Prettier：失败，但修改前版本同样失败；属于既有格式基线问题，不计入 CM-002 缺陷修复失败。
-- 可复核资产：`.cm002_tools/e2e.mjs`、`.cm002_tools/server.mjs`、`.cm002_tools/ACCEPTANCE.md` 及运行日志。
+- 可复核资产：`tools/e2e.mjs`、`tools/server.mjs`、`tools/ACCEPTANCE.md`（CM-009 起的正式位置；原 `.cm002_tools/` 临时目录已并入 `tools/`）。
 
 证据保留决定：验证脚本和报告应纳入版本控制；`server.log`、临时备份文件不应提交；会改写业务源码的 `negative.mjs` 只能在加强异常清理或改为临时副本方案后纳入长期工具集。
 

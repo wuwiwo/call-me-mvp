@@ -95,10 +95,13 @@
 
 ### CM-001-TD-10：测试入口与 CI 缺口
 
+> **状态：已解决（CM-009）**。`npm test` = `node tools/run-all.mjs`（lint + 14 个回归套件 + check-worktree，约 4–8 分钟），`.github/workflows/ci.yml` 在 push(main)/PR 上跑全量；原 `.cm002_tools/` 已并入 `tools/e2e.mjs` 与 `tools/server.mjs`。以下为当时的缺口记录，保留原文。
+
+
 - 类型：Testing / DX
-- 问题：无通用 test 脚本、无 GitHub Actions；当前只有 CM-002 专用的 `.cm002_tools/` CDP E2E 工具，`TESTING.md` 仍主要是手工清单。
+- 问题：无通用 test 脚本、无 GitHub Actions；当时只有 CM-002 专用的 `.cm002_tools/` CDP E2E 工具（已并入 `tools/e2e.mjs`），`TESTING.md` 仍主要是手工清单。
 - 影响：LocalStorage 损坏、冷却与回执等高风险路径没有自动回归保障；已有 CM-002 验证尚未成为通用门禁。
-- 证据：`package.json` scripts 没有 test；仓库文件无 `.github/workflows`；`.cm002_tools/e2e.mjs` 依赖本机 Chrome 和单独静态服务器。
+- 证据：`package.json` scripts 没有 test；当时仓库无 `.github/workflows`；`.cm002_tools/e2e.mjs` 依赖本机 Chrome 和单独静态服务器。
 - 建议：保留 CM-002 可复跑工具，先补纯函数/存储解析测试，再提供稳定测试入口并评估浏览器 E2E/CI；不要把会改写源码的反向验证直接放进 CI。
 - 风险：引入测试运行器会增加依赖和维护成本。
 
