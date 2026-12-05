@@ -3,8 +3,8 @@
     --secondary: #f1f1ef;
     --accent: #337ea9;
     --light: #ffffff;
-    --notion-gray: #f7f6f3;
-    --notion-dark-gray: #e3e2e0;
+    --notion-gray: #faf7f1;
+    --notion-dark-gray: #e7e0d4;
     --notion-text: #37352f;
     --notion-blue: #337ea9;
     /* 强调色的「文字版」：--notion-blue 直接当文字色只有 4.47:1（白底）、
@@ -12,19 +12,24 @@
        文字用这个加深值（实测 5.73:1 / 4.98:1）。 */
     --accent-strong: #2a6c93;
     --notion-orange: #e9a15a;
-    --notion-border: rgba(55, 53, 47, 0.16);
+    /* 暖调发丝线：底色转象牙后，中性灰描边会显脏，改用暖褐 16%。
+       只调色相不改 alpha，分隔线强度与之前一致。 */
+    --notion-border: rgba(74, 58, 34, 0.16);
     /* 高级材质令牌 */
-    --accent-gold: #d4af37;
-    --accent-gold-soft: rgba(212, 175, 55, 0.14);
-    --glass-bg: rgba(255, 255, 255, 0.72);
-    --glass-bg-strong: rgba(255, 255, 255, 0.85);
-    --glass-border: rgba(255, 255, 255, 0.6);
+    /* UI-23：金色整体压深。原 #d4af37 在象牙底上只有 1.97:1，
+       标题中段与图标都糊成一片；#b4832a 实测 3.05:1（大字号阈值 3:1）。 */
+    --accent-gold: #b4832a;
+    --accent-gold-soft: rgba(180, 131, 42, 0.16);
+    --glass-bg: rgba(255, 255, 255, 0.8);
+    --glass-bg-strong: rgba(255, 255, 255, 0.9);
+    --glass-border: rgba(255, 255, 255, 0.88);
     --glass-blur: 16px;
-    /* 分层柔影（带轻微色相，质感更高级） */
-    --shadow-sm: 0 2px 8px rgba(55, 53, 47, 0.06), 0 1px 2px rgba(55, 53, 47, 0.04);
-    --shadow-md: 0 8px 24px rgba(55, 53, 47, 0.08), 0 2px 6px rgba(55, 53, 47, 0.05);
-    --shadow-lg: 0 20px 48px rgba(55, 53, 47, 0.12), 0 8px 16px rgba(55, 53, 47, 0.06);
-    --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    /* 分层柔影（带轻微色相，质感更高级）。UI-23 把中性黑换成暖褐，
+       象牙底上不再出现"灰扑扑"的一圈。 */
+    --shadow-sm: 0 2px 8px rgba(88, 70, 38, 0.07), 0 1px 2px rgba(88, 70, 38, 0.05);
+    --shadow-md: 0 10px 28px rgba(88, 70, 38, 0.1), 0 2px 6px rgba(88, 70, 38, 0.06);
+    --shadow-lg: 0 24px 56px rgba(88, 70, 38, 0.14), 0 8px 18px rgba(88, 70, 38, 0.07);
+    --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.7);
     /* 统一缓动 */
     --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
     /* ===== 语义令牌（S1 令牌化：值与原硬编码值完全一致） ===== */
@@ -40,14 +45,15 @@
 
     /* 文字层级 —— 暖黑基色
        UI-17：按实测口径重算 alpha（better-colors：只改 lightness，不改色相）。
-       原 .50 / .60 / .65 在首页背景 #f7f6f3 上的对比度是 2.74 / 3.55 / 4.04，
-       全部低于正文要求的 4.5:1；现值实测为 4.64 / 5.39 / 5.90。
-       五档保持单调递增，层级关系不变。完整测量表见 DESIGN.md §2。 */
-    --text-faint: rgba(55, 53, 47, 0.7); /* 4.64:1 */
-    --text-muted: rgba(55, 53, 47, 0.75); /* 5.39:1 */
-    --text-secondary: rgba(55, 53, 47, 0.78); /* 5.90:1 */
-    --text-soft: rgba(55, 53, 47, 0.82); /* 6.58:1 */
-    --text-strong: rgba(55, 53, 47, 0.88); /* 7.94:1 */
+       原 .50 / .60 / .65 在旧纸底 #f7f6f3 上的对比度是 2.74 / 3.55 / 4.04，
+       全部低于正文要求的 4.5:1。
+       UI-23 换象牙纸底 #faf7f1 后重测：4.68 / 5.37 / 5.88 / 6.65 / 8.03 / 11.47，
+       仍全部 ≥4.5:1 且单调递增，层级关系不变。完整测量表见 DESIGN.md §2.1。 */
+    --text-faint: rgba(55, 53, 47, 0.7); /* 4.68:1 */
+    --text-muted: rgba(55, 53, 47, 0.75); /* 5.37:1 */
+    --text-secondary: rgba(55, 53, 47, 0.78); /* 5.88:1 */
+    --text-soft: rgba(55, 53, 47, 0.82); /* 6.65:1 */
+    --text-strong: rgba(55, 53, 47, 0.88); /* 8.03:1 */
 
     /* 强调色 —— 蓝基色 */
     --accent-trace-faint: rgba(51, 126, 169, 0.01);
@@ -62,12 +68,19 @@
     --accent-glow-strong: rgba(51, 126, 169, 0.7);
     --accent-deep: #2a6a8f;
 
-    /* 金色 —— 标题渐变 / 徽章 */
-    --title-metal-dark: #2a2a2a;
+    /* 金色 —— 标题渐变 / 徽章
+       UI-23：金属两端由「近黑」换成古铜 #6b4f12，中段 #b4832a。
+       原来 #2a2a2a→#d4af37→#2a2a2a 的过渡在象牙底上会穿过橄榄灰，
+       读起来像褪色；古铜→金→古铜才是"浮光"的金箔感。 */
+    --title-metal-dark: #6b4f12;
     --gold-text: #b8932f;
     --gold-text-strong: #9a7d1f;
-    --gold-wash: rgba(212, 175, 55, 0.14);
-    --gold-glow: rgba(212, 175, 55, 0.07);
+    --gold-wash: rgba(198, 150, 64, 0.18);
+    --gold-glow: rgba(206, 158, 84, 0.22);
+
+    /* 暮蓝光晕（页面右下）。原先直接借 --accent-wash（0.06），
+       几乎看不见；单独成令牌，浮光的"光"才立得住。 */
+    --dusk-glow: rgba(96, 140, 168, 0.16);
 
     /* 状态色 */
     --success-border: #4caf50;
@@ -87,7 +100,9 @@
        前两色沿用改造前的蓝/金，视觉上与旧版衔接；后四色补齐彩虹循环。
        图标底统一用 color-mix(… 12%, transparent) 表达，不再逐个手写 rgba。 */
     --c1: #337ea9; /* 蓝（原 --notion-blue） */
-    --c2: #d4af37; /* 金（原 --gold-wash 基色） */
+    /* UI-23：金色压深到 #a9781f。原 #d4af37 在 12% 自底色块上只有 1.6:1，
+       ⚠ / ⚡ 这类单色图标几乎看不清；现值 3.40:1（图形阈值 3:1）。 */
+    --c2: #a9781f; /* 金（原 --gold-wash 基色） */
     --c3: #0fa480; /* 薄荷 */
     --c4: #e9a15a; /* 橙 */
     --c5: #8a6bb1; /* 紫 */
@@ -107,10 +122,12 @@
     --overlay-shadow: rgba(0, 0, 0, 0.3);
     --overlay-border: rgba(255, 255, 255, 0.12);
 
-    /* 历史页原有独立色源（history.css 迁移） */
-    --list-divider: #eee;
+    /* 历史页原有独立色源（history.css 迁移）
+       UI-23：页面底色转象牙后，原来的冷灰 #f8f9fa / #eee 在纸面上发青，
+       统一换成暖灰，历史卡片与分隔线才和首页同一张纸。 */
+    --list-divider: #efe9dd;
     --text-muted-solid: #666;
-    --surface-inset: #f8f9fa;
+    --surface-inset: #fbf8f2;
 
     /* ===== 主题轴令牌（S3） =====
        这六条轴对应 docs/DESIGN_THEME_SWITCH.md §4。
@@ -124,18 +141,25 @@
         var(--accent-gold) 50%,
         var(--title-metal-dark) 100%
     );
-    /* 背景光晕：现状是金 + 蓝两层 */
+    /* 背景光晕：晨光琥珀（上）+ 暮蓝（右下）。
+       UI-23 之前两者只有 0.07 / 0.06，渲染色几乎等于底色，
+       整页读起来是"一张灰米色纸"；现在才有可见的光。
+       其余主题各自覆盖 --bg-glow-a/b，不受影响。 */
     --bg-glow-a: var(--gold-glow);
-    --bg-glow-b: var(--accent-wash);
-    /* 顶栏材质：现状玻璃 72% */
+    --bg-glow-b: var(--dusk-glow);
+    /* 顶栏材质：玻璃 80% */
     --topbar-bg: var(--glass-bg);
     --topbar-blur: var(--glass-blur);
     --topbar-border: var(--notion-border);
     --topbar-shadow: var(--shadow-sm);
-    /* 主卡包裹：现状有玻璃主卡 */
-    --container-bg: var(--glass-bg);
+    /* 主卡包裹：玻璃主卡。
+       UI-23：纯白半透明在象牙纸上"没有边"，改用 160° 的暖白渐变
+       （左上更亮、右下带一点奶油），再补一圈 6% 暖褐外描边 ——
+       卡片的形靠光影立住，而不是靠一条白边。 */
+    --container-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 253, 248, 0.9) 100%);
     --container-border: var(--glass-border);
-    --container-shadow: var(--shadow-md), var(--shadow-inset);
+    --container-shadow:
+        0 0 0 1px rgba(74, 58, 34, 0.06), var(--shadow-md), var(--shadow-inset);
     --container-padding: var(--space-6);
     /* 页脚「查看通知历史」要横贯卡片，需要**单值**的水平/底部内边距。
        不能直接复用 --container-padding：list 主题把它写成三值简写
@@ -1756,6 +1780,17 @@ p.subtitle {
     color: var(--text-secondary);
     text-decoration: underline;
     text-underline-offset: 3px;
+}
+
+/* ===== [data-theme="bubble"]：浮光絮语的记录卡（UI-23） =====
+   小屏历史页是单层布局（UI-22），卡片直接铺在象牙纸面上：
+   `white` 与 `#faf7f1` 只差 1.03:1，全靠 16% 描边撑形。这里补暖白底 +
+   柔影，卡片的层级才立得住。选择器带 `[data-theme]` 是为了压过
+   history.css 里那条 `.history-item { background: white }`（同权重时
+   后加载的文件胜出，只有提权才能赢）。 */
+[data-theme='bubble'] .history-item {
+    background: #fffdf9;
+    box-shadow: var(--shadow-sm);
 }
 
 /* ===== [data-theme="list"]：按钮列表主题 =====

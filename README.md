@@ -319,7 +319,7 @@ export const TRANSLATIONS = {
 ```css
 --primary: #37352f /* 主文字色 */ --secondary: #f1f1ef /* 背景色 */ --accent: #337ea9
     /* 强调色（蓝） */ --notion-blue: #337ea9 /* Notion 蓝 */ --notion-orange: #e9a15a
-    /* Notion 橙 */ --notion-gray: #f7f6f3 /* Notion 灰 */;
+    /* Notion 橙 */ --notion-gray: #faf7f1 /* 象牙纸底（UI-23） */;
 ```
 
 ### 阴影层级
