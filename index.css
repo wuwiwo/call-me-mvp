@@ -219,7 +219,9 @@ body {
        box-sizing 保证 72 / 61 / 57 是含 padding 与外框的总高，与测试契约一致。 */
     min-height: var(--topbar-h);
     box-sizing: border-box;
-    padding: 16px 24px;
+    /* 左右留白 = 页面基准线令牌（UI-22）：小屏历史卡片要对齐到这一行的左右沿，
+       所以只能有一个来源，不在 .top-bar 与 history.css 各写一份数值。 */
+    padding: 16px var(--page-gutter);
     background: var(--topbar-bg);
     backdrop-filter: blur(var(--topbar-blur)) saturate(160%);
     -webkit-backdrop-filter: blur(var(--topbar-blur)) saturate(160%);
@@ -2868,7 +2870,7 @@ p.subtitle {
 
     /* 顶栏控件由「三图标」变为「语言胶囊 + ⋯」后重新收紧 */
     .top-bar {
-        padding: 12px 16px;
+        padding: 12px var(--page-gutter);
     }
 
     .user-info {
@@ -2905,7 +2907,7 @@ p.subtitle {
     }
 
     .top-bar {
-        padding: 10px 12px;
+        padding: 10px var(--page-gutter);
     }
 
     .emoji-avatar {

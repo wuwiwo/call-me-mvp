@@ -244,6 +244,7 @@ LocalStorage key：
   历史页走 `.history-page`，不受此块影响。
 - `index.css`：**「每行几个按钮」是显示模式 `buttonDisplayMode` 的语义，主题不得覆盖**。`[data-theme='list'] .bubble-container.minimal-mode` 只能调卡内排布，不得再压回 `flex-direction: column`（UI-15）。
 - `history.css`：宽屏（≥601px）历史条目是三列网格 `auto minmax(0,1fr) auto` + `.history-tag { position: static }`；绝对定位元素不占列，删掉 static 会让 tag 重新压住日期（UI-15）。
+- 左右基准线（UI-22）：`--page-gutter`（`css/tokens.css`，24 / 16 / 12 三档）是 `.top-bar` 左右 padding 与小屏历史页左右留白的**唯一来源**。≤600px 历史页是单层布局 —— 外层白卡的背景/边框/阴影/滤镜与横向内边距归零、`.history-list` 不再自带 20px padding，卡片才与返回键 / 垃圾桶的左右沿重合；>600px 仍保持「白卡 + 列表内边距」的嵌套形制。回归：`tools/ui-layout.mjs` 段落 [6]（390 / 360 偏差 ≤0.5px + 700px 反向门禁）。不要把像素值写回 `.top-bar` 或 `history.css`，否则两处重新漂移。
 - `buttonManager.js`：布局气泡 `.tip-show` 由 `showLayoutTip()` / `hideLayoutTip()` 独占管理；卸载监听必须复用同一引用 `__dismissTipRef`，且**必须挂 window 捕获阶段**（`#toggleMode` 的 click 里有 `stopPropagation()`）（UI-15）。
 - `config.js` 与 `password.js`：密码配置的重复定义已收敛为单一来源 `CONFIG.password`（CM-010）；`password.js` 不再硬编码默认密码与过期天数，损坏的 `passwordSetTime` 按「已过期」处理（fail-closed）。音效配置 `notifications.error` 已补上（CM-001-TD-08，`sounds/error-notification.wav`），`sounds.js` 的 `playNotificationSound` 加了防御性检查（配置缺失时 `console.warn` + return，不传 undefined 给 `play()`）。
 - `css/tokens.css`（UI-16）：**尺度令牌的单一来源**，必须在 `index.css` 之前引入，并列入 `sw.js` 的 `PRECACHE`。**颜色 hex 必须留在 `index.css` 的 `:root`** —— `tools/pwa.mjs` 从 `index.css` 读取 `--accent` / `--notion-gray` 字面值并与 `manifest.json` 比对，搬到 `tokens.css` 会让该断言失效。`z-index` 也不令牌化（`tools/components.mjs` 要求 `.more-backdrop` 与 `.top-bar` 为数字且后者更大）。界面规范文档见 `DESIGN.md`。

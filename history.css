@@ -212,10 +212,6 @@
 
 /* 响应式设计 */
 @media (max-width: 900px) {
-    .history-list {
-        max-width: 90%;
-    }
-
     .history-item {
         padding: 14px;
     }
@@ -223,7 +219,6 @@
 
 @media (max-width: 600px) {
     .history-list {
-        max-width: 95%;
         gap: 10px;
     }
 
@@ -458,5 +453,52 @@ body.history-page .container {
         position: static;
         align-self: flex-start;
         margin-top: 2px;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   UI-22：小屏历史卡片与顶栏内容盒左右对齐
+   ═══════════════════════════════════════════════════════════
+
+   现象（390px 实测，修复前）：
+     顶栏内容盒 16–374（`.top-bar` padding:16px，返回键左沿 16、垃圾桶右沿 374）
+     记录卡     80–310 —— 左右各被“吃掉”一大块，视觉上整列缩在屏幕中间。
+
+   原因是三重横向收缩叠加：
+     1. `body.history-page { padding: 20px }`                → 白卡让开 20
+     2. `.container` 的 `--container-padding`（clay 为 32）  → 再让开 32
+     3. `.history-list` 的 `padding: 20px` + `max-width: 95%` → 再让开 20 并居中
+
+   修法（只作用于 history 页、只在 ≤600px 生效，桌面/平板布局不变）：
+     · 页级留白改用 `--page-gutter` 令牌 —— 与 `.top-bar` 的左右 padding
+       读同一个值（24 / 16 / 12 三档随断点走），不再各写一份像素；
+     · 去掉外层白卡在小屏的“第二层面板”身份（背景/边框/阴影/滤镜归零，
+       纵向 padding 也归零），否则卡片最多只能到 gutter + 白卡内边距，
+       永远对不上返回键 / 垃圾桶的左右沿；
+     · `.history-list` 不再自带 20px padding，卡片直接铺满内容盒。
+   结果：卡片左沿 = 返回键左沿，右沿 = 垃圾桶右沿，与该行内容盒完全重合
+   （390px 实测 16–374，360px 实测 12–348）。改基准只需改 `--page-gutter`。 */
+@media (max-width: 600px) {
+    body.history-page {
+        padding-left: var(--page-gutter);
+        padding-right: var(--page-gutter);
+    }
+
+    body.history-page .container {
+        /* 481–600 这一段里容器还会被 index.css 的 max-width:480px 截住并居中，
+           那样卡片又比顶栏窄一截 —— 小屏既然走"内容盒"布局，就把上限放开，
+           两侧只由 --page-gutter 决定。 */
+        max-width: none;
+        padding: 0;
+        background: none;
+        border: 0;
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    body.history-page .history-list {
+        max-width: 100%;
+        padding: 0;
     }
 }

@@ -119,6 +119,9 @@ history.css        历史页样式（依赖 index.css 的变量）
 | ≤360px | 顶栏 57px |
 
 - `--topbar-h` 是顶栏高度**唯一事实来源**，`.top-bar` 用 `min-height: var(--topbar-h)` 钉住，防止内容字阶变动导致 1px 漂移。改顶栏高度必须同步该令牌（`tools/ui-layout.mjs` 断言 72/61/57）。
+* `--page-gutter` 是**页面左右基准线**的唯一事实来源（24 / 16 / 12，随 480 / 360 断点收窄）：`.top-bar` 的左右 padding 与小屏历史页 `body.history-page` 的左右 padding 都读它。两边共用一个值，历史卡片才能与返回键 / 垃圾桶的左右沿严格重合（`tools/ui-layout.mjs` 段落 [6] 断言 390 / 360 下偏差 ≤ 0.5px）。**不要再把 `24px` / `16px` / `12px` 写回 `.top-bar` 或 history.css**，否则两处会重新漂移。
+
+* 小屏（≤600px）历史页是**单层布局**：外层白卡的背景 / 边框 / 阴影 / 滤镜与横向内边距一起退场，`.history-list` 不再自带 20px padding，卡片直接铺满 `--page-gutter` 之间的内容盒。>600px 仍保留「白卡 + 列表内边距」的嵌套层级 —— 这是有意的两套形制，不要在窄屏把白卡内边距加回来。
 - 首页顶部留白只有一处来源：`body.home-page` 的 `padding-top: calc(var(--topbar-h) + var(--content-top-gap))`，由 `body.home-page .container { margin-top: 0 }` 抵消容器 margin。两者叠加会变成双倍留白。
 - 「每行几个按钮」由显示模式 `buttonDisplayMode` 语义决定（`minimal-mode` = 两列），**主题不得覆盖**。
 - `--container-padding` 允许主题改，但**只能写单值**：页脚宽度/负边距是 `calc(100% + var(--container-pad-x) * 2)`，多值简写替换进 `calc()` 会让整条声明在计算值阶段失效，页脚会退回内容宽度（曾经「短横线 + 半截圆角白块」就是这个原因）。水平与底部内边距因此拆成单值令牌 `--container-pad-x` / `--container-pad-bottom`，**默认值派生自 `--container-padding`**；只有 list 主题因为用了三值简写，才需要显式钉住 `16px` / `24px`。

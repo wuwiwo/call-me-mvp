@@ -693,9 +693,78 @@ check(
 );
 
 // ══════════════════════════════════════════════════════════════
-// 6. 页面无异常
+// 6. 小屏历史卡片与顶栏内容盒左右对齐（UI-22）
 // ══════════════════════════════════════════════════════════════
-console.log('\n[6] 页面无异常');
+console.log('\n[6] 小屏历史卡片：左右沿与顶栏这一行对齐');
+
+// 修复前实测（390px，clay）：顶栏内容盒 16–374，卡片 80–310。
+// 三重收缩：body 20 + .container 内边距 32 + .history-list 的 20 padding 与 95% 上限。
+// 现在对齐基准 = 顶栏内容盒：返回键左沿 = 卡片左沿，垃圾桶右沿 = 卡片右沿。
+const ALIGN_GEO = `(() => {
+    const r = (sel) => { const el = document.querySelector(sel); return el ? el.getBoundingClientRect() : null; };
+    const item = r('.history-item');
+    const back = r('#historyBack');
+    const clear = r('#clearHistory');
+    const container = r('body.history-page .container');
+    const list = r('.history-list');
+    const containerEl = document.querySelector('body.history-page .container');
+    const listEl = document.querySelector('.history-list');
+    const cs = containerEl ? getComputedStyle(containerEl) : null;
+    return JSON.stringify({
+        item: item ? [item.left, item.right] : null,
+        back: back ? back.left : null,
+        clear: clear ? clear.right : null,
+        container: container ? [container.left, container.right] : null,
+        list: list ? [list.left, list.right] : null,
+        padX: cs ? [cs.paddingLeft, cs.paddingRight] : null,
+        listPadX: listEl ? getComputedStyle(listEl).paddingLeft : null
+    });
+})()`;
+
+for (const [w, theme] of [
+    [390, 'clay'],
+    [360, 'bubble']
+]) {
+    await setViewport(w, 900);
+    await seed('/history.html', { appTheme: theme, notificationHistory: RECORDS });
+    const g = JSON.parse(await evalJs(ALIGN_GEO));
+    check(`${w}px · ${theme}：渲染出记录卡`, Array.isArray(g.item), JSON.stringify(g));
+    check(
+        `${w}px · ${theme}：卡片左沿 = 返回键左沿（容差 0.5px）`,
+        Math.abs(g.item[0] - g.back) <= 0.5,
+        `卡片 ${g.item[0]} vs 返回键 ${g.back}`
+    );
+    check(
+        `${w}px · ${theme}：卡片右沿 = 垃圾桶右沿（容差 0.5px）`,
+        Math.abs(g.item[1] - g.clear) <= 0.5,
+        `卡片 ${g.item[1]} vs 垃圾桶 ${g.clear}`
+    );
+    check(
+        `${w}px · ${theme}：列表不再自带 20px 横向内边距（无二次内缩）`,
+        g.listPadX === '0px' && g.list[0] === g.item[0],
+        `listPadX=${g.listPadX} listLeft=${g.list[0]} itemLeft=${g.item[0]}`
+    );
+    check(
+        `${w}px · ${theme}：外层白卡纵向面板退场，卡片铺满内容盒`,
+        g.padX[0] === '0px' && g.padX[1] === '0px' && Math.abs(g.container[0] - g.item[0]) <= 0.5,
+        `padX=${g.padX} container=${g.container} item=${g.item}`
+    );
+}
+
+// 反向门禁：对齐只作用于 ≤600px，平板/桌面仍保持「白卡 + 列表内边距」的层级
+await setViewport(700, 900);
+await seed('/history.html', { appTheme: 'clay', notificationHistory: RECORDS });
+const tablet = JSON.parse(await evalJs(ALIGN_GEO));
+check(
+    '700px：仍保留外层白卡内边距（修复未泄漏到平板/桌面）',
+    tablet.padX[0] !== '0px' && tablet.item[0] > tablet.container[0],
+    `padX=${tablet.padX} container=${tablet.container} item=${tablet.item}`
+);
+
+// ══════════════════════════════════════════════════════════════
+// 7. 页面无异常
+// ══════════════════════════════════════════════════════════════
+console.log('\n[7] 页面无异常');
 check('运行期间无 console.error / 未捕获异常', pageErrors.length === 0, pageErrors.join(' | '));
 
 // ══════════════════════════════════════════════════════════════

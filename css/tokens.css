@@ -75,6 +75,13 @@
     --focus-ring-offset: 2px;
     --hit-min: 44px;
 
+    /* ── 页面左右基准线（UI-22） ─────────────────────────────────────
+     * 顶栏与页面内容共用的横向留白：`.top-bar` 的左右 padding 取它，
+     * 小屏历史页的内容盒也取它 —— 两边读同一个值，卡片才能和返回键 /
+     * 垃圾桶的左右沿严格重合。三档与顶栏断点一一对应（24 / 16 / 12），
+     * 改这里就是改全站左右基准，别在别处写死。 */
+    --page-gutter: 24px;
+
     /* ── 语义别名：颜色（基色在 index.css :root） ──────────────────── */
     --color-text: var(--notion-text);
     --color-text-secondary: var(--text-secondary);
@@ -87,4 +94,19 @@
     --color-danger: var(--danger-solid);
     --color-success: var(--success-border);
     --focus-ring-color: var(--color-accent);
+}
+
+/* 页面左右基准随顶栏断点收窄：480px（16px）/ 360px（12px）。
+   两处断点必须与 index.css 的 `.top-bar` 分支保持同步 —— 只改一边，
+   小屏历史卡片就会重新和顶栏图标错开。 */
+@media (max-width: 480px) {
+    :root {
+        --page-gutter: 16px;
+    }
+}
+
+@media (max-width: 360px) {
+    :root {
+        --page-gutter: 12px;
+    }
 }
