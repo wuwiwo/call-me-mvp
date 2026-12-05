@@ -187,14 +187,16 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 - **按钮布局**（编辑框顶部）：`#layoutSwitch` 是两个可见选项（`data-mode="default|minimal"` + `aria-pressed`），点选的是**目标模式**而不是取反。旧的「顶栏图标按钮 + 常驻气泡提示」契约已删除（`#toggleMode` / `data-tip` / `tip-show` 都不再存在），`tools/ui-layout.mjs` 段落 [5] 钉着新契约 —— 不要为了"省一次点击"把它改回去。
 - **随机图标**（编辑框图标选择器）：存储值仍是 `random`，语义是**功能**而非图标 —— `resolveButtonIcon()` 每次会话从 `CONFIG.buttons.availableIcons` 里抽一个真实图标，按按钮 id 缓存并尽量避重；白名单外的非法值仍回退稳定字形 `fa-random`（错误态不得伪装成随机）。
 
-### 6.3 历史视图：列表 / 时间轴 / 热力图（UI-24）
+### 6.3 历史视图：时间轴 + 热力图（UI-24）
 
-历史记录在两处出现：`history.html` 与首页内嵌的 `#homeHistoryView`，共用 `js/modules/history.js` 与 `history.css`。视图与热力图**只改变渲染方式**，不改存储结构，也不写新的 LocalStorage key。
+历史记录在两处出现：`history.html` 与首页内嵌的 `#homeHistoryView`，共用 `js/modules/history.js` 与 `history.css`。时间轴与热力图**只改变渲染方式**，不改存储结构，也不写新的 LocalStorage key。
+
+**只有时间轴一种呈现**：曾有的「列表 / 时间轴」分段控件已按 Human 要求整体删除 —— 不要再加回来，`tools/ui-layout.mjs` [6b] 有反向门禁（`#homeHistoryViewSwitch` 不存在、`[data-history-view]` 数量为 0、`.history-list` 上无 `data-history-view`）。
 
 | 部分 | 规则 |
 | --- | --- |
-| 视图切换 | 工具行左侧分段控件，值只有 `cards` / `timeline`（**不能写 `list`**，那是主题名）。`aria-pressed` 由 `viewMode` 推导，刷新回 `cards` |
-| 时间轴 | 按**本地日期**分组，组头 = 圆点 + 日期 + 条数；卡片复用 `.history-item`（tag、错误态、主题形制全部继承），只多一个 `history-item--timeline` 收紧内边距 |
+| 时间轴 | 按**本地日期**分组，组头 = 圆点 + 日期 + 条数，卡片内只显示时刻 `HH:mm`；卡片复用 `.history-item`，**不加视图修饰类**（class 只可能是 `history-item [success\|error]`，`tools/history-language.mjs` 全等断言） |
+| 时间轴几何 | 组与卡片都**不做左缩进**：圆点是组头里的 inline 元素，不是占用一列竖轴。卡片左右沿必须与「返回 / 标题 / 垃圾桶」重合 |
 | 热力图 | 默认收起；26 列 × 7 行（周一起），`span.heat-cell[data-level=0-4]`，配色只在 CSS：`--heat-base` 默认 `--accent`，list 薄荷 / clay 深梅 / brutal 纯黑硬边 |
 | 宽度 | 格子宽度自适应内容盒（`grid-auto-columns: minmax(0,1fr)` + `--heat-max: 420px`）。写死 11px 会让最近 5 周在 390px 屏上被挤出视口 |
 | 对齐 | 首页内嵌视图的 `.history-list` 横向内边距归零，卡片左右沿与「返回 / 标题 / 垃圾桶」这一行重合（`tools/ui-layout.mjs` [6b]，容差 0.5px） |

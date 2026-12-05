@@ -532,26 +532,20 @@ body.history-page .container {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   UI-24：历史工具行（列表 / 时间轴 + 近 6 个月热力图）
+   UI-24：历史工具行（近 6 个月热力图开关）
    ═══════════════════════════════════════════════════════════
 
-   `.segmented` / `.segmented-btn` 复用 index.css 的既有形制（UI-23d），
-   这里只管这一行的排版：左分段控件、右热力图开关，窄屏允许换行。
-   两个页面（history.html 与首页内嵌视图）共用同一套。 */
+   记录只有时间轴一种呈现 —— 列表/时间轴切换已按 Human 要求整体移除，
+   这一行现在只剩右侧的热力图开关，所以改成右对齐（不再 justify-content:
+   space-between 留一块空白）。两个页面（history.html 与首页内嵌视图）
+   共用同一套。 */
 .history-tools {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: var(--space-2);
     flex-wrap: wrap;
     margin-top: var(--space-2);
-}
-
-.history-view-switch .segmented-btn {
-    /* 比菜单里的更矮一档：这一行是"工具条"，不该抢标题的视线 */
-    min-height: 28px;
-    padding: 0 10px;
-    font-size: var(--text-xs);
 }
 
 .history-heat-toggle {
@@ -674,36 +668,22 @@ body.history-page .container {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   UI-24：时间轴视图
+   UI-24：时间轴（唯一呈现）
    ═══════════════════════════════════════════════════════════
 
-   按天分组：日期 + 条数 + 一条竖轴，卡片贴在竖轴右侧。
-   卡片本身复用 `.history-item`（tag、错误态、主题形制全部继承），
-   所以这里只补"组"的装饰，不复制第二套卡片样式。 */
-.history-list[data-history-view='timeline'] {
+   按天分组：日期 + 条数 + 圆点，卡片复用 `.history-item`（tag、错误态、
+   主题形制全部继承），这里只补"组"的装饰，不复制第二套卡片样式。
+
+   **卡片不做左缩进**：Human 的截图诉求是卡片左右沿与「返回/标题/垃圾桶」
+   完全重合（ui-layout [6]/[6b] 有 0.5px 断言）。早期版本给 `.history-day`
+   加 18px 左内边距来放竖轴，卡片就整体右移 18px —— 那是同一类错位，
+   所以圆点改为组头内侧的 inline 元素，竖轴不再单独占一列。 */
+.history-list {
     gap: 4px;
 }
 
 .history-day {
-    position: relative;
-    padding-left: 18px;
     margin-bottom: var(--space-3);
-}
-
-/* 竖轴：从本组圆点往下连到组尾，最后一组自然收在末条卡片处 */
-.history-day::before {
-    content: '';
-    position: absolute;
-    left: 4px;
-    top: 14px;
-    bottom: 2px;
-    width: 2px;
-    border-radius: 2px;
-    background: var(--list-divider);
-}
-
-.history-day:last-child::before {
-    display: none;
 }
 
 .history-day-head {
@@ -716,9 +696,7 @@ body.history-page .container {
 }
 
 .history-day-dot {
-    position: absolute;
-    left: 0;
-    top: 4px;
+    flex: 0 0 auto;
     width: 10px;
     height: 10px;
     border-radius: 50%;
@@ -743,11 +721,6 @@ body.history-page .container {
     display: flex;
     flex-direction: column;
     gap: 8px;
-}
-
-/* 时间轴里的卡片更紧凑：日期已在组头，卡内只留时刻 */
-.history-item--timeline {
-    padding: var(--space-3);
 }
 
 /* ── 四主题：热力图色相 + 时间轴圆点 ─────────────────────
@@ -776,8 +749,7 @@ body.history-page .container {
     box-shadow: none;
 }
 
-[data-theme='brutal'] .history-tools .history-heat-toggle,
-[data-theme='brutal'] .history-view-switch {
+[data-theme='brutal'] .history-tools .history-heat-toggle {
     border: 2px solid #000;
     box-shadow: 3px 3px 0 #000;
 }
@@ -806,13 +778,7 @@ body.history-page .container {
     color: #fff;
 }
 
-/* 野兽派：时间轴竖轴与圆点同样走几何硬边，不用主题灰线 */
-[data-theme='brutal'] .history-day::before {
-    left: 5px;
-    width: 2px;
-    background: #000;
-}
-
+/* 野兽派：时间轴圆点同样走几何硬边，不用主题灰线圆点 */
 [data-theme='brutal'] .history-day-dot {
     width: 12px;
     height: 12px;

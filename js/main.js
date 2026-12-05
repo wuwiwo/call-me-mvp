@@ -167,7 +167,6 @@ class CallMeApp {
             list: document.getElementById('homeHistoryList'),
             back: document.getElementById('homeHistoryBack'),
             clear: document.getElementById('homeHistoryClear'),
-            viewSwitch: document.getElementById('homeHistoryViewSwitch'),
             heatToggle: document.getElementById('homeHistoryHeatToggle'),
             heatPanel: document.getElementById('homeHistoryHeat')
         });

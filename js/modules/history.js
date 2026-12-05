@@ -1,14 +1,15 @@
 // history.js
 // /src/modules/history.js
 //
-// 历史记录：两种视图（列表 / 时间轴）+ 近 6 个月活动热力图。
+// 历史记录：**只有时间轴一种呈现**（Human 明确取消列表/时间轴切换）
+// + 近 6 个月活动热力图。
 //
 // 纪律（沿用 CM-007 与 UI-14 F2）：
 // - 记录内容与回执状态都来自 LocalStorage，属于可控输入 → 一律 createElement +
 //   textContent，不用模板字符串拼 HTML；
 // - `.history-tag` 必须是 `.history-item` 的直接子节点，class 只可能是
 //   `history-tag pending|read|failed`；
-// - 视图切换与热力图只是**渲染方式**，不改存储结构、不引入第二个数据源。
+// - 分组与热力图只是**渲染方式**，不改存储结构、不引入第二个数据源。
 import { utils } from './utils.js';
 import { readJsonSafe } from './state.js';
 import { language } from './language.js';
@@ -25,9 +26,6 @@ const HISTORY_STATUSES = new Set(['success', 'error']);
 // 注意 'failed' 不在此集合：失败不是回执状态，而是由 `_status === 'error'`
 // 推出的 tag 种类，永远不来自存储值。
 const HISTORY_RECEIPTS = new Set(['pending', 'read', 'timeout']);
-
-// 视图只有两种，非法值（含按钮上的脏 data 属性）一律回落到列表。
-const HISTORY_VIEWS = new Set(['cards', 'timeline']);
 
 // 热力图覆盖范围：26 周 = 182 天 ≈ 6 个月。
 const HEATMAP_DAYS = 182;
@@ -72,10 +70,6 @@ export const history = {
     // DOM元素
     elements: null,
 
-    // 当前视图（list / timeline）。**只存在内存里**：这是"看的方式"，
-    // 不是用户偏好，刷新回到列表是刻意的（避免历史页打开时状态不可预期）。
-    viewMode: 'cards',
-
     // 热力图展开状态。默认隐藏（Human 明确要求），同样不持久化。
     heatOpen: false,
 
@@ -110,7 +104,7 @@ export const history = {
      * 把当前语言应用到历史页的静态文案。
      *
      * 覆盖：文档标题、顶部标题、返回按钮 title、清除按钮 title。
-     * 视图切换与热力图的文案走 `data-i18n`，由 language 统一填充；
+     * 热力图开关的文案走 `data-i18n`，由 language 统一填充；
      * 这里只补「aria-expanded 这种属性态」之外的东西。
      */
     applyPageTexts() {
@@ -136,22 +130,14 @@ export const history = {
     },
 
     /**
-     * 绑定视图切换与热力图开关。
+     * 绑定热力图开关。
      *
+     * 记录本身就是时间轴，**没有视图切换**（Human 取消了列表/时间轴的二选一）。
      * 节点是可选的：首页内嵌视图与 history.html 都预埋了同一套，
-     * 缺任何一个都只是"少一个功能"，不影响记录渲染。
+     * 缺它就只是"没有热力图"，不影响记录渲染。
      */
     bindHistoryTools() {
-        const { viewSwitch, heatToggle, heatPanel } = this.elements;
-
-        if (viewSwitch) {
-            viewSwitch.addEventListener('click', (event) => {
-                const target = event.target instanceof Element ? event.target : null;
-                const btn = target?.closest('[data-history-view]');
-                if (!btn) return;
-                this.setView(btn.dataset.historyView);
-            });
-        }
+        const { heatToggle, heatPanel } = this.elements;
 
         if (heatToggle && heatPanel) {
             heatToggle.addEventListener('click', () => this.toggleHeatmap());
@@ -159,43 +145,17 @@ export const history = {
     },
 
     /**
-     * 只接管「视图切换 + 热力图」这类工具行节点，不跑页面级 init。
+     * 只接管热力图这类工具行节点，不跑页面级 init。
      *
      * 首页内嵌视图没有独立文档：标题、页面文案、theme/language 都由 main.js
-     * 负责，这里只补工具行的元素与绑定（否则 homeHistory 拿不到 viewMode）。
+     * 负责，这里只补工具行的元素与绑定。
      *
-     * @param {Object} dom { list, viewSwitch, heatToggle, heatPanel }
+     * @param {Object} dom { list, heatToggle, heatPanel }
      */
     attachTools(dom) {
         if (!dom) return;
         this.elements = Object.assign({}, this.elements, dom);
         this.bindHistoryTools();
-        this.syncViewButtons();
-    },
-
-    /**
-     * 切换视图：校验 → 记住 → 同步按钮 → 重绘。
-     *
-     * @param {*} mode 目标视图（list / timeline）
-     * @returns {string} 实际生效的视图
-     */
-    setView(mode) {
-        const next = HISTORY_VIEWS.has(mode) ? mode : 'cards';
-        this.viewMode = next;
-        this.syncViewButtons();
-        this.renderInto(this.elements?.list);
-        return next;
-    },
-
-    /** 把 `aria-pressed` / `.active` 同步到视图按钮（状态只由 viewMode 推导） */
-    syncViewButtons() {
-        const el = this.elements?.viewSwitch;
-        if (!el) return;
-        el.querySelectorAll('[data-history-view]').forEach((btn) => {
-            const on = btn.dataset.historyView === this.viewMode;
-            btn.classList.toggle('active', on);
-            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        });
     },
 
     /** 展开 / 收起热力图；展开时才计算与渲染（默认隐藏，不做无用功） */
@@ -219,7 +179,7 @@ export const history = {
         return readJsonSafe('notificationHistory', [], (v) => Array.isArray(v));
     },
 
-    // 渲染历史记录（当前视图）
+    // 渲染历史记录（时间轴，唯一呈现）
     //
     // 两个页面共用：history.html 走无参的 render()（渲染到 init 传入的列表），
     // 首页内嵌视图走 renderInto(外部列表节点)。
@@ -228,7 +188,7 @@ export const history = {
     },
 
     /**
-     * 按当前视图渲染到指定列表节点。
+     * 渲染到指定列表节点。
      *
      * @param {HTMLElement|null} list 目标容器；缺失时静默跳过
      */
@@ -236,45 +196,15 @@ export const history = {
         if (!list) return;
 
         const records = this.readRecords();
-        list.dataset.historyView = this.viewMode;
-
-        if (this.viewMode === 'timeline') {
-            this.renderTimeline(list, records);
-        } else {
-            this.renderList(list, records);
-        }
+        this.renderTimeline(list, records);
 
         if (this.heatOpen && this.elements?.heatPanel) {
             this.renderHeatmap(this.elements.heatPanel, records);
         }
-        this.syncViewButtons();
     },
 
     /**
-     * 列表视图：一条记录一张卡。
-     *
-     * @param {HTMLElement|null} list 目标列表容器；缺失时静默跳过
-     * @param {Array} [source] 记录数组（不传则现读；timeline 复用同一次读取）
-     */
-    renderList(list, source) {
-        if (!list) return;
-
-        const records = Array.isArray(source) ? source : this.readRecords();
-
-        list.textContent = '';
-
-        if (records.length === 0) {
-            list.appendChild(this.createEmptyState());
-            return;
-        }
-
-        records.forEach((record) => {
-            list.appendChild(this.createItemEl(record));
-        });
-    },
-
-    /**
-     * 时间轴视图：先按天分组，再在每组里按时间倒序排列。
+     * 时间轴：先按天分组，再在每组里按时间倒序排列。
      *
      * 分组键用**本地**日期（dayKeyOf），与用户看到的日期一致；
      * 时间戳非法（NaN）的记录不丢，归到「未知日期」组，避免"记录凭空少了"。
@@ -336,9 +266,9 @@ export const history = {
                 .slice()
                 .sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0))
                 .forEach((item) => {
-                    const cardEl = this.createItemEl(item);
-                    cardEl.classList.add('history-item--timeline');
-                    itemsEl.appendChild(cardEl);
+                    // 卡片 class 只可能是 `history-item [success|error]`（F2 DOM 契约，
+                    // tools/history-language.mjs 对 class 做**全等**断言）→ 不加视图修饰类。
+                    itemsEl.appendChild(this.createItemEl(item));
                 });
 
             dayEl.appendChild(headEl);
@@ -347,7 +277,7 @@ export const history = {
         });
     },
 
-    /** 空状态节点（列表与时间轴共用同一句文案） */
+    /** 空状态节点 */
     createEmptyState() {
         const empty = document.createElement('div');
         empty.className = 'empty-state';
@@ -389,11 +319,8 @@ export const history = {
 
         const timeEl = document.createElement('span');
         timeEl.className = 'history-time';
-        // 时间轴里已经由日期分组表达日期，只补时刻更紧凑
-        timeEl.textContent =
-            this.viewMode === 'timeline'
-                ? timeOfDay(item.timestamp)
-                : utils.formatTime(item.timestamp);
+        // 日期已由分组头表达，卡内只补时刻（HH:mm），避免每张卡重复年月日
+        timeEl.textContent = timeOfDay(item.timestamp);
 
         headerEl.appendChild(nameEl);
         headerEl.appendChild(timeEl);

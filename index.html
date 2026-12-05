@@ -286,35 +286,10 @@
                         <i class="fas fa-trash-alt"></i>
                     </button>
                 </div>
-                <!-- 历史工具行：列表 / 时间轴切换 + 近 6 个月热力图开关。
-                     两者都预埋、都由 history 模块托管状态，主题只换皮。 -->
+                <!-- 历史工具行：只保留「近 6 个月」热力图开关。
+                     记录本身就是时间轴 —— Human 取消了列表/时间轴的切换，
+                     所以这里不再有分段控件（回归见 ui-layout [6b]）。 -->
                 <div class="history-tools">
-                    <div
-                        id="homeHistoryViewSwitch"
-                        class="segmented history-view-switch"
-                        role="group"
-                        aria-label="视图"
-                        data-i18n-aria-label="history.viewGroup"
-                    >
-                        <button
-                            type="button"
-                            class="segmented-btn active"
-                            data-history-view="cards"
-                            aria-pressed="true"
-                            data-i18n="history.viewList"
-                        >
-                            列表
-                        </button>
-                        <button
-                            type="button"
-                            class="segmented-btn"
-                            data-history-view="timeline"
-                            aria-pressed="false"
-                            data-i18n="history.viewTimeline"
-                        >
-                            时间轴
-                        </button>
-                    </div>
                     <button
                         type="button"
                         id="homeHistoryHeatToggle"

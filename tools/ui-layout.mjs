@@ -1070,20 +1070,17 @@ check(
 
 // 工具行 + 时间轴 + 热力图（同一页、同一次渲染链路）
 const TOOLS_STATE = `(() => {
-    const sw = document.getElementById('homeHistoryViewSwitch');
     const heat = document.getElementById('homeHistoryHeat');
     const toggle = document.getElementById('homeHistoryHeatToggle');
     const list = document.getElementById('homeHistoryList');
-    const btns = sw ? [...sw.querySelectorAll('[data-history-view]')] : [];
+    const week = document.querySelectorAll('#homeHistoryList .history-day').length;
     return JSON.stringify({
-        btns: btns.map((b) => ({
-            mode: b.dataset.historyView,
-            pressed: b.getAttribute('aria-pressed'),
-            active: b.classList.contains('active')
-        })),
-        view: list ? list.dataset.historyView : null,
-        days: document.querySelectorAll('#homeHistoryList .history-day').length,
+        legacySwitch: !!document.getElementById('homeHistoryViewSwitch'),
+        viewButtons: document.querySelectorAll('[data-history-view]').length,
+        legacyAttr: list ? list.hasAttribute('data-history-view') : null,
+        days: week,
         items: document.querySelectorAll('#homeHistoryList .history-item').length,
+        times: [...document.querySelectorAll('#homeHistoryList .history-time')].map((el) => el.textContent),
         tagDirectChild: [...document.querySelectorAll('#homeHistoryList .history-item')].every((el) => {
             const t = el.querySelector('.history-tag');
             return !!t && t.parentElement === el;
@@ -1097,33 +1094,29 @@ const TOOLS_STATE = `(() => {
 
 const listState = JSON.parse(await evalJs(TOOLS_STATE));
 check(
-    '视图切换：两个选项且默认「列表」选中（aria-pressed 与 .active 同步）',
-    listState.btns.length === 2 &&
-        listState.btns[0].mode === 'cards' &&
-        listState.btns[0].pressed === 'true' &&
-        listState.btns[0].active === true &&
-        listState.btns[1].pressed === 'false',
-    JSON.stringify(listState.btns)
-);
-check('热力图默认隐藏（Human 要求默认关闭）', listState.heatHidden === true && listState.expanded === 'false', JSON.stringify(listState));
-
-await evalJs(`document.querySelector('#homeHistoryViewSwitch [data-history-view="timeline"]').click()`);
-const tlState = JSON.parse(await evalJs(TOOLS_STATE));
-check('切到时间轴：列表视图生效（data-history-view=timeline）', tlState.view === 'timeline', String(tlState.view));
-check(
-    '切到时间轴：按天分组且记录一条不少（3 条）',
-    tlState.days >= 1 && tlState.items === 3,
-    `days=${tlState.days} items=${tlState.items}`
+    '时间轴是唯一呈现：视图切换控件已移除（无 #homeHistoryViewSwitch / 无 [data-history-view] / 无 data 属性）',
+    listState.legacySwitch === false && listState.viewButtons === 0 && listState.legacyAttr === false,
+    JSON.stringify({ sw: listState.legacySwitch, btns: listState.viewButtons, attr: listState.legacyAttr })
 );
 check(
-    '切到时间轴：tag 仍是 .history-item 的直接子节点（F2 DOM 契约不变）',
-    tlState.tagDirectChild === true,
+    '默认即时间轴：打开入口就按天分组且记录一条不少（3 条）',
+    listState.days >= 1 && listState.items === 3,
+    `days=${listState.days} items=${listState.items}`
+);
+check(
+    '时间轴卡内只显示时刻 HH:mm（日期由组头表达，不重复年月日）',
+    listState.times.length === 3 && listState.times.every((s) => /^\d{2}:\d{2}$/.test(s)),
+    JSON.stringify(listState.times)
+);
+check(
+    '时间轴：tag 仍是 .history-item 的直接子节点（F2 DOM 契约不变）',
+    listState.tagDirectChild === true,
     ''
 );
 check(
-    '切到时间轴：aria-pressed 同步翻转',
-    tlState.btns[0].pressed === 'false' && tlState.btns[1].pressed === 'true' && tlState.btns[1].active === true,
-    JSON.stringify(tlState.btns.map((b) => b.pressed))
+    '热力图默认隐藏（Human 要求默认关闭）',
+    listState.heatHidden === true && listState.expanded === 'false',
+    JSON.stringify({ hidden: listState.heatHidden, expanded: listState.expanded })
 );
 
 await evalJs(`document.getElementById('homeHistoryHeatToggle').click()`);
@@ -1131,7 +1124,7 @@ const heatState = JSON.parse(await evalJs(TOOLS_STATE));
 check(
     '热力图展开：面板可见 + aria-expanded=true',
     heatState.heatHidden === false && heatState.expanded === 'true',
-    JSON.stringify(heatState)
+    JSON.stringify({ hidden: heatState.heatHidden, expanded: heatState.expanded })
 );
 check(
     '热力图：覆盖近 6 个月（26 周 ≈ 182–189 格）',
@@ -1140,12 +1133,13 @@ check(
 );
 check('热力图：图例五个档位齐全', heatState.legend === 5, String(heatState.legend));
 
-await evalJs(`document.querySelector('#homeHistoryViewSwitch [data-history-view="cards"]').click()`);
-const backState = JSON.parse(await evalJs(TOOLS_STATE));
+// 收起再展开：折叠态必须清空格子（不留上一份数据）
+await evalJs(`document.getElementById('homeHistoryHeatToggle').click()`);
+const collapsed = JSON.parse(await evalJs(TOOLS_STATE));
 check(
-    '切回列表：视图恢复且热力图保持展开（不因切视图而收起）',
-    backState.view === 'cards' && backState.heatHidden === false && backState.days === 0 && backState.items === 3,
-    JSON.stringify({ view: backState.view, heat: backState.heatHidden, days: backState.days, items: backState.items })
+    '热力图可收起：再次点击回到隐藏且格子清空',
+    collapsed.heatHidden === true && collapsed.heatCells === 0 && collapsed.expanded === 'false',
+    JSON.stringify({ hidden: collapsed.heatHidden, cells: collapsed.heatCells })
 );
 
 // ══════════════════════════════════════════════════════════════
