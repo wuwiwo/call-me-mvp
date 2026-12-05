@@ -2,7 +2,23 @@
 <html lang="zh-CN">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+        <!-- PWA / iOS 主屏安装（S5 补全）
+             iOS **不读** manifest 的 display 与 icons，以下是它的等价物：
+             - apple-mobile-web-app-capable：没有它，「添加到主屏幕」只能用带地址栏的
+               标签页打开；
+             - apple-touch-icon：没有它 iOS 会拿页面截图当图标（manifest 的 icons 无效），
+               图标是**正方形实底**，圆角与裁切交给系统（`tools/generate-icons.py` 生成）；
+             - status-bar-style 固定 default：black-translucent 会让 fixed 的 `.top-bar`
+               钻到状态栏下面，`--topbar-h` 的 72/61/57 三档就得重算，所以刻意不用；
+             - theme-color：iOS Safari / Android 地址栏读的是这条 meta，不读 manifest 的
+               theme_color。值必须与 manifest.json 一致（`tools/pwa.mjs` 有断言）。 -->
+        <meta name="theme-color" content="#337ea9" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="Call Me" />
+        <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png" />
         <!-- 主题防闪：ES module 是 defer，等不到它，必须在 CSS 渲染前同步写入 data-theme。
              这里只做「安全形状」校验并原样回写，合法性的唯一来源是 CONFIG.themes.valid，
              由 theme.init() 最终裁定 —— 不在这里复制允许列表，避免两处漂移。

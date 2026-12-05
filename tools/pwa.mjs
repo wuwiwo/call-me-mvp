@@ -21,6 +21,7 @@ import { spawn } from 'node:child_process';
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { resolveChrome } from './chrome-path.mjs';
 
@@ -448,6 +449,151 @@ check(
     /rel="manifest"\s+href="manifest\.json"/.test(historyHtml)
 );
 
+// ── iOS 安装层 ───────────────────────────────────────────────────────────────
+// iOS 不读 manifest 的 display / icons，它只认 apple-* meta 与
+// <link rel="apple-touch-icon">。这一段守的就是那层等价物，缺一条 iOS 体验就降级：
+//   无 apple-touch-icon → 用页面截图当图标；
+//   无 apple-mobile-web-app-capable → 添加到主屏幕只能用带地址栏的标签页打开。
+const APPLE_ICON = 'icons/apple-touch-icon-180.png';
+const appleIconPath = path.join(ROOT, APPLE_ICON);
+const appleSize = existsSync(appleIconPath) ? pngSize(appleIconPath) : null;
+check(
+    `apple-touch-icon 存在且为 180x180：${APPLE_ICON}`,
+    appleSize !== null && appleSize.width === 180 && appleSize.height === 180,
+    appleSize ? `${appleSize.width}x${appleSize.height}` : 'missing/bad png'
+);
+
+// iOS 会把 apple-touch-icon 的透明区域填成**黑色**，圆角也会自己再切一次。
+// 所以这张图必须是满幅实底（alpha 全 255）——只认 generate-icons.py 的输出形态：
+// 8bit RGBA、无隔行、每行 filter type 0（可直接逐像素读 alpha）。
+function pngAlphaIsOpaque(fp) {
+    const buf = readFileSync(fp);
+    const width = buf.readUInt32BE(16);
+    const height = buf.readUInt32BE(20);
+    if (buf[24] !== 8 || buf[25] !== 6 || buf[28] !== 0) return null;
+    const idat = [];
+    let off = 8;
+    while (off + 8 <= buf.length) {
+        const len = buf.readUInt32BE(off);
+        const tag = buf.toString('latin1', off + 4, off + 8);
+        if (tag === 'IDAT') idat.push(buf.subarray(off + 8, off + 8 + len));
+        off += 12 + len;
+    }
+    const raw = zlib.inflateSync(Buffer.concat(idat));
+    const stride = width * 4 + 1;
+    if (raw.length !== stride * height) return null;
+    for (let y = 0; y < height; y++) {
+        const row = y * stride;
+        if (raw[row] !== 0) return null;
+        for (let x = 0; x < width; x++) {
+            if (raw[row + 1 + x * 4 + 3] !== 255) return false;
+        }
+    }
+    return true;
+}
+const appleOpaque = existsSync(appleIconPath) ? pngAlphaIsOpaque(appleIconPath) : null;
+check(
+    'apple-touch-icon 满幅实底、无透明像素（iOS 会把透明填黑）',
+    appleOpaque === true,
+    appleOpaque === null ? '非 generate-icons.py 输出形态，未能判定' : String(appleOpaque)
+);
+
+for (const [page, html] of [
+    ['index.html', indexHtml],
+    ['history.html', historyHtml],
+]) {
+    const appleLink = html.match(
+        /<link\s+rel="apple-touch-icon"[^>]*sizes="180x180"[^>]*href="([^"]+)"/i
+    );
+    check(
+        `${page} 声明了 apple-touch-icon（180x180）`,
+        appleLink !== null && appleLink[1] === APPLE_ICON,
+        appleLink ? appleLink[1] : 'missing'
+    );
+    const capable = html.match(/<meta\s+name="apple-mobile-web-app-capable"\s+content="yes"/i);
+    check(`${page} 有 apple-mobile-web-app-capable`, capable !== null);
+    const barStyle = html.match(
+        /<meta\s+name="apple-mobile-web-app-status-bar-style"\s+content="([^"]+)"/i
+    );
+    check(
+        `${page} 状态栏样式 = default（black-translucent 会让顶栏钻到状态栏下）`,
+        // 只禁「声明成 black-translucent」，注释里出现这个词不算违规
+        barStyle?.[1] === 'default' &&
+            !/<meta[^>]*status-bar-style[^>]*black-translucent/i.test(html),
+        barStyle?.[1] ?? 'missing'
+    );
+    const appTitle = html.match(/<meta\s+name="apple-mobile-web-app-title"\s+content="([^"]+)"/i);
+    check(
+        `${page} apple-mobile-web-app-title = short_name`,
+        appTitle?.[1] === manifest?.short_name,
+        `${appTitle?.[1]} vs ${manifest?.short_name}`
+    );
+    // iOS Safari / Android 地址栏读的是 meta，不读 manifest.theme_color
+    const themeMeta = html.match(/<meta\s+name="theme-color"\s+content="([^"]+)"/i);
+    check(
+        `${page} theme-color meta 与 manifest.theme_color 一致`,
+        typeof themeMeta?.[1] === 'string' &&
+            themeMeta[1].toLowerCase() === String(manifest?.theme_color).toLowerCase(),
+        `${themeMeta?.[1]} vs ${manifest?.theme_color}`
+    );
+}
+
+check(
+    'history.html 也接了 sw-register（深链首访也要注册 SW）',
+    /js\/sw-register\.js/.test(historyHtml)
+);
+check(
+    '预缓存清单含 apple-touch-icon（离线首访也不缺图）',
+    precacheList.some((e) => e.replace(/^\.\//, '') === APPLE_ICON),
+    precacheList.filter((e) => e.includes('apple')).join(', ') || 'missing'
+);
+
+// ── 安全区（viewport-fit=cover 的必要配套） ─────────────────────────────────
+// 只开 cover 不补 env()，横屏刘海与底部 Home 指示条会盖住顶栏图标 / 页脚 ——
+// 这一组守的是「cover 与补偿成对存在」，以及「横向留白只有 --page-gutter 一处来源」。
+for (const [page, html] of [
+    ['index.html', indexHtml],
+    ['history.html', historyHtml],
+]) {
+    const vp = html.match(/<meta\s+name="viewport"\s+content="([^"]+)"/i);
+    check(
+        `${page} viewport 含 viewport-fit=cover（否则 env(safe-area-inset-*) 恒为 0）`,
+        vp !== null && /viewport-fit=cover/.test(vp[1]),
+        vp?.[1] ?? 'missing'
+    );
+}
+const tokensCss = read('css/tokens.css');
+check(
+    'tokens.css 以 env() 定义 --safe-bottom/-left/-right（单一来源，别处不复制 env）',
+    /--safe-bottom:\s*env\(safe-area-inset-bottom/.test(tokensCss) &&
+        /--safe-left:\s*env\(safe-area-inset-left/.test(tokensCss) &&
+        /--safe-right:\s*env\(safe-area-inset-right/.test(tokensCss)
+);
+const cssCore = read('index.css');
+check(
+    'toast 底距消费 --safe-bottom',
+    /bottom:\s*calc\(var\(--safe-bottom\)\s*\+\s*24px\)/.test(cssCore)
+);
+check(
+    'body 底部内边距叠加 --safe-bottom（长列表末尾不压指示条）',
+    /padding-bottom:\s*calc\(20px\s*\+\s*var\(--safe-bottom\)\)/.test(cssCore)
+);
+const topBarRule = cssCore.match(/\.top-bar\s*\{[\s\S]*?\n\}/)?.[0] ?? '';
+check(
+    '基础 .top-bar 横向 padding = --page-gutter + 安全区',
+    /padding-left:\s*calc\(var\(--page-gutter\)\s*\+\s*var\(--safe-left\)\)/.test(topBarRule) &&
+        /padding-right:\s*calc\(var\(--page-gutter\)\s*\+\s*var\(--safe-right\)\)/.test(topBarRule)
+);
+// 断点里若再写 `padding` 简写，会把基础规则的横向安全区补偿整个重置掉
+const topBarShorthand = [
+    ...cssCore.matchAll(/@media[^{]*\{[^@]*?\.top-bar\s*\{([^}]*)\}/g),
+].filter((m) => /(^|[^-])padding:/.test(m[1]));
+check(
+    '断点内的 .top-bar 只覆盖纵向 padding（不写 padding 简写）',
+    topBarShorthand.length === 0,
+    topBarShorthand.map((m) => m[1].trim().replace(/\s+/g, ' ')).join(' | ')
+);
+
 // ══════════════════════════════════════════════════════════════
 // 2. 运行时：SW 注册 / 激活 / 预缓存落地 / manifest 可取
 // ══════════════════════════════════════════════════════════════
@@ -504,7 +650,18 @@ check(
 const expectedCached = precacheList
     .filter((e) => e !== './')
     .map((e) => new URL(e, BASE + '/sw.js').pathname);
-const missingInCache = expectedCached.filter((p) => !cacheInfo.urls.includes(p));
+// 开发机复用固定 profile（os.tmpdir()/s5-pwa-profile），上一轮 SW 的缓存会残留；
+// 预缓存清单变动后，条目要等新 SW 的 install（cache.addAll）完成才齐。这里给 6s 的
+// 收敛窗口 —— 不是放宽断言：超时仍然判失败。
+let missingInCache = expectedCached.filter((p) => !cacheInfo.urls.includes(p));
+for (let i = 0; i < 30 && missingInCache.length > 0; i++) {
+    await sleep(200);
+    const urls = await evalJs(`(async () => {
+        const cache = await caches.open('call-me-mvp-v1');
+        return (await cache.keys()).map((r) => new URL(r.url).pathname);
+    })()`);
+    missingInCache = expectedCached.filter((p) => !urls.includes(p));
+}
 check(
     '预缓存清单全部落地到 Cache（ignoreSearch 后逐条核对）',
     missingInCache.length === 0,

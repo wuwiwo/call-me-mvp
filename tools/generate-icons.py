@@ -117,11 +117,19 @@ def coverage(shapes, x, y, inv):
     return hits / (SS * SS)
 
 
-def render(size, maskable=False):
-    """返回 RGBA 像素的 bytearray。"""
-    corner = 0.0 if maskable else 0.22
+def render(size, maskable=False, apple=False):
+    """返回 RGBA 像素的 bytearray。
+
+    apple=True 是给 iOS 主屏用的 apple-touch-icon：
+      - **不允许透明**（iOS 会把透明区域填成黑色，圆角也会自己再切一次，
+        于是「圆角图标里套一个圆角方块」）；
+      - 图形按 maskable 的安全区收缩，因为 iOS 主屏会把图标裁成 squircle。
+    所以底色铺满整块画布（corner=0）、图形走 maskable 的缩放。
+    """
+    corner = 0.0 if (maskable or apple) else 0.22
+    inset = maskable or apple
     bg = rounded_rect(0.0, 0.0, 1.0, 1.0, corner)
-    fg = bell_shapes(scale=0.62, pad=0.02) if maskable else bell_shapes()
+    fg = bell_shapes(scale=0.62, pad=0.02) if inset else bell_shapes()
     bg_shape = [bg]
     inv = 1.0 / size
     buf = bytearray(size * size * 4)
@@ -182,13 +190,15 @@ def main():
     out_dir = os.path.join(root, "icons")
     os.makedirs(out_dir, exist_ok=True)
     jobs = [
-        ("icon-192.png", 192, False),
-        ("icon-512.png", 512, False),
-        ("icon-maskable-512.png", 512, True),
+        ("icon-192.png", 192, False, False),
+        ("icon-512.png", 512, False, False),
+        ("icon-maskable-512.png", 512, True, False),
+        # iOS 主屏图标：正方形实底，180×180（iPhone @3x 的标准尺寸）
+        ("apple-touch-icon-180.png", 180, False, True),
     ]
-    for name, size, maskable in jobs:
+    for name, size, maskable, apple in jobs:
         path = os.path.join(out_dir, name)
-        n = write_png(path, size, render(size, maskable))
+        n = write_png(path, size, render(size, maskable, apple))
         print(f"{name:24s} {size}x{size}  {n} bytes")
 
 

@@ -52,6 +52,8 @@ const PRECACHE = [
     './icons/icon-192.png',
     './icons/icon-512.png',
     './icons/icon-maskable-512.png',
+    // iOS 主屏图标（iOS 不读 manifest 的 icons，只认 <link rel="apple-touch-icon">）
+    './icons/apple-touch-icon-180.png',
     './sounds/cat-meow.mp3',
     './sounds/click-soft.wav',
     // click 的格式兜底（见 config.js 的 soundEffects.fallbacks）：离线时也必须可取，

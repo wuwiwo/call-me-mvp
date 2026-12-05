@@ -2,7 +2,15 @@
 <html lang="zh-CN">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+        <!-- PWA / iOS 主屏安装：与 index.html 同一组标签（两页共用一个 App）。
+             逐条理由见 index.html 同位置注释。 -->
+        <meta name="theme-color" content="#337ea9" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="Call Me" />
+        <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png" />
         <!-- 主题防闪：与 index.html 同一段逻辑（两处保持一致），
              在 CSS 渲染前把持久化的主题同步写到 <html data-theme>。
              合法性由 theme.init() 最终裁定，详见 index.html 同位置注释。 -->
@@ -33,6 +41,9 @@
         <link href="./css/tokens.css" rel="stylesheet" />
         <link href="./index.css?3.3" rel="stylesheet" />
         <link rel="stylesheet" href="./history.css" />
+        <!-- PWA：深链直接进历史页时也要注册 SW（原来只有 index.html 挂了这一行，
+             从历史页首访的用户在下次进入前都拿不到离线能力）。 -->
+        <script type="module" src="./js/sw-register.js"></script>
     </head>
 
     <!-- history-page：F1 用。index.css 的 `body { align-items:center }` 会把

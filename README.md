@@ -116,6 +116,17 @@ call-me-mvp/
 2. 在仓库 Settings → Pages 中选择分支
 3. 访问 `https://<username>.github.io/call-me-mvp/`
 
+### 安装成 App（PWA）
+
+站点带 Service Worker 与 manifest，可以像 App 一样装到桌面/主屏，装好后**离线也能打开**（历史记录、按钮配置都在本机）：
+
+| 平台 | 操作 | 表现 |
+| --- | --- | --- |
+| Android / 桌面 Chrome | 地址栏右侧「安装」图标，或 ⋮ → 安装应用 | 独立窗口（无地址栏）、启动画面用 `manifest.json` 的主题色 |
+| iOS Safari | 分享 → 添加到主屏幕 | 用 `icons/apple-touch-icon-180.png` 当图标、独立全屏打开、状态栏保持 default（不侵入顶栏） |
+
+> iOS 不读 manifest 的 `display` / `icons`，所以两页 `<head>` 里那组 `apple-mobile-web-app-*` meta 与 `apple-touch-icon` 是必需项，不是冗余；`viewport` 的 `viewport-fit=cover` 与 `css/tokens.css` 的 `--safe-*` 令牌成对存在（横屏刘海、底部 Home 指示条）。改动任一处都会被 `tools/pwa.mjs` 拦住。
+
 ---
 
 ## ⚙️ 配置说明

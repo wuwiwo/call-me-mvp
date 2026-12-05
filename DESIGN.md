@@ -125,7 +125,8 @@ history.css        历史页样式（依赖 index.css 的变量）
 - 首页顶部留白只有一处来源：`body.home-page` 的 `padding-top: calc(var(--topbar-h) + var(--content-top-gap))`，由 `body.home-page .container { margin-top: 0 }` 抵消容器 margin。两者叠加会变成双倍留白。
 - 「每行几个按钮」由显示模式 `buttonDisplayMode` 语义决定（`minimal-mode` = 两列），**主题不得覆盖**。
 - `--container-padding` 允许主题改，但**只能写单值**：页脚宽度/负边距是 `calc(100% + var(--container-pad-x) * 2)`，多值简写替换进 `calc()` 会让整条声明在计算值阶段失效，页脚会退回内容宽度（曾经「短横线 + 半截圆角白块」就是这个原因）。水平与底部内边距因此拆成单值令牌 `--container-pad-x` / `--container-pad-bottom`，**默认值派生自 `--container-padding`**；只有 list 主题因为用了三值简写，才需要显式钉住 `16px` / `24px`。
-- toast（`.notification`）是**底部居中**的浮层：`bottom: calc(env(safe-area-inset-bottom) + 24px)` + `left: 50%` + `translate(-50%, …)`。不要再移回顶栏下沿 —— 顶栏下沿到主卡顶只有 `--content-top-gap`（48px），会压在主卡右上角的回执 tag 上（Human 已否决）。`tools/ui-layout.mjs` 段落 [6c] 在 390 / 1280 两个宽度上断言「水平居中 ≤0.5px、距底 24px、与主卡和顶栏零相交」。
+- toast（`.notification`）是**底部居中**的浮层：`bottom: calc(var(--safe-bottom) + 24px)` + `left: 50%` + `translate(-50%, …)`。不要再移回顶栏下沿 —— 顶栏下沿到主卡顶只有 `--content-top-gap`（48px），会压在主卡右上角的回执 tag 上（Human 已否决）。`tools/ui-layout.mjs` 段落 [6c] 在 390 / 1280 两个宽度上断言「水平居中 ≤0.5px、距底 24px、与主卡和顶栏零相交」。
+- 安全区（iOS 安装层配套）：两页 viewport 都声明 `viewport-fit=cover`，令牌 `--safe-bottom` / `--safe-left` / `--safe-right` 是 `env(safe-area-inset-*)` 的唯一出处。消费点只有三处 —— `body` 底部内边距、toast 的 `bottom`、`.top-bar` 的横向 padding（`calc(var(--page-gutter) + var(--safe-left/right))`）。**横向 padding 只在基础规则声明一次**，480 / 360 断点只覆盖纵向，写简写会把安全区补偿重置掉（`tools/pwa.mjs` 有反向门禁 + viewport/令牌/toast/body 的成对断言）。
 - 滚动条只在 `@media (pointer: fine)` 里接管：8px、轨道透明、圆头拇指，颜色走主题令牌 `--scrollbar-thumb` / `--scrollbar-thumb-hover`（bubble 暖黑 / list 薄荷 / clay 深梅 / brutal 纯黑直角）。`pointer: coarse` **故意不接管**，iOS / iPadOS 用它原生的浮层指示条；Firefox 走 `@supports not selector(::-webkit-scrollbar)` 里的 `scrollbar-width` / `scrollbar-color`。接管后滚动条占位从 15–17px 降到 8px，窄容器（精简布局的图标菜单）因此不再被吃掉一列。
 
 **页脚入口 `.history-entry` 的主题差异（有意不一致）**：

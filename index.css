@@ -293,6 +293,9 @@ body {
     align-items: center;
     color: var(--notion-text);
     padding: 20px;
+    /* 底部再让一层 iOS Home 指示条（`viewport-fit=cover` 之后才非 0）。
+       横向不在这里补偿：页面横向基准是 `--page-gutter`，只由顶栏往下带。 */
+    padding-bottom: calc(20px + var(--safe-bottom));
     line-height: 1.5;
 }
 
@@ -309,8 +312,14 @@ body {
     min-height: var(--topbar-h);
     box-sizing: border-box;
     /* 左右留白 = 页面基准线令牌（UI-22）：小屏历史卡片要对齐到这一行的左右沿，
-       所以只能有一个来源，不在 .top-bar 与 history.css 各写一份数值。 */
-    padding: 16px var(--page-gutter);
+       所以只能有一个来源，不在 .top-bar 与 history.css 各写一份数值。
+       横向只在**这里**声明一次（含 iOS 安全区，横屏刘海时才非 0）；
+       纵向随断点变，各断点只覆盖 padding-top / padding-bottom，
+       不要再写 `padding` 简写 —— 简写会把安全区补偿一起重置掉（PWA S5）。 */
+    padding-top: 16px;
+    padding-bottom: 16px;
+    padding-left: calc(var(--page-gutter) + var(--safe-left));
+    padding-right: calc(var(--page-gutter) + var(--safe-right));
     background: var(--topbar-bg);
     backdrop-filter: blur(var(--topbar-blur)) saturate(160%);
     -webkit-backdrop-filter: blur(var(--topbar-blur)) saturate(160%);
@@ -820,8 +829,9 @@ p.subtitle {
        原因：顶栏下沿到主卡顶只有 `--content-top-gap`（48px），toast 会与主卡
        右上角（回执 tag 所在处）交叠 —— Human 明确要求另选落点。
        底部区域在首页是页脚之后的空白，历史视图里也只剩列表末尾，遮挡面积最小；
-       `env(safe-area-inset-bottom)` 让 iPhone 的 Home 指示条区域也被让开。 */
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+       `--safe-bottom`（tokens.css，读 env(safe-area-inset-bottom)）让 iPhone 的
+       Home 指示条区域也被让开。 */
+    bottom: calc(var(--safe-bottom) + 24px);
     left: 50%;
     right: auto;
     max-width: min(420px, calc(100vw - 32px));
@@ -3256,9 +3266,11 @@ p.subtitle {
         font-size: var(--text-sm);
     }
 
-    /* 顶栏控件由「三图标」变为「语言胶囊 + ⋯」后重新收紧 */
+    /* 顶栏控件由「三图标」变为「语言胶囊 + ⋯」后重新收紧。
+       只覆盖纵向：横向 padding（含 iOS 安全区）由基础规则唯一持有。 */
     .top-bar {
-        padding: 12px var(--page-gutter);
+        padding-top: 12px;
+        padding-bottom: 12px;
     }
 
     .user-info {
@@ -3294,8 +3306,10 @@ p.subtitle {
         gap: var(--space-2);
     }
 
+    /* 同 480 断点：只收纵向，横向 padding 由基础规则唯一持有 */
     .top-bar {
-        padding: 10px var(--page-gutter);
+        padding-top: 10px;
+        padding-bottom: 10px;
     }
 
     .emoji-avatar {
