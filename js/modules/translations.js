@@ -111,6 +111,10 @@ export const TRANSLATIONS = {
                 failed: '发送失败'
             }
         },
+        introVideo: {
+            entry: '看 30 秒介绍',
+            title: '30 秒看懂 Call Me'
+        },
         password: {
             title: '🔐 访问验证',
             label: '请输入访问密码',
@@ -248,6 +252,10 @@ export const TRANSLATIONS = {
                 read: 'Read',
                 failed: 'Failed'
             }
+        },
+        introVideo: {
+            entry: 'Watch the 30s intro',
+            title: 'Call Me in 30 seconds'
         },
         password: {
             title: '🔐 Access Verification',
@@ -387,6 +395,10 @@ export const TRANSLATIONS = {
                 failed: '送信失敗'
             }
         },
+        introVideo: {
+            entry: '30秒の紹介を見る',
+            title: '30秒でわかる Call Me'
+        },
         password: {
             title: '🔐 アクセス認証',
             label: 'アクセスメールワードを入力してください',
@@ -524,6 +536,10 @@ export const TRANSLATIONS = {
                 read: '확인됨',
                 failed: '전송 실패'
             }
+        },
+        introVideo: {
+            entry: '30초 소개 보기',
+            title: '30초로 보는 Call Me'
         },
         password: {
             title: '🔐 액세스 인증',

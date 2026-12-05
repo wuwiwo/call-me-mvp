@@ -234,6 +234,16 @@
                             <i class="fas fa-volume-high"></i>
                             <span class="more-item-label">音效：开</span>
                         </button>
+
+                        <div class="more-divider"></div>
+                        <!-- 介绍视频入口。视频 8MB，只有点开才 preload，
+                             也不进 sw.js 的 PRECACHE —— 首屏不为它付流量。 -->
+                        <button id="introVideoEntry" class="more-item">
+                            <i class="fas fa-circle-play"></i>
+                            <span class="more-item-label" data-i18n="introVideo.entry"
+                                >看 30 秒介绍</span
+                            >
+                        </button>
                     </div>
                 </div>
             </div>
@@ -476,6 +486,44 @@
                     <button id="resetButtons" class="btn btn-secondary" data-i18n="buttons.reset">
                         恢复默认
                     </button>
+                </div>
+            </div>
+        </div>
+        <!-- 介绍视频模态框（预埋节点，由 introVideo.js 接管开关）。
+             视频 preload=none：不打开就不发请求；关闭时由模块 pause()，
+             否则关掉弹窗 BGM 还在后台响。 -->
+        <div
+            id="introVideoModal"
+            class="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="introVideoTitle"
+        >
+            <div class="modal-content intro-video-content">
+                <div class="modal-header">
+                    <h2 id="introVideoTitle" data-i18n="introVideo.title">30 秒看懂 Call Me</h2>
+                    <div class="header-actions">
+                        <button
+                            type="button"
+                            class="close-btn"
+                            aria-label="关闭"
+                            data-i18n-aria-label="common.close"
+                        >
+                            &times;
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-body intro-video-body">
+                    <video
+                        id="introVideo"
+                        class="intro-video"
+                        controls
+                        playsinline
+                        preload="none"
+                        poster="media/call-me-intro-poster.jpg"
+                    >
+                        <source src="media/call-me-intro.mp4" type="video/mp4" />
+                    </video>
                 </div>
             </div>
         </div>

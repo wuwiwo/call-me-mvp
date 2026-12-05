@@ -3669,3 +3669,27 @@ body.home-page .container {
         --topbar-h: 57px;
     }
 }
+
+/* ── 介绍视频模态框（⋮ 菜单 → 看 30 秒介绍） ─────────────────────────
+   视频 8MB 落在 media/，不进 sw.js 的 PRECACHE，页面上也只写
+   preload="none"：不点开这一项就不发任何视频请求，首屏流量为零。
+   容器只放宽宽度，圆角/阴影/边框仍复用 .modal-content 的那套令牌，
+   四个主题不需要为它单独写覆盖。 */
+.intro-video-content {
+    max-width: 880px;
+    width: min(94vw, 880px);
+}
+
+.intro-video-body {
+    /* 视频自己撑满内容盒：留内边距会让 16:9 的黑边出现在卡片里 */
+    padding: 0;
+    background: #000;
+}
+
+.intro-video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+    background: #000;
+}

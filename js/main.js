@@ -13,6 +13,7 @@ import { soundManager } from './modules/sounds.js';
 import { soundToggle } from './modules/soundToggle.js';
 import { onboarding } from './modules/onboarding.js';
 import { password } from './modules/password.js';
+import { introVideo } from './modules/introVideo.js';
 
 class CallMeApp {
     // /src/main.js
@@ -20,6 +21,8 @@ class CallMeApp {
         this.initElements();
         this.initModules();
         this.initHomeHistory();
+        // 介绍视频入口（⋮ 菜单）：只有 index.html 有这套节点，history.html 静默返回
+        introVideo.init();
     }
 
     // /src/main.js
