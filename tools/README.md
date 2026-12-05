@@ -46,7 +46,7 @@ node tools/theme-layer.mjs          # S2：40 项断言
 node tools/theme-entry.mjs          # S3：78 项断言
 node tools/components.mjs           # S4：111 项断言
 node tools/pwa.mjs                  # S5：46 项断言
-node tools/ui-layout.mjs            # UI-15 版式 + UI-23 设置项 + UI-24 历史时间轴/热力图：140 项断言
+node tools/ui-layout.mjs            # UI-15 版式 + UI-23 设置项 + UI-24 历史时间轴/热力图/buttonAlign 迁移：143 项断言
 ```
 
 ### 手工反向验证（不进 CI、不进 run-all）

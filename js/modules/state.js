@@ -74,15 +74,38 @@ export function normalizeAlignName(value) {
 }
 
 /**
- * 读取持久化的对齐偏好。存储格式是纯字符串（与 appTheme 一致）。
+ * 读取持久化的**按钮**对齐偏好。存储格式是纯字符串（与 appTheme 一致）。
+ *
+ * UI-24 起键名是 `buttonAlign`（旧名 `titleAlign`）。迁移策略：
+ * - 新键存在 → 直接用它（旧键不参与，避免两个来源打架）；
+ * - 新键缺失但旧键合法 → 把旧值抄进新键并返回它；**旧键保留不删**，
+ *   这样回退到旧版本仍然读得到用户的选择；
+ * - 旧键非法 / 都不存在 → 默认值，且不写任何键。
+ *
  * @returns {string} 合法对齐值
  */
 function readAlignName() {
+    const { storageKey, legacyKey, valid, default: fallback } = CONFIG.alignment;
     try {
-        return normalizeAlignName(localStorage.getItem(CONFIG.alignment.storageKey));
+        const current = localStorage.getItem(storageKey);
+        if (current !== null) return normalizeAlignName(current);
+
+        const legacy = localStorage.getItem(legacyKey);
+        if (legacy === null) return fallback;
+
+        // 只迁移合法值：脏数据不应被"洗"成默认值再落盘
+        if (!valid.includes(legacy)) return fallback;
+        try {
+            localStorage.setItem(storageKey, legacy);
+            console.warn(`[align] 已把旧的 ${legacyKey} 迁移到 ${storageKey}（旧键保留）`);
+        } catch (e) {
+            // 配额 / 隐私模式：迁移失败不影响本次会话读取
+            console.warn('[align] 对齐偏好迁移写入失败:', e);
+        }
+        return legacy;
     } catch (e) {
         console.warn('[align] 无法读取对齐偏好:', e);
-        return CONFIG.alignment.default;
+        return fallback;
     }
 }
 
@@ -126,9 +149,10 @@ export const state = {
     // 其他模块只读，不自行解析 appTheme（CM-010 单一来源教训）。
     appTheme: CONFIG.themes.default,
 
-    // 当前对齐偏好（center / left）。**由 align 模块独占写入**，
+    // 当前**按钮**对齐偏好（center / left）。**由 align 模块独占写入**，
     // 读取在这里完成一次 —— 与 appTheme 同构的单一来源纪律。
-    titleAlign: CONFIG.alignment.default,
+    // UI-24 起只管按钮（标题跟主题），字段名也从 titleAlign 改为 buttonAlign。
+    buttonAlign: CONFIG.alignment.default,
 
     init() {
         // 从localStorage加载用户资料
@@ -153,8 +177,9 @@ export const state = {
         // 从localStorage加载主题设置，非法/损坏值回退默认主题
         this.appTheme = readThemeName();
 
-        // 对齐偏好同理：纯字符串、非法值回退 center
-        this.titleAlign = readAlignName();
+        // 按钮对齐偏好同理：纯字符串、非法值回退 center；
+        // 旧键 titleAlign 的存量值在这里一次性迁移到 buttonAlign
+        this.buttonAlign = readAlignName();
 
         // 冷却状态的恢复不再在这里进行：
         // 它需要倒计时显示元素，而本模块在导入期就会执行，

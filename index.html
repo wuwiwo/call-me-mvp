@@ -14,9 +14,14 @@
                     if (typeof raw === 'string' && /^[a-zA-Z0-9_-]{1,32}$/.test(raw)) {
                         document.documentElement.setAttribute('data-theme', raw);
                     }
-                    // UI-23c：对齐偏好同理防闪。同样只做安全形状校验，
+                    // UI-23c：按钮对齐偏好同理防闪。同样只做安全形状校验，
                     // 合法性由 state/align（读 CONFIG.alignment.valid）最终裁定。
-                    var align = localStorage.getItem('titleAlign');
+                    // UI-24：键名改为 buttonAlign；旧键 titleAlign 仅作**读回退**
+                    // （真正的迁移写在 state.js，那里会把旧值抄到新键并保留旧键）。
+                    var align = localStorage.getItem('buttonAlign');
+                    if (align !== 'left' && align !== 'center') {
+                        align = localStorage.getItem('titleAlign');
+                    }
                     if (align === 'left' || align === 'center') {
                         document.documentElement.setAttribute('data-align', align);
                     }

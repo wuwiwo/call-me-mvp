@@ -183,7 +183,7 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 
 ### 6.2 界面设置：对齐与布局（UI-23c / UI-23d）
 
-- **按钮对齐**（⋯ 菜单 → 界面的「按钮对齐」）：存储值 `titleAlign`（`center` / `left`，键名为历史沿用，不改以免破坏存量配置），唯一写入者是 `js/modules/align.js`，取值只来自 `CONFIG.alignment.valid`。CSS 用 `html[data-align='…']` 覆盖 **`--btn-justify`，且只覆盖它**（UI-24）：标题继续跟主题的 `--title-align`，页脚入口也不再跟着翻 —— Human 原话「对齐设置只修改按钮部分」。`tools/ui-layout.mjs` [5b] 把「标题纹丝不动」写成了四条反向门禁（四主题各一条），`tools/theme-entry.mjs` 守着「偏好能压过主题的 `--btn-justify`」。防闪在 `index.html` 的 `<head>` 内联脚本里，改键名要同步三处。
+- **按钮对齐**（⋯ 菜单 → 界面的「按钮对齐」）：存储值 `buttonAlign`（`center` / `left`；UI-24 从 `titleAlign` 改名，旧键由 `state.js` 一次性迁移读并保留），唯一写入者是 `js/modules/align.js`，取值只来自 `CONFIG.alignment.valid`。CSS 用 `html[data-align='…']` 覆盖 **`--btn-justify`，且只覆盖它**（UI-24）：标题继续跟主题的 `--title-align`，页脚入口也不再跟着翻 —— Human 原话「对齐设置只修改按钮部分」。`tools/ui-layout.mjs` [5b] 把「标题纹丝不动」写成了四条反向门禁（四主题各一条）+ 三条键名迁移断言，`tools/theme-entry.mjs` 守着「偏好能压过主题的 `--btn-justify`」。防闪在 `index.html` 的 `<head>` 内联脚本里（新键 + 旧键双读），改键名要同步 `config.js` / `state.js` / `<head>` 三处。
 - **按钮布局**（编辑框顶部）：`#layoutSwitch` 是两个可见选项（`data-mode="default|minimal"` + `aria-pressed`），点选的是**目标模式**而不是取反。旧的「顶栏图标按钮 + 常驻气泡提示」契约已删除（`#toggleMode` / `data-tip` / `tip-show` 都不再存在），`tools/ui-layout.mjs` 段落 [5] 钉着新契约 —— 不要为了"省一次点击"把它改回去。
 - **随机图标**（编辑框图标选择器）：存储值仍是 `random`，语义是**功能**而非图标 —— `resolveButtonIcon()` 每次会话从 `CONFIG.buttons.availableIcons` 里抽一个真实图标，按按钮 id 缓存并尽量避重；白名单外的非法值仍回退稳定字形 `fa-random`（错误态不得伪装成随机）。
 

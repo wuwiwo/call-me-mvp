@@ -58,14 +58,17 @@ export const CONFIG = {
 
     // 界面偏好 —— 标题 / 副标题 / 按钮内容的对齐
     //
-    // 对齐是**用户偏好**，不是主题的一部分：list 主题默认左对齐，
-    // 但用户在 ⋯ 菜单里选定「居中」后就以用户为准。
-    // CSS 用 `html[data-align]` 覆盖主题的 --title-align 与 --btn-justify
-    // （权重更高，见 index.css）——「左对齐」因此会同时移动标题、副标题
-    // 与按钮里的图标+文字，而不是只挪标题那几个像素。
+    // 对齐是**用户偏好**，不是主题的一部分，而且 UI-24 起**只作用于按钮**：
+    // 标题继续跟主题自己的 --title-align（list / brutal 左对齐）。
+    // CSS 用 `html[data-align]` 覆盖主题的 --btn-justify（权重更高，见 index.css）。
     // 与 appTheme 同构：合法值与默认值只在这一处，读写在 state / align 各一处。
+    //
+    // 键名在 UI-24 从 `titleAlign` 改为 `buttonAlign`（原名会误导成"也管标题"）。
+    // `legacyKey` **只用于一次性迁移读**：新键缺失时把旧值检验后抄到新键，
+    // 旧键保留不删 —— 回退到旧版本时用户的选择仍然在。
     alignment: {
-        storageKey: 'titleAlign', // 纯字符串（center / left），便于控制台排查
+        storageKey: 'buttonAlign', // 纯字符串（center / left），便于控制台排查
+        legacyKey: 'titleAlign',
         default: 'center',
         valid: ['center', 'left']
     },

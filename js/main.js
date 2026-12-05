@@ -91,7 +91,7 @@ class CallMeApp {
             // 防闪由 <head> 内联脚本在 CSS 前完成，这里负责最终定值与非法值纠正。
             theme.init();
 
-            // 对齐偏好：把 titleAlign 同步到 <html data-align>（UI-23c）。
+            // 按钮对齐偏好：把 buttonAlign 同步到 <html data-align>（UI-23c / UI-24）。
             // 防闪同样由 <head> 内联脚本完成；历史页没有 ⋯ 菜单 → 只应用不绑事件。
             align.init();
 

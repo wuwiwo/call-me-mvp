@@ -3,9 +3,9 @@
 // 标题对齐偏好 —— 与 theme.js 同构的**单职责**模块。
 //
 // 职责边界：
-// - 只有这里写 `localStorage.titleAlign`、`state.titleAlign` 与 `<html data-align>`
+// - 只有这里写 `localStorage.buttonAlign`、`state.buttonAlign` 与 `<html data-align>`
 // - 只有这里绑 `#alignSwitch` 的点击，并把选中态同步到那两个按钮
-// - 其他模块只读 `state.titleAlign`，或直接用 CSS 的 `html[data-align]` 选择器派生
+// - 其他模块只读 `state.buttonAlign`，或直接用 CSS 的 `html[data-align]` 选择器派生
 //
 // 为什么是「两个按钮」而不是「一个会变文案的开关」：
 // 静态文案可以走 `data-i18n`，语言切换由 language.js 统一重刷；
@@ -29,7 +29,7 @@ export const align = {
      * 这里负责最终定值与非法值纠正。
      */
     init() {
-        this.apply(state.titleAlign);
+        this.apply(state.buttonAlign);
 
         const el = document.getElementById('alignSwitch');
         if (!el) return;
@@ -79,7 +79,7 @@ export const align = {
             console.warn('[align] 无法持久化对齐偏好:', e);
         }
 
-        state.titleAlign = next;
+        state.buttonAlign = next;
         this.apply(next);
         this.sync();
         return next;
@@ -90,19 +90,19 @@ export const align = {
      * @returns {string} 合法对齐值
      */
     getAlign() {
-        return state.titleAlign;
+        return state.buttonAlign;
     },
 
     /**
      * 把选中态同步到两个按钮（`aria-pressed` + `.active`）。
-     * 状态只由 `state.titleAlign` 推导，不额外存一份 UI 状态。
+     * 状态只由 `state.buttonAlign` 推导，不额外存一份 UI 状态。
      */
     sync() {
         const el = this.switchEl || document.getElementById('alignSwitch');
         if (!el) return;
 
         el.querySelectorAll(BTN_SELECTOR).forEach((btn) => {
-            const on = btn.dataset.align === state.titleAlign;
+            const on = btn.dataset.align === state.buttonAlign;
             btn.classList.toggle('active', on);
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         });

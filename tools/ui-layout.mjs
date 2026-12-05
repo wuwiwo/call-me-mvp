@@ -709,7 +709,7 @@ const ALIGN_STATE = `(() => {
     const foot = document.querySelector('.history-entry');
     return JSON.stringify({
         attr: document.documentElement.getAttribute('data-align'),
-        stored: localStorage.getItem('titleAlign'),
+        stored: localStorage.getItem('buttonAlign'),
         textAlign: header ? getComputedStyle(header).textAlign : null,
         titleX: title ? Math.round(title.getBoundingClientRect().x) : null,
         justify: inner ? getComputedStyle(inner).justifyContent : null,
@@ -724,7 +724,7 @@ const ALIGN_STATE = `(() => {
 })()`;
 
 await setViewport(390, 844);
-await seed('/index.html', { appTheme: 'bubble', titleAlign: 'center' });
+await seed('/index.html', { appTheme: 'bubble', buttonAlign: 'center' });
 await evalJs(`document.getElementById('moreToggle').click(); true`);
 await sleep(400);
 
@@ -759,16 +759,51 @@ check(
 );
 check('选完对齐后⋯ 菜单不关闭（可以马上再切回来）', alignLeft.menuOpen === true, String(alignLeft.menuOpen));
 
-await seed('/index.html', { appTheme: 'bubble', titleAlign: 'left' });
+await seed('/index.html', { appTheme: 'bubble', buttonAlign: 'left' });
 check(
     '刷新后保持左对齐（持久化 + 防闪一致）',
     (await evalJs(`document.documentElement.getAttribute('data-align')`)) === 'left',
     'attr != left'
 );
 
+// ── UI-24：键名迁移 titleAlign → buttonAlign ──────────────────
+// 老用户只有旧键。要求：读到旧值、把旧值抄进新键、**旧键保留**（可回退旧版本）。
+await seed('/index.html', { appTheme: 'bubble', titleAlign: 'left' });
+const migrated = JSON.parse(
+    await evalJs(`JSON.stringify({
+        attr: document.documentElement.getAttribute('data-align'),
+        next: localStorage.getItem('buttonAlign'),
+        legacy: localStorage.getItem('titleAlign')
+    })`)
+);
+check(
+    '迁移：只有旧键 titleAlign 时按旧值生效（防闪也认旧键）',
+    migrated.attr === 'left',
+    JSON.stringify(migrated)
+);
+check(
+    '迁移：旧值被抄进新键 buttonAlign，且旧键保留不删',
+    migrated.next === 'left' && migrated.legacy === 'left',
+    JSON.stringify(migrated)
+);
+
+// 旧键是脏数据时不迁移（别把脏值"洗"成默认值再落盘）
+await seed('/index.html', { appTheme: 'bubble', titleAlign: 'leftover' });
+const dirty = JSON.parse(
+    await evalJs(`JSON.stringify({
+        next: localStorage.getItem('buttonAlign'),
+        attr: document.documentElement.getAttribute('data-align')
+    })`)
+);
+check(
+    '迁移：旧键非法时不写新键，走默认值',
+    dirty.next === null && dirty.attr === 'center',
+    JSON.stringify(dirty)
+);
+
 // 主题默认值 vs 用户偏好：list 主题默认左对齐按钮，用户选「居中」应以用户为准；
 // 但**标题**始终跟主题（list 左、clay 居中），不受这条设置影响。
-await seed('/index.html', { appTheme: 'list', titleAlign: 'center' });
+await seed('/index.html', { appTheme: 'list', buttonAlign: 'center' });
 const listCenter = JSON.parse(await evalJs(ALIGN_STATE));
 check(
     'list 主题 + 用户「居中」：按钮居中，而标题仍按主题左对齐',
@@ -777,7 +812,7 @@ check(
 );
 
 // 反向：list + 左对齐仍然是左对齐（不因为覆盖规则把主题默认值改坏）
-await seed('/index.html', { appTheme: 'list', titleAlign: 'left' });
+await seed('/index.html', { appTheme: 'list', buttonAlign: 'left' });
 const listLeft = JSON.parse(await evalJs(ALIGN_STATE));
 check(
     'list 主题 + 左对齐：按钮与标题都是左对齐',
@@ -788,9 +823,9 @@ check(
 // ── UI-24：对齐设置只改按钮 ────────────────────────────────────
 // 反转旧门禁：旧口径要求「标题+按钮+页脚一起动」，Human 明确只看按钮。
 for (const theme of ['bubble', 'list', 'clay', 'brutal']) {
-    await seed('/index.html', { appTheme: theme, titleAlign: 'center' });
+    await seed('/index.html', { appTheme: theme, buttonAlign: 'center' });
     const centered = JSON.parse(await evalJs(ALIGN_STATE));
-    await seed('/index.html', { appTheme: theme, titleAlign: 'left' });
+    await seed('/index.html', { appTheme: theme, buttonAlign: 'left' });
     const left = JSON.parse(await evalJs(ALIGN_STATE));
 
     check(
@@ -829,7 +864,7 @@ const NEWS_STATE = `(() => {
 
 // 没看过 → 入口红点 + 该主题行的 NEW 胶囊都出现
 await setViewport(390, 844);
-await seed('/index.html', { appTheme: 'bubble', titleAlign: 'center', themeNewsSeen: '' });
+await seed('/index.html', { appTheme: 'bubble', buttonAlign: 'center', themeNewsSeen: '' });
 const newsFresh = JSON.parse(await evalJs(NEWS_STATE));
 check(
     '首次进入：⋯ 上有红点，粘土拟态那行有 NEW 胶囊',
@@ -857,7 +892,7 @@ check(
 );
 
 // 刷新后不该再打扰
-await seed('/index.html', { appTheme: 'bubble', titleAlign: 'center', themeNewsSeen: 'clay-v1' });
+await seed('/index.html', { appTheme: 'bubble', buttonAlign: 'center', themeNewsSeen: 'clay-v1' });
 const newsSeen = JSON.parse(await evalJs(NEWS_STATE));
 check(
     '已读版本号匹配：刷新后既无红点也无胶囊',
@@ -866,7 +901,7 @@ check(
 );
 
 // 版本号变化（将来又加主题）必须重新提示一次 —— 用旧版本号模拟
-await seed('/index.html', { appTheme: 'bubble', titleAlign: 'center', themeNewsSeen: 'clay-v0' });
+await seed('/index.html', { appTheme: 'bubble', buttonAlign: 'center', themeNewsSeen: 'clay-v0' });
 const newsOld = JSON.parse(await evalJs(NEWS_STATE));
 check(
     '旧版本号不算已读：换版本后红点重新出现',
@@ -879,7 +914,7 @@ check(
 // ══════════════════════════════════════════════════════════════
 console.log('\n[5c] 主题色卡一套语言；随机图标是功能不是图标');
 
-await seed('/index.html', { appTheme: 'bubble', titleAlign: 'center' });
+await seed('/index.html', { appTheme: 'bubble', buttonAlign: 'center' });
 const swatches = JSON.parse(
     await evalJs(`(() => {
         const items = [...document.querySelectorAll('#morePanel [data-theme-name]')];
@@ -931,7 +966,7 @@ for (const [w, theme] of [
     await setViewport(w, 900);
     await seed('/index.html', {
         appTheme: theme,
-        titleAlign: 'center',
+        buttonAlign: 'center',
         buttonConfig: RANDOM_BUTTONS
     });
     const icons = JSON.parse(

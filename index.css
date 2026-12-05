@@ -55,6 +55,11 @@
     --text-soft: rgba(55, 53, 47, 0.82); /* 6.65:1 */
     --text-strong: rgba(55, 53, 47, 0.88); /* 8.03:1 */
 
+    /* 副标题专用灰（UI-24）。**故意不在上面这张 AA 表里**：Human 明确要
+       「继续变灰色，不需要考虑对比度」，所以它是一条装饰性文本色，
+       只给首页那句「点击下方按钮，我会立即收到通知」用，别的正文不许借用。 */
+    --text-ghost: rgba(55, 53, 47, 0.45);
+
     /* 强调色 —— 蓝基色 */
     --accent-trace-faint: rgba(51, 126, 169, 0.01);
     --accent-trace: rgba(51, 126, 169, 0.02);
@@ -409,11 +414,11 @@ html[data-align='left'] {
 
 p.subtitle {
     /* UI-24：Human 要求更小、更浅 —— 字号从 text-lg(1rem) 收到 text-sm(0.85rem)，
-       颜色降到 --text-muted，字重 500 → 400，让它退成标题的注脚而不是第二行标题。
-       不给更淡的 alpha：白底小字要守住 4.5:1（clay 的 --text-muted 是 0.82，
-       再淡就掉到 3.x），"更浅"靠字号 + 字重 + muted 一起实现。 */
+       颜色降到专用灰 `--text-ghost`，字重 500 → 400，让它退成标题的注脚。
+       这条颜色**刻意不参与对比度核算**（Human：「不需要考虑对比度」），
+       所以它单独成令牌，别顺手给正文的其他文案套用。 */
     font-size: var(--text-sm);
-    color: var(--text-muted);
+    color: var(--text-ghost);
     font-weight: 400;
     margin-bottom: var(--space-2);
     /* 中英混排时汉字略松一点，避免与 Montserrat 的拉丁字面挤在一起 */
@@ -2344,7 +2349,9 @@ p.subtitle {
 
 /* 高对比（Do：以黑白为主）：副标题不保留灰色层级 */
 [data-theme='brutal'] .subtitle {
-    color: #000000;
+    /* UI-24：野兽派禁半透明淡化，所以这里给**实色灰**而不是 alpha；
+       Human 要求副标题继续变灰，纯黑会抢标题的视线。 */
+    color: #8a8a8a;
 }
 
 /* 顶栏控件与弹层：一律直角 + 黑边，禁用圆形与圆角 */
@@ -2679,6 +2686,8 @@ p.subtitle {
     --text-secondary: rgba(124, 63, 88, 0.86);
     --text-soft: rgba(124, 63, 88, 0.9);
     --text-strong: rgba(124, 63, 88, 0.95);
+    /* 副标题专用灰（UI-24）：同样**不入上面这张 AA 表**，只给首页副标题用 */
+    --text-ghost: rgba(124, 63, 88, 0.5);
     /* 圆润字体栈：有 Nunito 用 Nunito，其次 Quicksand / 系统圆体 */
     --font-clay: 'Nunito', 'Quicksand', ui-rounded, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
 }
