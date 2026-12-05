@@ -1089,8 +1089,9 @@ await injectAndLoad('index.html', {
         JSON.stringify(icons[0])
     );
     check(
-        '合法 icon random 保持既有渲染 fas fa-random',
-        icons[1] === 'fas fa-random',
+        '合法 icon random 渲染为候选池里的真实图标（UI-23e：随机是功能，不再固定 fa-random）',
+        icons[1] !== 'fas fa-random' &&
+            AVAILABLE_ICONS.includes(String(icons[1]).replace(/^fas fa-/, '')),
         JSON.stringify(icons[1])
     );
     check(

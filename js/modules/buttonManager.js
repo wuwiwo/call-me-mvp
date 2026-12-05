@@ -4,11 +4,7 @@ import { state, readJsonSafe } from './state.js';
 import { notification } from './notification.js';
 import { countdown } from './countdown.js';
 import { createModal, modal } from '../components/modal.js';
-import {
-    createIconPicker,
-    bindIconPickerDelegation,
-    resolveIconName
-} from '../components/iconPicker.js';
+import { createIconPicker, bindIconPickerDelegation } from '../components/iconPicker.js';
 
 // 图标渲染的**严格允许列表**。
 //
@@ -26,9 +22,9 @@ import {
 // 关于 "circle"：saveButtonConfig() 里有一个 `icon || "circle"` 的防御性默认值，
 // 而 "circle" 既不在 availableIcons、也没有对应翻译（`icons.circle` 不存在），
 // 因此它**同样按"未知历史值"处理** —— 显示回退、保存保留原值。
-// 详情见 iconPicker.js 的 resolveIconName()。
+// 详情见 iconPicker.js 的 resolveIconName()；首页渲染的解析入口是
+// `resolveButtonIcon()`（它在闭集判定之外多了一层"随机"语义）。
 const ALLOWED_ICON_NAMES = new Set([...(CONFIG.buttons.availableIcons || []), 'random']);
-
 // 允许列表之外的一律显示为这个值。
 //
 // 取 "random" 而不是另造一个占位值，因为它本身就是图标选择器原有的
@@ -37,9 +33,35 @@ const ALLOWED_ICON_NAMES = new Set([...(CONFIG.buttons.availableIcons || []), 'r
 // 预选另一项"的自我矛盾，用户一保存又变成第三个值。
 const FALLBACK_ICON = 'random';
 
+// 「随机」是**功能**而不是一个图标（UI-23e）：
+// 用户在图标选择器里选中它之后，首页按钮每次会话从候选池里挑一个真实图标，
+// 而不是永远显示同一个 shuffle 字形。存储值仍是 'random'（协议不变）。
+const RANDOM_ICON_VALUE = 'random';
+
+/**
+ * 从可选图标里随机挑一个，并尽量避开本次会话已经用掉的图标。
+ *
+ * 池子只来自 `CONFIG.buttons.availableIcons` —— 与选择器同源，
+ * 保证"随机出来的图标"一定能被再次选中并被允许渲染。
+ * 避重只做到"池子还有没被用过的就换一个"，池子用尽后允许重复：
+ * 三个按钮各随机到同一朵云会看起来像没生效。
+ *
+ * @param {Set<string>} [used] 本次会话已经分配出去的图标
+ * @returns {string} 候选池内的图标名；池子为空时回退 FALLBACK_ICON
+ */
+function pickRandomIcon(used) {
+    const pool = CONFIG.buttons.availableIcons || [];
+    if (!pool.length) return FALLBACK_ICON;
+
+    const fresh = used ? pool.filter((name) => !used.has(name)) : pool;
+    const source = fresh.length ? fresh : pool;
+    return source[Math.floor(Math.random() * source.length)];
+}
+
 // 判定逻辑本身在 `components/iconPicker.js` 的 `resolveIconName()` ——
-// 首页按钮渲染与编辑表单里的选择器共用同一个闭集判断，
-// 否则会出现"按钮显示某图标、打开编辑却预选另一项"。
+// 编辑表单里的选择器用它做闭集判断；首页按钮渲染走 `resolveButtonIcon()`，
+// 它在同一套闭集之上额外处理"随机"语义（UI-23e），两者对非法值的结论一致，
+// 因此不会出现"按钮显示某图标、打开编辑却预选另一项"。
 
 export const buttonManager = {
     elements: null,
@@ -65,8 +87,8 @@ export const buttonManager = {
             closeEditModal: document.getElementById('closeButtonEdit'),
             customButtonsArea: document.getElementById('customButtonsArea'),
             defaultButtonsArea: document.getElementById('defaultButtonsArea'),
-            toggleModeBtn: document.getElementById('toggleMode'),
-            modeIndicator: document.getElementById('modeIndicator'),
+            toggleModeBtn: document.getElementById('layoutSwitch'),
+            layoutSwitch: document.getElementById('layoutSwitch'),
             buttonsEditArea: document.getElementById('buttonsEditArea')
         };
 
@@ -193,16 +215,19 @@ export const buttonManager = {
             });
         }
 
-        // 切换显示模式（使用事件委托）
-        const toggleModeBtn = document.getElementById('toggleMode');
-        if (toggleModeBtn) {
-            // 移除旧的事件监听
-            toggleModeBtn.replaceWith(toggleModeBtn.cloneNode(true));
-            // 重新获取元素并绑定事件
-            document.getElementById('toggleMode')?.addEventListener('click', (e) => {
+        // 切换显示模式（UI-23d：分段控件，「默认 / 精简」两个可见选项）
+        const layoutSwitch = document.getElementById('layoutSwitch');
+        if (layoutSwitch) {
+            // 移除旧的事件监听（防止重复绑定）
+            layoutSwitch.replaceWith(layoutSwitch.cloneNode(true));
+            // 重新获取元素并绑定事件（委托到按钮上，节点重建后无需重绑）
+            document.getElementById('layoutSwitch')?.addEventListener('click', (e) => {
+                const target = e.target instanceof Element ? e.target : null;
+                const btn = target?.closest('[data-mode]');
+                if (!btn) return;
                 e.preventDefault();
                 e.stopPropagation();
-                this.toggleDisplayMode();
+                this.setDisplayMode(btn.dataset.mode);
             });
         }
 
@@ -303,7 +328,7 @@ export const buttonManager = {
         contentEl.className = 'bubble-content';
 
         const iconEl = document.createElement('i');
-        iconEl.className = `fas fa-${resolveIconName(data.icon, ALLOWED_ICON_NAMES, FALLBACK_ICON)}`;
+        iconEl.className = `fas fa-${this.resolveButtonIcon(data, index)}`;
 
         const labelEl = document.createElement('span');
         labelEl.textContent = data.message ?? '';
@@ -317,6 +342,35 @@ export const buttonManager = {
         });
 
         return buttonEl;
+    },
+
+    /**
+     * 把按钮配置里的 icon 解析成**可安全拼进 class** 的字形名。
+     *
+     * 三种情况分开处理（UI-23e）：
+     * 1. 白名单外的值（未知历史值 / 恶意载荷）→ FALLBACK_ICON（稳定字形 `fa-random`）。
+     *    这是**错误态**，不能改写成"随机挑一个好看图标"，否则非法值会被伪装成正常渲染。
+     * 2. 用户显式选了「随机」→ 从候选池抽一个真实图标，并按按钮 id 缓存：
+     *    同一次会话里切布局/重渲染不会换脸，刷新后才重新抽。
+     * 3. 普通合法图标 → 原值。
+     *
+     * @param {Object} data 按钮配置
+     * @param {number} index 按钮索引（没有 id 的旧配置用索引作缓存键）
+     * @returns {string} 一定属于允许列表（或就是 FALLBACK_ICON）
+     */
+    resolveButtonIcon(data, index) {
+        const raw = typeof data.icon === 'string' ? data.icon : '';
+
+        if (!ALLOWED_ICON_NAMES.has(raw)) return FALLBACK_ICON;
+        if (raw !== RANDOM_ICON_VALUE) return raw;
+
+        const key = typeof data.id === 'string' && data.id ? data.id : `#${index}`;
+        if (!this.__randomIcons) this.__randomIcons = new Map();
+        if (!this.__randomIcons.has(key)) {
+            const used = new Set(this.__randomIcons.values());
+            this.__randomIcons.set(key, pickRandomIcon(used));
+        }
+        return this.__randomIcons.get(key);
     },
 
     /**
@@ -414,52 +468,6 @@ export const buttonManager = {
         setTimeout(() => {
             this.updateModeDisplay();
         }, 100);
-
-        // UI-15 D2 改版：打开编辑框就常显「布局提示」气泡，
-        // 直到用户点击页面任意区域为止（见 showLayoutTip 的说明）。
-        this.showLayoutTip();
-    },
-
-    /**
-     * 显示「点击可切换首页按钮布局」的常驻气泡。
-     *
-     * UI-15：这条提示原来是「hover 或首次打开 2.5s 后自动消失」——
-     *   ① **触屏没有 hover**：手指按下去立刻完成点击，气泡永远出不来；
-     *   ② 就算出来，2.5s 常常还没读完就撤了。
-     * 因此改为常驻：显示条件只有"模态框打开"，消失条件只有"用户点了任意处
-     * （或按下任意键）"。既有行为里 `updateModeDisplay()` 已把文案写进
-     * `data-tip`，这里只负责加/摘 `.tip-show`，文案来源仍然只有一处。
-     *
-     * ⚠️ 监听用**捕获阶段**且挂在 window 上：`#toggleMode` 自己的 click 处理里
-     * 有 `stopPropagation()`，冒泡阶段挂的话点它不生效（表现为"点它关不掉"）。
-     */
-    showLayoutTip() {
-        const btn = document.getElementById('toggleMode');
-        if (!btn) return;
-
-        // 显式保存同一个函数引用：add/removeEventListener 靠引用配对，
-        // 每次 new 一个箭头函数会导致监听器摘不掉（重开一次就多留一个）。
-        if (!this.__dismissTipRef) {
-            this.__dismissTipRef = () => this.hideLayoutTip();
-        }
-
-        // 先清干净上一次的状态（含监听器），再重新挂
-        this.hideLayoutTip();
-
-        btn.classList.add('tip-show');
-        window.addEventListener('pointerdown', this.__dismissTipRef, true);
-        window.addEventListener('keydown', this.__dismissTipRef, true);
-    },
-
-    /**
-     * 关掉常驻气泡并解绑全局监听。多次调用无副作用。
-     */
-    hideLayoutTip() {
-        if (this.__dismissTipRef) {
-            window.removeEventListener('pointerdown', this.__dismissTipRef, true);
-            window.removeEventListener('keydown', this.__dismissTipRef, true);
-        }
-        document.getElementById('toggleMode')?.classList.remove('tip-show');
     },
 
     /**
@@ -731,13 +739,13 @@ export const buttonManager = {
     },
 
     /**
-     * 加载显示模式
+     * 加载显示模式。
+     * 存档可能是历史遗留的任意字符串 —— 只认 minimal，其余一律按 default
+     * （与主题/对齐的"非法值回落"同一纪律）。
      */
     loadDisplayMode() {
         const savedMode = localStorage.getItem('buttonDisplayMode');
-        if (savedMode) {
-            this.displayMode = savedMode;
-        }
+        this.displayMode = savedMode === 'minimal' ? 'minimal' : 'default';
     },
 
     /**
@@ -748,57 +756,51 @@ export const buttonManager = {
     },
 
     /**
-     * 切换显示模式
+     * 设置显示模式（UI-23d：分段控件的唯一入口）
+     *
+     * 与旧的 toggleDisplayMode 的区别：这里接收**目标模式**而不是"取反"。
+     * 两个可见选项各自点自己，重复点同一项不会把布局切走。
+     *
+     * @param {'default'|'minimal'} mode 目标模式
      */
-    toggleDisplayMode() {
-        this.displayMode = this.displayMode === 'default' ? 'minimal' : 'default';
+    setDisplayMode(mode) {
+        const next = mode === 'minimal' ? 'minimal' : 'default';
+        if (next === this.displayMode) {
+            this.updateModeDisplay();
+            return;
+        }
+
+        this.displayMode = next;
         this.saveDisplayMode();
 
         // 重新渲染首页按钮（应用新的布局）
         this.renderButtons();
 
-        // 更新编辑页面的模式显示
+        // 更新编辑页面的选中态
         this.updateModeDisplay();
     },
 
     /**
-     * 更新模式显示
+     * 同步布局分段控件的选中态 + 编辑区预览布局。
+     *
+     * UI-23d：不再维护"模式文字 / 图标 / 气泡文案"三份派生 UI ——
+     * 选项文案是静态 i18n，选中态只由 `this.displayMode` 推导。
      */
     updateModeDisplay() {
         // 每次都重新获取元素，确保元素存在
         const buttonsArea = document.getElementById('buttonsEditArea');
-        const modeIndicator = document.getElementById('modeIndicator');
-        const modeLabel = modeIndicator?.querySelector('.mode-label');
-        const toggleModeBtn = document.getElementById('toggleMode');
-        const toggleIcon = toggleModeBtn?.querySelector('i');
-
         if (!buttonsArea) {
             console.error('buttonsEditArea 元素未找到');
             return;
         }
 
-        if (this.displayMode === 'minimal') {
-            buttonsArea.classList.add('minimal-mode');
-            if (modeLabel) modeLabel.textContent = utils.getTranslation('profile.minimalMode');
-            if (toggleIcon) {
-                toggleIcon.className = 'fas fa-list';
-            }
-        } else {
-            buttonsArea.classList.remove('minimal-mode');
-            if (modeLabel) modeLabel.textContent = utils.getTranslation('profile.defaultMode');
-            if (toggleIcon) {
-                toggleIcon.className = 'fas fa-th-large';
-            }
-        }
+        buttonsArea.classList.toggle('minimal-mode', this.displayMode === 'minimal');
 
-        // UI-14 D2：气泡提示文案（CSS 用 ::after + attr(data-tip) 渲染，见 index.css）。
-        // 放在这里而不是 HTML 里，是为了让它跟随语言切换；
-        // 空值时不写（CSS 的 :not([data-tip='']) 保证不会出现空提示块）。
-        if (toggleModeBtn) {
-            const tip = utils.getTranslation('profile.layoutTip');
-            if (tip && tip !== 'profile.layoutTip') {
-                toggleModeBtn.dataset.tip = tip;
-            }
-        }
+        const layoutSwitch = document.getElementById('layoutSwitch');
+        layoutSwitch?.querySelectorAll('[data-mode]').forEach((btn) => {
+            const on = btn.dataset.mode === this.displayMode;
+            btn.classList.toggle('active', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
     }
 };

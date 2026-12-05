@@ -26,6 +26,18 @@ export const TRANSLATIONS = {
             on: '音效：开',
             off: '音效：关'
         },
+        // UI-23c / UI-23d：界面设置（⋯ 菜单的对齐、编辑框的布局切换）。
+        // 这里的文案都是**静态**的，走 data-i18n，切语言时自动重刷。
+        ui: {
+            sectionTitle: '界面',
+            align: '标题对齐',
+            alignCenter: '居中',
+            alignLeft: '左对齐',
+            layout: '按钮布局',
+            modeDefault: '默认',
+            modeMinimal: '精简',
+            layoutHint: '默认：首页每行 1 个按钮；精简：每行 2 个'
+        },
         mainPage: {
             subtitle: '点击下方按钮，我会立即收到通知',
             bubble1: '快上线',
@@ -53,10 +65,7 @@ export const TRANSLATIONS = {
             customButton: '自定义按钮',
             buttonTextPlaceholder: '按钮文字(最多{maxLength}字)',
             randomIcon: '随机图标',
-            confirmReset: '确定要重置为默认按钮吗？',
-            defaultMode: '默认模式 - 首页每行1个按钮',
-            minimalMode: '简约模式 - 首页每行2个按钮',
-            layoutTip: '点击可切换首页按钮布局'
+            confirmReset: '确定要重置为默认按钮吗？'
         },
         time: {
             justNow: '刚刚',
@@ -139,6 +148,16 @@ export const TRANSLATIONS = {
             on: 'Sound: On',
             off: 'Sound: Off'
         },
+        ui: {
+            sectionTitle: 'Layout',
+            align: 'Title align',
+            alignCenter: 'Center',
+            alignLeft: 'Left',
+            layout: 'Button layout',
+            modeDefault: 'Default',
+            modeMinimal: 'Compact',
+            layoutHint: 'Default: 1 button per row; Compact: 2 per row'
+        },
         mainPage: {
             subtitle: 'Click the button below to notify me immediately',
             bubble1: 'Get online',
@@ -166,10 +185,7 @@ export const TRANSLATIONS = {
             customButton: 'Custom Button',
             buttonTextPlaceholder: 'Button text (max {maxLength} chars)',
             randomIcon: 'Random icon',
-            confirmReset: 'Reset to default buttons?',
-            defaultMode: 'Default mode - 1 button per row',
-            minimalMode: 'Compact mode - 2 buttons per row',
-            layoutTip: 'Tap to change the homepage button layout'
+            confirmReset: 'Reset to default buttons?'
         },
         time: {
             justNow: 'just now',
@@ -252,6 +268,16 @@ export const TRANSLATIONS = {
             on: '効果音：オン',
             off: '効果音：オフ'
         },
+        ui: {
+            sectionTitle: '表示',
+            align: 'タイトル配置',
+            alignCenter: '中央',
+            alignLeft: '左揃え',
+            layout: 'ボタン配置',
+            modeDefault: '標準',
+            modeMinimal: 'シンプル',
+            layoutHint: '標準：1行に1つ；シンプル：1行に2つ'
+        },
         mainPage: {
             subtitle: '下のボタンをクリックすると、すぐに通知が届きます',
             bubble1: 'オンラインに',
@@ -279,10 +305,7 @@ export const TRANSLATIONS = {
             customButton: 'カスタムボタン',
             buttonTextPlaceholder: 'ボタンテキスト(最大{maxLength}文字)',
             randomIcon: 'ランダムアイコン',
-            confirmReset: 'デフォルトボタンにリセットしますか？',
-            defaultMode: '標準モード - 1行に1つ',
-            minimalMode: 'シンプルモード - 1行に2つ',
-            layoutTip: 'タップでホームのボタン配置を切り替え'
+            confirmReset: 'デフォルトボタンにリセットしますか？'
         },
         time: {
             justNow: 'たった今',
@@ -365,6 +388,16 @@ export const TRANSLATIONS = {
             on: '효과음: 켬',
             off: '효과음: 끔'
         },
+        ui: {
+            sectionTitle: '화면',
+            align: '제목 정렬',
+            alignCenter: '가운데',
+            alignLeft: '왼쪽',
+            layout: '버튼 배치',
+            modeDefault: '기본',
+            modeMinimal: '간편',
+            layoutHint: '기본: 한 줄에 1개 · 간편: 한 줄에 2개'
+        },
         mainPage: {
             subtitle: '아래 버튼을 클릭하면 즉시 알림이 전송됩니다',
             bubble1: '빨리 접속',
@@ -392,10 +425,7 @@ export const TRANSLATIONS = {
             customButton: '커스텀 버튼',
             buttonTextPlaceholder: '버튼 텍스트(최대 {maxLength}자)',
             randomIcon: '랜덤 아이콘',
-            confirmReset: '기본 버튼으로 초기화하시겠습니까？',
-            defaultMode: '기본 모드 - 한 줄에 1개',
-            minimalMode: '간편 모드 - 한 줄에 2개',
-            layoutTip: '탭하여 홈 버튼 배치를 전환'
+            confirmReset: '기본 버튼으로 초기화하시겠습니까？'
         },
         time: {
             justNow: '방금',

@@ -56,6 +56,18 @@ export const CONFIG = {
         }
     },
 
+    // 界面偏好 —— 标题 / 副标题的对齐
+    //
+    // 对齐是**用户偏好**，不是主题的一部分：list 主题默认左对齐，
+    // 但用户在 ⋯ 菜单里选定「居中」后就以用户为准。
+    // CSS 用 `html[data-align]` 覆盖主题的 --title-align（权重更高，见 index.css）。
+    // 与 appTheme 同构：合法值与默认值只在这一处，读写在 state / align 各一处。
+    alignment: {
+        storageKey: 'titleAlign', // 纯字符串（center / left），便于控制台排查
+        default: 'center',
+        valid: ['center', 'left']
+    },
+
     // 新手引导配置
     onboarding: {
         enabled: true, // 是否启用新手引导

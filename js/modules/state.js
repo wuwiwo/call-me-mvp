@@ -60,6 +60,33 @@ export function normalizeThemeName(value) {
 }
 
 /**
+ * 把任意值归一化成合法的对齐值（fail-safe）。
+ *
+ * 非法、缺失、类型不对一律回退 `CONFIG.alignment.default`，不抛异常。
+ * 合法性的唯一来源同样是 config。
+ *
+ * @param {*} value 候选对齐值（center / left）
+ * @returns {string} 合法对齐值
+ */
+export function normalizeAlignName(value) {
+    const { valid, default: fallback } = CONFIG.alignment;
+    return valid.includes(value) ? value : fallback;
+}
+
+/**
+ * 读取持久化的对齐偏好。存储格式是纯字符串（与 appTheme 一致）。
+ * @returns {string} 合法对齐值
+ */
+function readAlignName() {
+    try {
+        return normalizeAlignName(localStorage.getItem(CONFIG.alignment.storageKey));
+    } catch (e) {
+        console.warn('[align] 无法读取对齐偏好:', e);
+        return CONFIG.alignment.default;
+    }
+}
+
+/**
  * 读取持久化的主题名。
  *
  * 存储格式是**纯字符串**（与 appLanguage / buttonDisplayMode 一致），
@@ -99,6 +126,10 @@ export const state = {
     // 其他模块只读，不自行解析 appTheme（CM-010 单一来源教训）。
     appTheme: CONFIG.themes.default,
 
+    // 当前对齐偏好（center / left）。**由 align 模块独占写入**，
+    // 读取在这里完成一次 —— 与 appTheme 同构的单一来源纪律。
+    titleAlign: CONFIG.alignment.default,
+
     init() {
         // 从localStorage加载用户资料
         // 损坏或类型错误时回退为 null（未注册），不阻断启动
@@ -121,6 +152,9 @@ export const state = {
 
         // 从localStorage加载主题设置，非法/损坏值回退默认主题
         this.appTheme = readThemeName();
+
+        // 对齐偏好同理：纯字符串、非法值回退 center
+        this.titleAlign = readAlignName();
 
         // 冷却状态的恢复不再在这里进行：
         // 它需要倒计时显示元素，而本模块在导入期就会执行，

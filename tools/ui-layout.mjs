@@ -3,9 +3,11 @@
 // 运行方式：
 //   node tools/ui-layout.mjs
 //
-// 目标（对应 docs/AI_HANDOFF.md 的 UI-15 四条）：
+// 目标（对应 docs/AI_HANDOFF.md 的 UI-15 / UI-22 / UI-23 三批）：
 //   1. 「简约模式 - 首页每行 2 个按钮」在**两个主题**下都成立且同排等高
-//   2. 「点击可切换布局」气泡为常驻样式（不靠 hover），点页面任意区域才关闭
+//   2. 布局切换 = 两个可见选项（UI-23d 契约，取代旧的图标按钮 + 气泡提示）
+//   2b. 标题对齐 = 用户偏好，可覆盖主题默认值（UI-23c）
+//   2c. 主题色卡一套几何语言；「随机图标」渲染真实图标且避重（UI-23e）
 //   3. 历史记录右上角三态 tag 不再压住同一行的日期（≥601px）
 //   4. 首页核心内容顶部对齐：距顶栏恒定 48px（不随按钮数量 / 视口高度漂移）
 //
@@ -294,17 +296,6 @@ async function seed(page, entries = {}) {
         return true;
     })()`);
     await goto(BASE + page);
-}
-
-/** 真实坐标鼠标点击（走浏览器命中测试，不是 el.click()）。 */
-async function realClickAt(x, y) {
-    for (const type of ['mousePressed', 'mouseReleased']) {
-        await cdp.send(
-            'Input.dispatchMouseEvent',
-            { type, x, y, button: 'left', clickCount: 1, buttons: type === 'mousePressed' ? 1 : 0 },
-            S
-        );
-    }
 }
 
 const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');
@@ -597,100 +588,252 @@ check(
 );
 
 // ══════════════════════════════════════════════════════════════
-// 5. 布局提示气泡：常驻 + 点任意区域关闭
+// 5. 布局切换：两个可见选项（UI-23d 契约）
 // ══════════════════════════════════════════════════════════════
-console.log('\n[5] 「点击可切换布局」气泡：常驻而非 hover');
+console.log('\n[5] 布局切换 = 两个可见选项，不是一个图标按钮');
 
-// ⚠️ getComputedStyle(el, '::after') 返回**活对象**，属性读取时才求值 ——
-//    必须在页面内把关心的字段拷成普通值再返回，带回 Node 侧会读到"当时"的值。
-const TIP_STATE = `(() => {
-    const btn = document.getElementById('toggleMode');
-    if (!btn) return JSON.stringify({ missing: true });
-    const cs = getComputedStyle(btn, '::after');
+// ⚠️ 旧契约（UI-14 D2 / UI-15）是「顶栏图标按钮 + 常驻气泡提示」。
+// UI-23d 判定「要点击一次才知道会换布局」难以理解，改成有标题、有说明、
+// 两个选项各带 aria-pressed 的分段控件。断言随之改写 —— 这是有意的契约变更。
+
+const LAYOUT_STATE = `(() => {
+    const sw = document.getElementById('layoutSwitch');
+    if (!sw) return JSON.stringify({ missing: true });
+    const btns = [...sw.querySelectorAll('[data-mode]')].map((b) => ({
+        mode: b.dataset.mode,
+        text: (b.textContent || '').trim(),
+        pressed: b.getAttribute('aria-pressed'),
+        active: b.classList.contains('active')
+    }));
+    const hint = document.querySelector('.edit-setting-hint');
     return JSON.stringify({
-        opacity: cs.opacity,
-        visibility: cs.visibility,
-        content: cs.content,
-        hasShowClass: btn.classList.contains('tip-show')
+        count: btns.length,
+        btns,
+        hint: hint ? (hint.textContent || '').trim() : null,
+        // 旧实现的两个遗留物必须消失：图标按钮与 data-tip 气泡
+        legacyToggle: !!document.getElementById('toggleMode'),
+        legacyTipNodes: document.querySelectorAll('[data-tip]').length
     });
 })()`;
 
 await setViewport(390, 844);
 await seed('/index.html', { appTheme: 'bubble', buttonDisplayMode: 'default' });
-const beforeOpen = JSON.parse(await evalJs(TIP_STATE));
-check(
-    '打开编辑框前气泡不可见',
-    beforeOpen.visibility === 'hidden' && beforeOpen.hasShowClass === false,
-    JSON.stringify(beforeOpen)
-);
-
 await evalJs(`document.getElementById('editButtons').click(); true`);
 await sleep(500);
-const afterOpen = JSON.parse(await evalJs(TIP_STATE));
+
+const layout = JSON.parse(await evalJs(LAYOUT_STATE));
+check('编辑框出现布局分段控件（两个选项）', layout.count === 2, JSON.stringify(layout));
 check(
-    '打开编辑框后气泡立即常显（无需 hover）',
-    afterOpen.visibility === 'visible' &&
-        afterOpen.opacity === '1' &&
-        afterOpen.hasShowClass === true,
-    JSON.stringify(afterOpen)
+    '两个选项文案非空且不是 i18n key 原文',
+    layout.btns.every((b) => b.text && !b.text.includes('ui.mode')),
+    JSON.stringify(layout.btns.map((b) => b.text))
 );
 check(
-    '气泡文案跟随语言（非空、非选择器原文）',
-    typeof afterOpen.content === 'string' &&
-        afterOpen.content.length > 4 &&
-        !afterOpen.content.includes('profile.layoutTip'),
-    String(afterOpen.content)
+    '默认模式下「默认」选中、「精简」未选中（aria-pressed + .active 同步）',
+    layout.btns.find((b) => b.mode === 'default')?.pressed === 'true' &&
+        layout.btns.find((b) => b.mode === 'default')?.active === true &&
+        layout.btns.find((b) => b.mode === 'minimal')?.pressed === 'false',
+    JSON.stringify(layout.btns)
+);
+check(
+    '有一句说明解释两种布局（默认每行 1 个 / 精简每行 2 个）',
+    typeof layout.hint === 'string' && layout.hint.length > 6,
+    String(layout.hint)
+);
+check(
+    '旧图标按钮与 data-tip 气泡已移除',
+    layout.legacyToggle === false && layout.legacyTipNodes === 0,
+    JSON.stringify({ legacyToggle: layout.legacyToggle, tips: layout.legacyTipNodes })
 );
 
-// 常驻：3 秒后仍在（旧行为是 2.5s 自动消失）
-await sleep(3200);
-const afterWait = JSON.parse(await evalJs(TIP_STATE));
-check(
-    '等 3.2s 后气泡仍在（不是自动消失）',
-    afterWait.visibility === 'visible' && afterWait.hasShowClass === true,
-    JSON.stringify(afterWait)
-);
-
-// 点页面任意区域（真实坐标）→ 关闭
-await realClickAt(200, 760);
+// 点「精简」→ 首页容器进 minimal-mode，存档写 minimal
+await evalJs(`document.querySelector('#layoutSwitch [data-mode="minimal"]').click(); true`);
 await sleep(400);
-const afterClick = JSON.parse(await evalJs(TIP_STATE));
+const afterMinimal = JSON.parse(
+    await evalJs(`JSON.stringify({
+        mode: localStorage.getItem('buttonDisplayMode'),
+        homeMinimal: document.querySelector('.bubble-container').classList.contains('minimal-mode'),
+        editMinimal: document.getElementById('buttonsEditArea').classList.contains('minimal-mode'),
+        pressed: document.querySelector('#layoutSwitch [data-mode="minimal"]').getAttribute('aria-pressed')
+    })`)
+);
 check(
-    '点页面任意区域后气泡关闭',
-    afterClick.visibility === 'hidden' && afterClick.hasShowClass === false,
-    JSON.stringify(afterClick)
+    '点「精简」：首页与编辑区同时进入 minimal-mode 且存档为 minimal',
+    afterMinimal.mode === 'minimal' &&
+        afterMinimal.homeMinimal === true &&
+        afterMinimal.editMinimal === true &&
+        afterMinimal.pressed === 'true',
+    JSON.stringify(afterMinimal)
 );
 
-// 再次打开应重新常显（不是一次性）
-await evalJs(`document.getElementById('closeButtonEdit')?.click(); true`);
+// 再点同一项不应「切走」（分段控件的语义是选目标，不是取反）
+await evalJs(`document.querySelector('#layoutSwitch [data-mode="minimal"]').click(); true`);
 await sleep(300);
-await evalJs(`document.getElementById('editButtons').click(); true`);
-await sleep(500);
-const reopened = JSON.parse(await evalJs(TIP_STATE));
+const reclick = await evalJs(`localStorage.getItem('buttonDisplayMode')`);
+check('重复点同一项保持 minimal（不是取反）', reclick === 'minimal', String(reclick));
+
+// 点回「默认」
+await evalJs(`document.querySelector('#layoutSwitch [data-mode="default"]').click(); true`);
+await sleep(400);
+const backDefault = JSON.parse(
+    await evalJs(`JSON.stringify({
+        mode: localStorage.getItem('buttonDisplayMode'),
+        homeMinimal: document.querySelector('.bubble-container').classList.contains('minimal-mode')
+    })`)
+);
 check(
-    '再次打开编辑框气泡重新常显',
-    reopened.visibility === 'visible' && reopened.hasShowClass === true,
-    JSON.stringify(reopened)
+    '点回「默认」：首页退出 minimal-mode 且存档为 default',
+    backDefault.mode === 'default' && backDefault.homeMinimal === false,
+    JSON.stringify(backDefault)
 );
 
-// 键盘按下同样关闭（捕获阶段挂在 window 上）
-await cdp.send(
-    'Input.dispatchKeyEvent',
-    { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 },
-    S
-);
-await cdp.send(
-    'Input.dispatchKeyEvent',
-    { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 },
-    S
-);
+// ══════════════════════════════════════════════════════════════
+// 5b. 标题对齐：用户偏好优先于主题默认（UI-23c）
+// ══════════════════════════════════════════════════════════════
+console.log('\n[5b] 标题对齐：⋯ 菜单二选一，且能盖过主题默认值');
+
+const ALIGN_STATE = `(() => {
+    const header = document.querySelector('.header');
+    return JSON.stringify({
+        attr: document.documentElement.getAttribute('data-align'),
+        stored: localStorage.getItem('titleAlign'),
+        textAlign: header ? getComputedStyle(header).textAlign : null,
+        pressed: [...document.querySelectorAll('#alignSwitch [data-align]')].map((b) => [
+            b.dataset.align,
+            b.getAttribute('aria-pressed')
+        ]),
+        menuOpen: document.getElementById('morePanel')?.classList.contains('show')
+    });
+})()`;
+
+await setViewport(390, 844);
+await seed('/index.html', { appTheme: 'bubble', titleAlign: 'center' });
+await evalJs(`document.getElementById('moreToggle').click(); true`);
 await sleep(400);
-const afterKey = JSON.parse(await evalJs(TIP_STATE));
+
+const alignDefault = JSON.parse(await evalJs(ALIGN_STATE));
 check(
-    '按任意键后气泡关闭',
-    afterKey.visibility === 'hidden' && afterKey.hasShowClass === false,
-    JSON.stringify(afterKey)
+    '默认：html[data-align=center]、.header 居中、「居中」按下',
+    alignDefault.attr === 'center' &&
+        alignDefault.textAlign === 'center' &&
+        alignDefault.pressed.find((p) => p[0] === 'center')?.[1] === 'true',
+    JSON.stringify(alignDefault)
 );
+
+await evalJs(`document.querySelector('#alignSwitch [data-align="left"]').click(); true`);
+await sleep(400);
+const alignLeft = JSON.parse(await evalJs(ALIGN_STATE));
+check(
+    '选「左对齐」：属性/存档/排版三处同时生效',
+    alignLeft.attr === 'left' &&
+        alignLeft.stored === 'left' &&
+        alignLeft.textAlign === 'left',
+    JSON.stringify(alignLeft)
+);
+check('选完对齐后⋯ 菜单不关闭（可以马上再切回来）', alignLeft.menuOpen === true, String(alignLeft.menuOpen));
+
+await seed('/index.html', { appTheme: 'bubble', titleAlign: 'left' });
+check(
+    '刷新后保持左对齐（持久化 + 防闪一致）',
+    (await evalJs(`document.documentElement.getAttribute('data-align')`)) === 'left',
+    'attr != left'
+);
+
+// 主题默认值 vs 用户偏好：list 主题默认左对齐，用户选「居中」应以用户为准
+await seed('/index.html', { appTheme: 'list', titleAlign: 'center' });
+const listCenter = await evalJs(
+    `getComputedStyle(document.querySelector('.header')).textAlign`
+);
+check('list 主题默认左对齐，但用户选「居中」时以用户为准', listCenter === 'center', String(listCenter));
+
+// 反向：list + 左对齐仍然是左对齐（不因为覆盖规则把主题默认值改坏）
+await seed('/index.html', { appTheme: 'list', titleAlign: 'left' });
+const listLeft = await evalJs(`getComputedStyle(document.querySelector('.header')).textAlign`);
+check('list 主题 + 左对齐仍为左对齐', listLeft === 'left', String(listLeft));
+
+// ══════════════════════════════════════════════════════════════
+// 5c. 主题色卡统一 + 「随机」= 随机挑一个图标（UI-23e）
+// ══════════════════════════════════════════════════════════════
+console.log('\n[5c] 主题色卡一套语言；随机图标是功能不是图标');
+
+await seed('/index.html', { appTheme: 'bubble', titleAlign: 'center' });
+const swatches = JSON.parse(
+    await evalJs(`(() => {
+        const items = [...document.querySelectorAll('#morePanel [data-theme-name]')];
+        return JSON.stringify(items.map((item) => {
+            const svg = item.querySelector('.theme-swatch svg');
+            const frame = svg?.querySelector('rect');
+            return {
+                name: item.dataset.themeName,
+                viewBox: svg ? svg.getAttribute('viewBox') : null,
+                frame: frame
+                    ? { w: Number(frame.getAttribute('width')), h: Number(frame.getAttribute('height')), fill: frame.getAttribute('fill'), stroke: frame.getAttribute('stroke'), rx: frame.getAttribute('rx') }
+                    : null,
+                shapes: svg ? svg.querySelectorAll('rect, circle, ellipse').length : 0
+            };
+        }));
+    })()`)
+);
+check('四个主题都有色卡节点', swatches.length === 4, JSON.stringify(swatches.map((s) => s.name)));
+check(
+    '色卡共用同一套几何语言（16×16 画布 + 一枚 ≥12 的底板 rect）',
+    swatches.every((s) => s.viewBox === '0 0 16 16' && s.frame && s.frame.w >= 12 && s.frame.h >= 12),
+    JSON.stringify(swatches.map((s) => [s.name, s.viewBox, s.frame]))
+);
+check(
+    '四张色卡仍有区分（底板颜色互不相同）',
+    new Set(swatches.map((s) => s.frame?.fill)).size === 4,
+    JSON.stringify(swatches.map((s) => s.frame?.fill))
+);
+check(
+    '野兽派的直角（rx 缺省）+ 其余主题带圆角，属于同一套里的差异',
+    swatches.find((s) => s.name === 'brutal')?.frame?.rx === null &&
+        swatches.filter((s) => s.name !== 'brutal').every((s) => Number(s.frame?.rx) > 0),
+    JSON.stringify(swatches.map((s) => [s.name, s.frame?.rx]))
+);
+
+// 三个按钮都选「随机」→ 首页必须渲染真实图标（不是 fa-random），且互不相同
+const RANDOM_BUTTONS = JSON.stringify({
+    buttons: [
+        { id: 'quick_online', message: '呼叫 R4/5', icon: 'random' },
+        { id: 'emergency', message: '堡垒要塞', icon: 'random' },
+        { id: 'custom_x', message: '带杯咖啡', icon: 'random' }
+    ],
+    activeGroup: 'default'
+});
+for (const [w, theme] of [
+    [390, 'bubble'],
+    [1280, 'clay']
+]) {
+    await setViewport(w, 900);
+    await seed('/index.html', {
+        appTheme: theme,
+        titleAlign: 'center',
+        buttonConfig: RANDOM_BUTTONS
+    });
+    const icons = JSON.parse(
+        await evalJs(`(() => {
+            const names = [...document.querySelectorAll('.bubble-container .bubble-btn i')]
+                .map((i) => (i.className || '').replace(/^fas fa-/, ''));
+            return JSON.stringify(names);
+        })()`)
+    );
+    const available = [
+        'bolt', 'bell', 'exclamation-triangle', 'shield-alt', 'fire', 'clock', 'running',
+        'heartbeat', 'phone', 'comment-dots', 'envelope', 'bullhorn', 'hand-paper', 'star',
+        'flag', 'gift', 'mug-hot', 'utensils'
+    ];
+    check(
+        `${w}px · ${theme}：随机图标渲染成候选池里的真实图标（不是 fa-random）`,
+        icons.length === 3 && icons.every((n) => available.includes(n)),
+        JSON.stringify(icons)
+    );
+    check(
+        `${w}px · ${theme}：三个按钮的随机图标互不相同（避重）`,
+        new Set(icons).size === icons.length,
+        JSON.stringify(icons)
+    );
+}
 
 // ══════════════════════════════════════════════════════════════
 // 6. 小屏历史卡片与顶栏内容盒左右对齐（UI-22）

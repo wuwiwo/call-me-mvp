@@ -3,6 +3,7 @@ import { state } from './modules/state.js';
 import { profile } from './modules/profile.js';
 import { language } from './modules/language.js';
 import { theme } from './modules/theme.js';
+import { align } from './modules/align.js';
 import { homeHistory } from './modules/homeHistory.js';
 import { notification } from './modules/notification.js';
 import { countdown } from './modules/countdown.js';
@@ -87,6 +88,10 @@ class CallMeApp {
             // 初始化主题模块：把已持久化的主题同步到 <html data-theme>。
             // 防闪由 <head> 内联脚本在 CSS 前完成，这里负责最终定值与非法值纠正。
             theme.init();
+
+            // 对齐偏好：把 titleAlign 同步到 <html data-align>（UI-23c）。
+            // 防闪同样由 <head> 内联脚本完成；历史页没有 ⋯ 菜单 → 只应用不绑事件。
+            align.init();
 
             // UI-14 A4：音效开关（首页有 ⋯ 菜单 → 绑定；历史页无节点 → 静默跳过）
             soundToggle.init();

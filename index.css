@@ -346,6 +346,20 @@ body {
     text-align: var(--title-align);
 }
 
+/* UI-23c：用户对齐偏好。
+   对齐是**用户偏好**，所以它必须能盖过主题的默认值（list 默认左对齐、
+   clay 默认居中……）。这里用 `html[data-align]`（1 类型 + 1 属性）而不是
+   再加一个 `[data-theme]` 级别的规则：权重天然高于主题块里的单条
+   `--title-align` 覆盖，不需要 !important，也不依赖文件顺序。
+   取值只可能是 center / left —— 由 config.js 的 alignment.valid 收口。 */
+html[data-align='center'] {
+    --title-align: center;
+}
+
+html[data-align='left'] {
+    --title-align: left;
+}
+
 /* 标题：金属光泽流动（高级感，替代霓虹彩虹）
    颜色与尺度全部走主题轴令牌，新主题只需覆盖令牌。 */
 .dynamic-title {
@@ -818,86 +832,56 @@ p.subtitle {
     gap: var(--space-3);
 }
 
-.mode-toggle {
+/* 分段控件（UI-23c / UI-23d）：设置里的「二选一」统一用这套外观 ——
+   ⋯ 菜单的标题对齐（居中 / 左对齐）与编辑框的按钮布局（默认 / 精简）共用。
+   相比旧的「一个图标按钮 + 气泡提示」，两个选项与当前状态同时可见：
+   不需要 hover、不需要先点一次才知道会发生什么。
+   主题覆盖只改表面（圆角/阴影/边线），不改这套结构。 */
+.segmented {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
     background: var(--surface-subtle);
     border: 1px solid var(--notion-border);
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    border-radius: var(--radius-full);
+    flex-shrink: 0;
+}
+
+.segmented-btn {
+    min-height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: transparent;
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text-secondary);
     cursor: pointer;
-    color: var(--notion-text);
-    transition:
-        background-color var(--dur-base) var(--ease-standard),
-        color var(--dur-base) var(--ease-standard),
-        border-color var(--dur-base) var(--ease-standard),
-        box-shadow var(--dur-base) var(--ease-standard),
-        opacity var(--dur-base) var(--ease-standard),
-        transform var(--dur-base) var(--ease-standard);
-}
-
-.mode-toggle:hover {
-    background: var(--surface-strong);
-    transform: rotate(90deg);
-}
-
-.mode-toggle i {
-    font-size: var(--text-lg);
-}
-
-/* UI-14 D2 / UI-15：「布局调整」按钮的气泡提示。
-   正文由 buttonManager.updateModeDisplay() 写进 data-tip（跟随语言），
-   CSS 只负责显隐 —— 不让样式里出现第二种文案来源。
-   pointer-events:none：提示不能挡住按钮自身的点击。
-
-   ⚠️ UI-15 起**触发方式从 hover 改为常驻**：由 buttonManager 在打开编辑框时
-   加 .tip-show 常显，用户点页面任意区域（或按任意键）才由 JS 摘掉。
-   原来的 `:hover` 在触屏设备上等于不存在 —— 手指按上去直接完成点击，
-   提示还没来得及"hover"出来就没了。 */
-.mode-toggle {
-    position: relative;
-}
-
-.mode-toggle::after {
-    content: attr(data-tip);
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    background: var(--surface-toast);
-    color: #fff;
-    font-size: var(--text-xs);
-    font-weight: 500;
-    padding: 6px 10px;
-    border-radius: var(--radius-sm);
     white-space: nowrap;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-4px);
     transition:
         background-color var(--dur-base) var(--ease-standard),
         color var(--dur-base) var(--ease-standard),
-        border-color var(--dur-base) var(--ease-standard),
-        box-shadow var(--dur-base) var(--ease-standard),
-        opacity var(--dur-base) var(--ease-standard),
-        transform var(--dur-base) var(--ease-standard);
-    pointer-events: none;
-    z-index: 20;
+        box-shadow var(--dur-base) var(--ease-standard);
 }
 
-/* 无文案时不显示（data-tip 为空或缺失）—— 避免出现一个空的深色小方块。
-   用 :not([data-tip='']) 而不是要求 JS 先删元素，保持 CSS 自洽。 */
-.mode-toggle:not([data-tip=''])::after {
-    content: attr(data-tip);
+.segmented-btn:hover {
+    color: var(--notion-text);
+    background: rgba(55, 53, 47, 0.06);
 }
 
-/* 键盘可达性保留；鼠标悬浮不再参与显隐（见上方 UI-15 说明）。 */
-.mode-toggle:focus-visible::after,
-.mode-toggle.tip-show::after {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
+/* 选中态：白底 + 柔影（粘土/野兽派另有覆盖），并暴露 aria-pressed 供读屏器 */
+.segmented-btn.active {
+    background: var(--light);
+    color: var(--notion-text);
+    box-shadow: var(--shadow-sm);
+}
+
+.segmented-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring-shadow);
 }
 
 .close-btn {
@@ -921,24 +905,45 @@ p.subtitle {
     overflow-y: auto;
 }
 
-/* 模式指示器 */
-.mode-indicator {
+/* 设置行（UI-23c / UI-23d）：左边一句说明，右边一个分段控件。
+   两处复用：⋯ 菜单的「标题对齐」、编辑框的「按钮布局」。 */
+.more-setting {
     display: flex;
     align-items: center;
-    justify-content: center;
-    margin-bottom: 20px;
-    padding: 8px 16px;
-    background: var(--accent-chip);
-    border-radius: var(--radius-lg);
-    font-size: var(--text-sm);
-    color: var(--color-accent-text);
-    font-weight: 600;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 44px;
+    padding: 4px 16px 8px;
 }
 
-.mode-label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+.more-setting-label {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+/* 编辑框里的那一行：modal-body 自带 padding，这一行左右不再缩进 */
+.edit-setting {
+    min-height: 0;
+    padding: 0 0 6px;
+}
+
+.edit-setting-hint {
+    margin: 0 0 16px;
+    font-size: var(--text-xs);
+    line-height: 1.5;
+    color: var(--text-faint);
+}
+
+/* 宽屏的 ⋯ 菜单只有 240px（传统下拉的既有宽度），一句标签 + 两个胶囊塞不进一行：
+   「标题对齐」会被挤成两行、胶囊也被压扁。这里让这一行改为上下排列，
+   菜单宽度不动（那是设计稿裁决过的形态）。编辑框里的同类行不受影响。 */
+@media (min-width: 769px) {
+    .more-panel .more-setting {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
 }
 
 /* 按钮编辑区域 */
@@ -1987,10 +1992,14 @@ p.subtitle {
     gap: var(--space-3);
 }
 
-[data-theme='list'] .mode-indicator {
-    background: rgba(15, 164, 127, 0.1);
+[data-theme='list'] .segmented {
+    background: rgba(15, 164, 127, 0.08);
+    border-color: rgba(15, 164, 127, 0.28);
+}
+
+[data-theme='list'] .segmented-btn.active {
+    background: #ffffff;
     color: #0ba380;
-    border-radius: var(--radius-full);
 }
 
 [data-theme='list'] .add-btn {
@@ -2333,9 +2342,28 @@ p.subtitle {
     box-shadow: 2px 2px 0 0 #000000;
 }
 
-[data-theme='brutal'] .mode-toggle {
+/* 野兽派：分段控件也是硬边 —— 2px 黑框、直角、选中项用柠檬块压平（零模糊） */
+[data-theme='brutal'] .segmented {
     background: #ffffff;
     border: 2px solid #000000;
+    border-radius: 0;
+    gap: 0;
+    padding: 0;
+}
+
+[data-theme='brutal'] .segmented-btn {
+    border-radius: 0;
+    box-shadow: none;
+}
+
+[data-theme='brutal'] .segmented-btn + .segmented-btn {
+    border-left: 2px solid #000000;
+}
+
+[data-theme='brutal'] .segmented-btn.active {
+    background: #ccff00;
+    color: #000000;
+    box-shadow: none;
 }
 
 [data-theme='brutal'] .form-group input,
@@ -2747,11 +2775,26 @@ p.subtitle {
     box-shadow: inset 4px 4px 8px rgba(0, 0, 0, 0.08), inset -4px -4px 8px rgba(255, 255, 255, 0.9);
 }
 
-[data-theme='clay'] .mode-toggle {
-    background: #ffffff;
+/* 粘土拟态：分段控件是一块压出来的粘土槽，选中项是浮起来的小胶囊
+   （外阴影 + 内侧高光 + 内侧暗边三层，禁单层与硬边） */
+[data-theme='clay'] .segmented {
+    background: #fef3c7;
     border: 0;
     border-radius: 999px;
-    box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.08), inset 2px 2px 4px rgba(255, 255, 255, 0.6);
+    box-shadow:
+        inset 2px 2px 5px rgba(124, 63, 88, 0.14),
+        inset -2px -2px 5px rgba(255, 255, 255, 0.9);
+}
+
+[data-theme='clay'] .segmented-btn.active {
+    /* 选中项用糖果粉块而不是白块：白块压在同色白卡上分不出层次，
+       粉块 + 深梅字（4.55:1）既符合粘土拟态，也让"当前是哪个"一眼可见。 */
+    background: #f8b4d9;
+    color: #7c3f58;
+    box-shadow:
+        3px 3px 7px rgba(124, 63, 88, 0.2),
+        inset 1px 1px 2px rgba(255, 255, 255, 0.9),
+        inset -1px -1px 2px rgba(124, 63, 88, 0.14);
 }
 
 [data-theme='clay'] .emoji-option {

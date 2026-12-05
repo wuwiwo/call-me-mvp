@@ -171,6 +171,23 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 - **StyleKit `lint` 在原生 CSS 上不适用**：它按 Tailwind class token 校验，本项目无 Tailwind，会返回 `Status: inconclusive · No statically readable class tokens`。此时不要口头宣称「符合风格」，改用 computed style 取证（`border-*-width` / `border-radius` / `box-shadow` / `backdrop-filter` / `transform` / 字重 / 动画名）逐条对照该风格的 brief。
 - **`rounded-none` 风格必须全量归零**：野兽派第一轮只覆盖主卡/按钮/顶栏/菜单容器，结果菜单 hover 仍是薄荷半透明圆角条、回执卡与冷却条仍是圆角、toast 仍是毛玻璃。第二轮改成 `[data-theme='brutal'] * { border-radius: 0 !important }` + 逐类硬边化（弹层、toast、回执卡、表单、语言菜单、onboarding）。**新增任何组件后要按这条复查**：`border-radius` > 0、`box-shadow` 模糊半径 > 0、`backdrop-filter` ≠ none，三者都应为 0/0/none。例外只有菜单里的主题缩略图 `.theme-swatch` 内部 SVG —— 那是**被预览主题自己的形制**，属内容而非装饰。
 
+### 6.1 主题色卡（UI-23c）
+
+四个主题在 ⋯ 菜单里各有一枚 16×16 内联 SVG 色卡。它们共用**一套几何语言**，避免四种画风并排：
+
+| 统一的部分 | 各主题的差异 |
+| --- | --- |
+| 16×16 画布、`viewBox="0 0 16 16"`、一块 ≥12px 的底板 rect、一条强调色条/块、无外部阴影 | 底板配色（象牙 `#FAF7F1` / 薄荷纸 `#F3FBF7` / 奶油 `#FEF3C7` / 纯白）、圆角（3.5 / 3.5 / 5 / 直角）、边线（1px 发丝 / 2px 纯黑）、强调色（金 `#96681A` / 薄荷 `#0FA480` / 粉 `#F8B4D9` + 深梅点 / 柠檬黑块 + 粉块） |
+
+判定口径写成了断言，见 `tools/ui-layout.mjs` 段落 [5c]：色卡必须仍是四块、共用 16×16 画布且都有底板 rect、底板颜色互不相同、野兽派是直角其余带圆角。**换色卡不要只改一处**——颜色要与该主题 `:root` 里的实际令牌对得上。
+
+### 6.2 界面设置：对齐与布局（UI-23c / UI-23d）
+
+- **标题对齐**（⋯ 菜单 → 界面）：存储值 `titleAlign`（`center` / `left`），唯一写入者是 `js/modules/align.js`，取值只来自 `CONFIG.alignment.valid`。CSS 用 `html[data-align='…'] { --title-align: … }` 覆盖，权重高于主题块里的单条令牌覆盖 —— 所以 list 主题默认左对齐，用户选「居中」时仍以用户为准。防闪在 `index.html` 的 `<head>` 内联脚本里，改键名要同步。
+- **按钮布局**（编辑框顶部）：`#layoutSwitch` 是两个可见选项（`data-mode="default|minimal"` + `aria-pressed`），点选的是**目标模式**而不是取反。旧的「顶栏图标按钮 + 常驻气泡提示」契约已删除（`#toggleMode` / `data-tip` / `tip-show` 都不再存在），`tools/ui-layout.mjs` 段落 [5] 钉着新契约 —— 不要为了"省一次点击"把它改回去。
+- **随机图标**（编辑框图标选择器）：存储值仍是 `random`，语义是**功能**而非图标 —— `resolveButtonIcon()` 每次会话从 `CONFIG.buttons.availableIcons` 里抽一个真实图标，按按钮 id 缓存并尽量避重；白名单外的非法值仍回退稳定字形 `fa-random`（错误态不得伪装成随机）。
+
+
 ## 7. 文案与多语言
 
 - 新增文案必须同时补 `zh/en/ja/ko` 四个 key，`tools/history-language.mjs` 会检查对称性。
