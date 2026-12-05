@@ -145,7 +145,7 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 
 | 存储值 | 展示名（zh） | 视觉身份 | 关键差异 |
 | --- | --- | --- | --- |
-| `bubble` | 浮光絮语 | 晨光琥珀：象牙纸 + 古铜金 + 暮蓝光晕（UI-23） | 象牙纸底 `#faf7f1` + 双色光晕（金 `#c69640@0.18` / 暮蓝 `#608ca8@0.16`）、标题金渐变 `#6b4f12 → #b4832a → #6b4f12`、卡片 160° 暖白玻璃（95%→90% 白 + 16px 模糊 + 1px 暖褐描边）、暖褐柔影、胶囊按钮（圆角 10）、图标 6 色循环（金色档压到 `#a9781f`，12% 底色块上 3.40:1） |
+| `bubble` | 浮光絮语 | 晨光琥珀：象牙纸 + 金箔标题 + 暮蓝光晕（UI-23） | 象牙纸底 `#faf7f1` + 双色光晕（金 `#c69640@0.18` / 暮蓝 `#608ca8@0.16`）、标题**单色金** `#96681a`（象牙底 4.58:1，无渐变、无流光动画）、卡片 160° 暖白玻璃（95%→90% 白 + 16px 模糊 + 1px 暖褐描边）、暖褐柔影、胶囊按钮（圆角 10）、图标 6 色循环（金色档压到 `#a9781f`，12% 底色块上 3.40:1） |
 | `list` | 青笺行 | 薄荷清单 | 无主卡直铺、左对齐、薄荷渐变标题、14 圆角、图标底 36 |
 | `clay` | 粘土拟态 | 粘土拟态（StyleKit `claymorphism`） | 奶油→粉→薰衣草对角渐变底、白面 32 圆角、每个表面三层 clay 阴影（外阴影 + 内侧高光 + 内侧暗边，无描边）、按钮 24 圆角、按压缩放 `scale(1.05,0.9)` + 深 inset、缓动 `cubic-bezier(.34,1.56,.64,1)`、图标块四色淡彩循环、文字全走深梅（禁纯黑） |
 | `brutal` | 野兽派 | 新野兽派（StyleKit `neo-brutalist`） | 2px（移动）/3px（桌面）纯黑边框、硬边缘阴影 4/8px 零模糊、全直角、副标题纯黑高对比、图标块四色循环（柠檬/青/粉/橙）带黑边、焦点=3px 粉环 + 粉色硬阴影、active 位移 4px 完全压平 |
@@ -167,7 +167,7 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 - 新增主题后，`tools/theme-layer.mjs` 里对 `themes.valid` 的正则要同步，属有意契约变更，需在提交信息里写明。
 - **删除主题的兼容行为**：`state.js` 按 `themes.valid` 校验存量 `appTheme`，命中不了就静默回落 `bubble`，不做迁移提示。UI-21 删除 `ink`（墨白）后，老用户存在 `appTheme='ink'` 会看到页面变成浮光絮语 —— 这是**有意行为**，不是数据损坏；不要为此加 localStorage 改写逻辑。
 - **主题来源可追溯**：若配色/形状来自 StyleKit（`stylekit_search_styles` / `get_style` 的 tokens + brief），令牌值必须与来源一致，不得自造色值；偏离要写成注释说明。
-- **浮光絮语的调色口径（UI-23）**：这是**自建配色**（不走 StyleKit），所有值都按 §2.1 的合成口径实测过。边界有三条 —— ① `--accent` 必须留 `#337ea9`（`tools/pwa.mjs` 有 golden 断言、`manifest.json` 的 `theme_color` 与 `tools/generate-icons.py` 的图标基色都依赖它），暖金只走 `--accent-gold*` / `--c2` / `--title-metal-*`；② `--notion-gray` 改成任何值都必须同步 `manifest.json` 的 `background_color`，否则 pwa 断言失败；③ 金色当字 / 当图标是两个不同档位：标题金 `#b4832a` 只在 ≥28px 大字上成立（3.05:1，大字阈值 3:1），图标金必须用更深的 `#a9781f`（在 12% 自底色块上 3.40:1），原来的 `#d4af37` 只有 1.97:1，不能承任何前景信息。
+- **浮光絮语的调色口径（UI-23）**：这是**自建配色**（不走 StyleKit），所有值都按 §2.1 的合成口径实测过。边界有四条 —— ① `--accent` 必须留 `#337ea9`（`tools/pwa.mjs` 有 golden 断言、`manifest.json` 的 `theme_color` 与 `tools/generate-icons.py` 的图标基色都依赖它），暖金只走 `--title-gold` / `--gold-text*` / `--c2`；② `--notion-gray` 改成任何值都必须同步 `manifest.json` 的 `background_color`，否则 pwa 断言失败；③ 金色当字 / 当图标是两个不同档位：标题金 `#96681a`（象牙底 4.58:1，正文阈值也过）与图标金 `#a9781f`（12% 自底色块上 3.40:1），原来的 `#d4af37` 只有 1.97:1，不能承任何前景信息；④ **标题不走金属渐变**（UI-23b）：三停 `#6b4f12 → #b4832a → #6b4f12` 在大字上会横穿一段橄榄金，配合 `titleShine` 的 200% 位移会读成"褪色金属"。`--title-gradient` 仍保留 gradient 写法（`background-clip: text` 依赖它），但两端同色即实色，`[data-theme='bubble'] .dynamic-title` 也关掉了流动动画；list / clay 的渐变标题不受影响。
 - **StyleKit `lint` 在原生 CSS 上不适用**：它按 Tailwind class token 校验，本项目无 Tailwind，会返回 `Status: inconclusive · No statically readable class tokens`。此时不要口头宣称「符合风格」，改用 computed style 取证（`border-*-width` / `border-radius` / `box-shadow` / `backdrop-filter` / `transform` / 字重 / 动画名）逐条对照该风格的 brief。
 - **`rounded-none` 风格必须全量归零**：野兽派第一轮只覆盖主卡/按钮/顶栏/菜单容器，结果菜单 hover 仍是薄荷半透明圆角条、回执卡与冷却条仍是圆角、toast 仍是毛玻璃。第二轮改成 `[data-theme='brutal'] * { border-radius: 0 !important }` + 逐类硬边化（弹层、toast、回执卡、表单、语言菜单、onboarding）。**新增任何组件后要按这条复查**：`border-radius` > 0、`box-shadow` 模糊半径 > 0、`backdrop-filter` ≠ none，三者都应为 0/0/none。例外只有菜单里的主题缩略图 `.theme-swatch` 内部 SVG —— 那是**被预览主题自己的形制**，属内容而非装饰。
 

@@ -16,9 +16,9 @@
        只调色相不改 alpha，分隔线强度与之前一致。 */
     --notion-border: rgba(74, 58, 34, 0.16);
     /* 高级材质令牌 */
-    /* UI-23：金色整体压深。原 #d4af37 在象牙底上只有 1.97:1，
-       标题中段与图标都糊成一片；#b4832a 实测 3.05:1（大字号阈值 3:1）。 */
-    --accent-gold: #b4832a;
+    /* UI-23：金色整体压深。原 #d4af37 在 12% 自底色块上只有 1.6:1，
+       图标糊成一片；#a9781f 实测 3.40:1（见 --c2）。
+       标题已改为实色暖墨（--title-ink），金色只做图标/徽章/光晕。 */
     --accent-gold-soft: rgba(180, 131, 42, 0.16);
     --glass-bg: rgba(255, 255, 255, 0.8);
     --glass-bg-strong: rgba(255, 255, 255, 0.9);
@@ -68,11 +68,10 @@
     --accent-glow-strong: rgba(51, 126, 169, 0.7);
     --accent-deep: #2a6a8f;
 
-    /* 金色 —— 标题渐变 / 徽章
-       UI-23：金属两端由「近黑」换成古铜 #6b4f12，中段 #b4832a。
-       原来 #2a2a2a→#d4af37→#2a2a2a 的过渡在象牙底上会穿过橄榄灰，
-       读起来像褪色；古铜→金→古铜才是"浮光"的金箔感。 */
-    --title-metal-dark: #6b4f12;
+    /* 金色 —— 标题 / 徽章 / 图标底
+       UI-23：金色整体压深（原 #d4af37 在 12% 自底色块上只有 1.6:1）。
+       UI-23b：标题改用单色金 --title-gold，不再走金属渐变。 */
+    --title-gold: #96681a;
     --gold-text: #b8932f;
     --gold-text-strong: #9a7d1f;
     --gold-wash: rgba(198, 150, 64, 0.18);
@@ -135,11 +134,16 @@
        新主题只在 [data-theme="list"] 里覆盖，不动任何具体规则。 */
     --title-size: 3.2rem;
     --title-align: center;
+    /* 标题（UI-23b）：单色金箔，去掉金属渐变。
+       三停 #6b4f12 → #b4832a → #6b4f12 在大字上会横穿一段橄榄金，
+       再加上 200% 背景位移，整行看起来像褪了色的金属（用户反馈"发脏"）。
+       现在是一个色值走到底：#96681a，象牙底 4.58:1 —— 大字、正文都过 AA，
+       金色仍是主角，但不存在明暗扫过的过渡带。
+       写法保留 gradient 是因为 background-clip:text 依赖它，两端同色即实色。 */
     --title-gradient: linear-gradient(
-        110deg,
-        var(--title-metal-dark) 0%,
-        var(--accent-gold) 50%,
-        var(--title-metal-dark) 100%
+        180deg,
+        var(--title-gold) 0%,
+        var(--title-gold) 100%
     );
     /* 背景光晕：晨光琥珀（上）+ 暮蓝（右下）。
        UI-23 之前两者只有 0.07 / 0.06，渲染色几乎等于底色，
@@ -366,6 +370,12 @@ body {
     to {
         background-position: 200% center;
     }
+}
+
+/* 单色标题不需要流动（UI-23b）：200% 背景位移在均匀色上不产生任何视觉变化，
+   只剩每帧重绘。list / clay 仍是渐变，保留动画。 */
+[data-theme='bubble'] .dynamic-title {
+    animation: none;
 }
 
 p.subtitle {
