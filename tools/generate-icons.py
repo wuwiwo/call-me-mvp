@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""生成 PWA 图标（icons/icon-192.png / icon-512.png / icon-maskable-512.png）。
+"""生成 PWA 图标（icons/icon-192.png / icon-512.png / icon-maskable-512.png /
+apple-touch-icon-180.png）。
 
 为什么自己画：
     仓库里没有任何图标资源（无 png / svg / ico），而项目是**纯前端、无构建步骤**
@@ -7,27 +8,48 @@
     自己光栅化 + 自己写 PNG（zlib + struct），保证任何人 `python tools/generate-icons.py`
     都能复现出**逐字节相同**的图标（同样的输入 → 同样的输出，无随机数）。
 
-画的是什么：
-    圆角方块底（品牌强调色 --accent → --accent-deep 竖向渐变）+ 白色铃铛。
-    铃铛 = 通知/呼叫，和产品的「呼叫 + 回执」语义一致，也在 CONFIG.buttons.availableIcons 里。
-    颜色取自 index.css 的 :root 令牌（不在这里复制第二份色值之外的东西）。
+画的是什么（UX 图标重设计）：
+    旧图标是「蓝底 + 白色铃铛」—— 铃铛是通知类 App 的通用符号，和本项目
+    「轻触一下、对面就响」的具体交互没有关系。新的主方案是**触点 + 涟漪**：
+    中心一枚实心触点，外面两圈由内向外渐淡的波纹，语义是「一触，漾开一圈」，
+    对应首页那颗被按下的气泡按钮；配色沿用产品自身令牌（象牙纸底 + 暮蓝），
+    而不是通用蓝底白字形。
+
+    三种方案都在这里实现，默认 `signal`（已安装的那一版）：
+      - signal  象牙底 + 暮蓝触点 + 暮蓝近弧 + 浮光金远弧（主方案：方向感最强，
+                金弧把「呼叫发出去」读成一圈光，而不是通用的 Wi-Fi/音量符号）
+      - ripple  象牙底 + 暮蓝触点 + 双涟漪（对称版，最克制）
+      - solid   暮蓝渐变底 + 白色触点 + 双涟漪（深底版，适合深色桌面）
 
 用法：
-    python tools/generate-icons.py          # 写到仓库 icons/ 目录
+    python tools/generate-icons.py                     # 用主方案写 icons/
+    python tools/generate-icons.py --variant signal    # 换方案写 icons/
+    python tools/generate-icons.py --variant solid --out /tmp/icon-preview
 """
 
+import argparse
+import math
 import os
 import struct
 import zlib
 
 # ── 令牌色（与 index.css :root 一致） ───────────────────────────────────────
-ACCENT_TOP = (0x33, 0x7E, 0xA9)  # --accent      #337ea9
-ACCENT_BOTTOM = (0x2A, 0x6A, 0x8D)  # --accent-deep #2a6a8d
-GLYPH = (0xFF, 0xFF, 0xFF)
+ACCENT = (0x33, 0x7E, 0xA9)  # --accent      #337ea9
+ACCENT_DEEP = (0x2A, 0x6A, 0x8D)  # --accent-deep #2a6a8d
+PAPER = (0xFD, 0xFA, 0xF4)  # 象牙纸（--notion-gray #faf7f1 的提亮档）
+PAPER_DEEP = (0xF0, 0xE6, 0xD5)  # 纸底暗档（--notion-dark-gray 同族）
+GOLD = (0xC6, 0x96, 0x40)  # 浮光金（DESIGN.md §主题：金箔光晕 #c69640）
+WHITE = (0xFF, 0xFF, 0xFF)
 
 SS = 4  # 超采样倍数（每像素 SS×SS 次采样 → 抗锯齿）
 
+
 # ── 形状：全部用「单位坐标」（0..1，相对画布边长），便于任意尺寸复用 ──────────
+# 每个形状是 (predicate, bbox)，bbox 用于逐像素快速剔除（否则 512²×16 采样太慢）。
+
+
+def shape(test, bbox):
+    return (test, bbox)
 
 
 def circle(cx, cy, r):
@@ -38,65 +60,149 @@ def circle(cx, cy, r):
         dy = y - cy
         return dx * dx + dy * dy <= r2
 
-    return test
+    return shape(test, (cx - r, cy - r, cx + r, cy + r))
 
 
-def trapezoid(cx, top, bottom, half_top, half_bottom):
-    """上窄下宽的梯形（铃铛外扩的裙摆）。"""
+def ring(cx, cy, r_in, r_out):
+    ro2, ri2 = r_out * r_out, r_in * r_in
 
     def test(x, y):
-        if y < top or y > bottom:
-            return False
-        t = (y - top) / (bottom - top)
-        half = half_top + (half_bottom - half_top) * t
-        return abs(x - cx) <= half
+        dx = x - cx
+        dy = y - cy
+        d = dx * dx + dy * dy
+        return ri2 <= d <= ro2
 
-    return test
+    b = (cx - r_out, cy - r_out, cx + r_out, cy + r_out)
+    return shape(test, b)
+
+
+def arc_ring(cx, cy, r_in, r_out, a0, a1):
+    """环的一段（角度制，0° 指向右、顺时针为正，y 轴向下）。"""
+    ro2, ri2 = r_out * r_out, r_in * r_in
+    # 弧的包围盒按整环给（保守但正确）
+    b = (cx - r_out, cy - r_out, cx + r_out, cy + r_out)
+
+    def test(x, y):
+        dx = x - cx
+        dy = y - cy
+        d = dx * dx + dy * dy
+        if d < ri2 or d > ro2:
+            return False
+        a = math.degrees(math.atan2(dy, dx))
+        return a >= a0 and a <= a1
+
+    return shape(test, b)
 
 
 def rounded_rect(left, top, right, bottom, r):
     def test(x, y):
         if x < left or x > right or y < top or y > bottom:
             return False
-        # 找出离角落圆心的偏移：只有落在四个角圆外时才可能被剔除
         cx = min(max(x, left + r), right - r)
         cy = min(max(y, top + r), bottom - r)
         dx = x - cx
         dy = y - cy
         return dx * dx + dy * dy <= r * r
 
-    return test
+    return shape(test, (left, top, right, bottom))
 
 
-def bell_shapes(scale=1.0, pad=0.0):
-    """铃铛剪影（若干个形状的并集）。scale/pad 用于 maskable 图标的安全区收缩。"""
+def polygon(points):
+    n = len(points)
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
 
-    def place(cx, cy):
-        # 以画布中心为锚点缩放
-        return 0.5 + (cx - 0.5) * scale, 0.5 + (cy - 0.5) * scale
+    def test(x, y):
+        inside = False
+        j = n - 1
+        for i in range(n):
+            xi, yi = points[i]
+            xj, yj = points[j]
+            if (yi > y) != (yj > y):
+                xc = xi + (y - yi) * (xj - xi) / (yj - yi)
+                if x < xc:
+                    inside = not inside
+            j = i
+        return inside
 
-    def dot(cx, cy, r):
-        ncx, ncy = place(cx, cy)
-        return circle(ncx, ncy, r * scale)
+    return shape(test, (min(xs), min(ys), max(xs), max(ys)))
 
-    dome_c = place(0.5, 0.42)
-    clapper_c = place(0.5, 0.845)
-    # 裙摆 / 底沿按 pad（maskable 时向内收）另行收缩
-    flare_top = 0.42 + (0.5 - 0.42) * (1 - scale) + pad
-    flare_bottom = 0.70 - (0.70 - 0.5) * (1 - scale) - pad
-    rim_top = 0.675 - (0.675 - 0.5) * (1 - scale) - pad
-    rim_bottom = 0.755 - (0.755 - 0.5) * (1 - scale) - pad
-    rim_half = 0.325 * scale
 
-    return [
-        dot(0.5, 0.215, 0.052),  # 顶部小钮
-        circle(dome_c[0], dome_c[1], 0.20 * scale),  # 钟体上半
-        trapezoid(0.5, flare_top, flare_bottom, 0.20 * scale, 0.30 * scale),  # 裙摆
-        rounded_rect(
-            0.5 - rim_half, rim_top, 0.5 + rim_half, rim_bottom, 0.028 * scale
-        ),  # 底沿
-        circle(clapper_c[0], clapper_c[1], 0.055 * scale),  # 铃舌
-    ]
+def scaled(shapes, scale, cx=0.5, cy=0.5):
+    """绕画布中心整体缩放（maskable / apple 的安全区收缩）。
+
+    ⚠️ 这里是**反查**：像素点除以 scale 再交给原形状判断，等价于把图形放大 1/scale。
+    写成乘法会把图形放大成 1/scale 倍（0.92 → 实际 1.087），maskable 就会顶出安全圆。
+    """
+
+    def place(x, y):
+        return cx + (x - cx) / scale, cy + (y - cy) / scale
+
+    out = []
+    for test, b in shapes:
+        def make(test=test):
+            def t(x, y):
+                sx, sy = place(x, y)
+                return test(sx, sy)
+
+            return t
+
+        out.append(shape(make(), b))
+    return out
+
+
+# ── 三个方案的图层 ────────────────────────────────────────────────────────
+
+
+def layers_ripple():
+    """触点 + 双涟漪（主方案）。"""
+    return {
+        "bg": (PAPER, PAPER_DEEP),
+        "layers": [
+            ([ring(0.5, 0.5, 0.312, 0.354)], ACCENT, 0.40),
+            ([ring(0.5, 0.5, 0.184, 0.244)], ACCENT, 0.88),
+            ([circle(0.5, 0.5, 0.104)], ACCENT_DEEP, 1.0),
+        ],
+        "extent": 0.354,
+    }
+
+
+def layers_signal():
+    """触点 + 向右张开的双弧：呼叫“发出去”的方向感。
+
+    圆心故意定在 0.455 而不是 0.5 —— 弧只向右张开，若圆心居中，整组的视觉重心
+    会右偏 0.13，安装到桌面上看起来「图形歪了」。
+    """
+    cx = 0.455
+    return {
+        "bg": (PAPER, PAPER_DEEP),
+        "layers": [
+            ([arc_ring(cx, 0.5, 0.318, 0.360, -60, 60)], GOLD, 0.80),
+            ([arc_ring(cx, 0.5, 0.206, 0.260, -60, 60)], ACCENT, 0.90),
+            ([circle(cx, 0.5, 0.106)], ACCENT_DEEP, 1.0),
+        ],
+        "extent": 0.360,
+    }
+
+
+def layers_solid():
+    """深底版：暮蓝渐变 + 白色触点与双涟漪。"""
+    return {
+        "bg": (ACCENT, ACCENT_DEEP),
+        "layers": [
+            ([ring(0.5, 0.5, 0.312, 0.354)], WHITE, 0.45),
+            ([ring(0.5, 0.5, 0.184, 0.244)], WHITE, 0.92),
+            ([circle(0.5, 0.5, 0.104)], WHITE, 1.0),
+        ],
+        "extent": 0.354,
+    }
+
+
+VARIANTS = {
+    "ripple": layers_ripple,
+    "signal": layers_signal,
+    "solid": layers_solid,
+}
 
 
 # ── 光栅化 ──────────────────────────────────────────────────────────────────
@@ -110,14 +216,16 @@ def coverage(shapes, x, y, inv):
         sy = (y + (j + 0.5) * step) * inv
         for i in range(SS):
             sx = (x + (i + 0.5) * step) * inv
-            for s in shapes:
-                if s(sx, sy):
+            for test, b in shapes:
+                if sx < b[0] or sx > b[2] or sy < b[1] or sy > b[3]:
+                    continue
+                if test(sx, sy):
                     hits += 1
                     break
     return hits / (SS * SS)
 
 
-def render(size, maskable=False, apple=False):
+def render(size, maskable=False, apple=False, variant="ripple"):
     """返回 RGBA 像素的 bytearray。
 
     apple=True 是给 iOS 主屏用的 apple-touch-icon：
@@ -126,28 +234,39 @@ def render(size, maskable=False, apple=False):
       - 图形按 maskable 的安全区收缩，因为 iOS 主屏会把图标裁成 squircle。
     所以底色铺满整块画布（corner=0）、图形走 maskable 的缩放。
     """
+    spec = VARIANTS[variant]()
     corner = 0.0 if (maskable or apple) else 0.22
     inset = maskable or apple
-    bg = rounded_rect(0.0, 0.0, 1.0, 1.0, corner)
-    fg = bell_shapes(scale=0.62, pad=0.02) if inset else bell_shapes()
-    bg_shape = [bg]
+
+    bg = [rounded_rect(0.0, 0.0, 1.0, 1.0, corner)]
+    # maskable 的安全区是中心直径 80% 的圆（半径 0.40）：图形最外沿 0.354/0.362
+    # 只要按 0.92 收缩就落在 0.333 以内，比旧铃铛的 0.62 更饱满，又不被圆角裁切。
+    mark = [
+        (scaled(shapes, 0.92) if inset else shapes, color, alpha)
+        for shapes, color, alpha in spec["layers"]
+    ]
+
     inv = 1.0 / size
     buf = bytearray(size * size * 4)
     i = 0
+    top, bottom = spec["bg"]
     for y in range(size):
+        t = y * inv
+        br = top[0] + (bottom[0] - top[0]) * t
+        bg_c = top[1] + (bottom[1] - top[1]) * t
+        bb_c = top[2] + (bottom[2] - top[2]) * t
         for x in range(size):
-            a_bg = coverage(bg_shape, x, y, inv)
+            a_bg = coverage(bg, x, y, inv)
             if a_bg > 0:
-                t = y * inv
-                r = ACCENT_TOP[0] + (ACCENT_BOTTOM[0] - ACCENT_TOP[0]) * t
-                g = ACCENT_TOP[1] + (ACCENT_BOTTOM[1] - ACCENT_TOP[1]) * t
-                b = ACCENT_TOP[2] + (ACCENT_BOTTOM[2] - ACCENT_TOP[2]) * t
-                a_fg = coverage(fg, x, y, inv)
-                # 白铃铛合成到底色上（源覆盖混合）
-                rr = r + (GLYPH[0] - r) * a_fg
-                gg = g + (GLYPH[1] - g) * a_fg
-                bb = b + (GLYPH[2] - b) * a_fg
-                a = a_bg
+                r, g, b = br, bg_c, bb_c
+                # 图层按顺序源覆盖混合；同一层的多个形状取并集（不重复叠 alpha）
+                for shapes, color, alpha in mark:
+                    a_fg = coverage(shapes, x, y, inv) * alpha
+                    if a_fg > 0:
+                        r = r + (color[0] - r) * a_fg
+                        g = g + (color[1] - g) * a_fg
+                        b = b + (color[2] - b) * a_fg
+                rr, gg, bb, a = r, g, b, a_bg
             else:
                 rr = gg = bb = a = 0.0
             buf[i] = int(rr + 0.5)
@@ -186,8 +305,13 @@ def write_png(path, size, pixels):
 
 
 def main():
+    ap = argparse.ArgumentParser(description="生成 PWA 图标")
+    ap.add_argument("--variant", choices=sorted(VARIANTS), default="signal")
+    ap.add_argument("--out", default=None, help="输出目录（默认仓库 icons/）")
+    args = ap.parse_args()
+
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    out_dir = os.path.join(root, "icons")
+    out_dir = args.out or os.path.join(root, "icons")
     os.makedirs(out_dir, exist_ok=True)
     jobs = [
         ("icon-192.png", 192, False, False),
@@ -198,8 +322,8 @@ def main():
     ]
     for name, size, maskable, apple in jobs:
         path = os.path.join(out_dir, name)
-        n = write_png(path, size, render(size, maskable, apple))
-        print(f"{name:24s} {size}x{size}  {n} bytes")
+        n = write_png(path, size, render(size, maskable, apple, args.variant))
+        print(f"{name:24s} {size}x{size}  {n} bytes  [{args.variant}]")
 
 
 if __name__ == "__main__":
