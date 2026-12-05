@@ -168,15 +168,15 @@
                         </button>
 
                         <div class="more-divider"></div>
-                        <!-- UI-23c/f：对齐方式（居中 / 左对齐）。两个按钮而不是一个开关：
+                        <!-- UI-23c/f → UI-24：对齐方式（居中 / 左对齐）。两个按钮而不是一个开关：
                              静态文案可以走 data-i18n，切换语言时由 language.js 统一重刷。
-                             UI-23f：它同时管标题、副标题与按钮里的图标+文字（--title-align
-                             与 --btn-justify 一起被 html[data-align] 覆盖），
-                             否则在手机上只有标题挪 30px，读起来像"没反应"。 -->
+                             作用范围**只有按钮**（`--btn-justify`）—— 标题继续跟主题的
+                             `--title-align`，页脚入口也不再被这条设置带走。
+                             Human 原话：「对齐设置只修改按钮部分」。 -->
                         <div class="more-section" data-i18n="ui.sectionTitle">界面</div>
                         <div class="more-setting">
                             <span class="more-setting-label" id="alignLabel" data-i18n="ui.align"
-                                >对齐方式</span
+                                >按钮对齐</span
                             >
                             <div
                                 class="segmented"

@@ -353,27 +353,20 @@ body {
     text-align: var(--title-align);
 }
 
-/* UI-23c/f：用户对齐偏好。
-   对齐是**用户偏好**，所以它必须能盖过主题的默认值（list 默认左对齐、
-   clay 默认居中……）。这里用 `html[data-align]`（1 类型 + 1 属性）而不是
-   再加一个 `[data-theme]` 级别的规则：权重天然高于主题块里的单条
-   `--title-align` / `--btn-justify` 覆盖，不需要 !important，也不依赖文件顺序。
-   ⚠️ 两个令牌必须成对覆盖（UI-23f）：只改 --title-align 时，手机上的
-   标题只挪 30px、副标题与按钮纹丝不动，用户读起来就是"左对齐没效果"。
+/* UI-23c/f → UI-24：对齐设置**只作用于按钮**。
+   标题（`.header`）继续跟随主题自己的 `--title-align`（bubble / clay 居中，
+   list / brutal 左对齐），页脚入口也不再被这条设置带走 —— Human 明确要求
+   「对齐设置只修改按钮部分」。
+   这里用 `html[data-align]`（1 类型 + 1 属性）而不是再加一个 `[data-theme]`
+   级别的规则：权重天然高于主题块里的单条 `--btn-justify` 覆盖，
+   不需要 !important，也不依赖文件顺序。
    取值只可能是 center / left —— 由 config.js 的 alignment.valid 收口。 */
 html[data-align='center'] {
-    --title-align: center;
     --btn-justify: center;
 }
 
 html[data-align='left'] {
-    --title-align: left;
     --btn-justify: flex-start;
-}
-
-/* 页脚入口是块级按钮、默认居中：不跟着走会让左对齐只完成一半 */
-html[data-align='left'] .history-entry {
-    text-align: left;
 }
 
 /* 标题：金属光泽流动（高级感，替代霓虹彩虹）
@@ -382,7 +375,9 @@ html[data-align='left'] .history-entry {
     font-size: var(--title-size);
     /* 标题行高按 1.1–1.3 区间取紧凑值（visual-design-foundations 排版口径） */
     line-height: var(--leading-tight);
-    margin-bottom: var(--space-3);
+    /* UI-24：副标题要「往上靠一点」，靠收这一条下边距实现（12 → 8），
+       不改副标题自身的行盒，避免影响它与按钮区的间距 */
+    margin-bottom: var(--space-2);
     font-weight: 700;
     /* 字距用 em 而非固定 px：list 主题把标题压到 2.25rem 时字距会同步收窄 */
     letter-spacing: -0.02em;
@@ -413,10 +408,14 @@ html[data-align='left'] .history-entry {
 }
 
 p.subtitle {
-    font-size: var(--text-lg);
-    color: var(--text-secondary);
+    /* UI-24：Human 要求更小、更浅 —— 字号从 text-lg(1rem) 收到 text-sm(0.85rem)，
+       颜色降到 --text-muted，字重 500 → 400，让它退成标题的注脚而不是第二行标题。
+       不给更淡的 alpha：白底小字要守住 4.5:1（clay 的 --text-muted 是 0.82，
+       再淡就掉到 3.x），"更浅"靠字号 + 字重 + muted 一起实现。 */
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    font-weight: 400;
     margin-bottom: var(--space-2);
-    font-weight: 500;
     /* 中英混排时汉字略松一点，避免与 Montserrat 的拉丁字面挤在一起 */
     letter-spacing: 0.01em;
 }
@@ -526,6 +525,17 @@ p.subtitle {
     align-items: center;
     justify-content: var(--btn-justify);
     gap: var(--space-2);
+}
+
+/* UI-24：`<span>` 在 flex 里被块化，会继承 `.container` 的 text-align:center。
+   文案换行时（如「呼叫 R4/5 (Call R4/5)」）首行会被居中，于是
+   「图标右沿 → 文字左沿」的视觉间距比单行按钮多出 12px（实测 20 vs 8），
+   看起来就是「每个按钮的图标-文字距离都不一样」。这里钉成左对齐，
+   行首对齐同一列 → 间距恒等于 `.bubble-content` 的 gap。
+   ⚠️ 只钉文字的行内对齐，不动 `justify-content`（图标+文字整组仍按
+   用户的居中/左对齐偏好摆放）。 */
+.bubble-btn .bubble-content span {
+    text-align: left;
 }
 
 .bubble-btn .bubble-content i {
@@ -752,7 +762,10 @@ p.subtitle {
 
 .notification {
     position: fixed;
-    top: 20px;
+    /* UI-24：原先是 top: 20px —— 在 1280 / 手机上都压在顶栏里，
+       会盖住 ⋯ 菜单与语言胶囊。改为贴着顶栏下沿出现（顶栏高度走
+       `--topbar-h` 令牌，三档断点自动跟随），不再遮挡顶栏控件。 */
+    top: calc(var(--topbar-h) + 12px);
     right: 20px;
     background: var(--surface-toast);
     backdrop-filter: blur(12px) saturate(160%);

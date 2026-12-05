@@ -33,7 +33,7 @@ export const TRANSLATIONS = {
         // 这里的文案都是**静态**的，走 data-i18n，切语言时自动重刷。
         ui: {
             sectionTitle: '界面',
-            align: '对齐方式',
+            align: '按钮对齐',
             alignCenter: '居中',
             alignLeft: '左对齐',
             layout: '按钮布局',
@@ -173,7 +173,7 @@ export const TRANSLATIONS = {
         },
         ui: {
             sectionTitle: 'Layout',
-            align: 'Alignment',
+            align: 'Button alignment',
             alignCenter: 'Center',
             alignLeft: 'Left',
             layout: 'Button layout',
@@ -311,7 +311,7 @@ export const TRANSLATIONS = {
         },
         ui: {
             sectionTitle: '表示',
-            align: '配置',
+            align: 'ボタンの配置',
             alignCenter: '中央',
             alignLeft: '左揃え',
             layout: 'ボタン配置',
@@ -449,7 +449,7 @@ export const TRANSLATIONS = {
         },
         ui: {
             sectionTitle: '화면',
-            align: '정렬',
+            align: '버튼 정렬',
             alignCenter: '가운데',
             alignLeft: '왼쪽',
             layout: '버튼 배치',

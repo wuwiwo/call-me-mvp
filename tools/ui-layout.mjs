@@ -698,16 +698,23 @@ check(
 );
 
 // ══════════════════════════════════════════════════════════════
-// 5b. 标题对齐：用户偏好优先于主题默认（UI-23c）
+// 5b. 对齐设置：只作用于按钮（UI-24 契约收窄）
 // ══════════════════════════════════════════════════════════════
-console.log('\n[5b] 标题对齐：⋯ 菜单二选一，且能盖过主题默认值');
+console.log('\n[5b] 对齐设置：只改按钮，不再改标题与页脚');
 
 const ALIGN_STATE = `(() => {
     const header = document.querySelector('.header');
+    const inner = document.querySelector('.bubble-btn > *');
+    const title = document.getElementById('title');
+    const foot = document.querySelector('.history-entry');
     return JSON.stringify({
         attr: document.documentElement.getAttribute('data-align'),
         stored: localStorage.getItem('titleAlign'),
         textAlign: header ? getComputedStyle(header).textAlign : null,
+        titleX: title ? Math.round(title.getBoundingClientRect().x) : null,
+        justify: inner ? getComputedStyle(inner).justifyContent : null,
+        innerX: inner ? Math.round(inner.getBoundingClientRect().x) : null,
+        footAlign: foot ? getComputedStyle(foot).textAlign : null,
         pressed: [...document.querySelectorAll('#alignSwitch [data-align]')].map((b) => [
             b.dataset.align,
             b.getAttribute('aria-pressed')
@@ -723,9 +730,9 @@ await sleep(400);
 
 const alignDefault = JSON.parse(await evalJs(ALIGN_STATE));
 check(
-    '默认：html[data-align=center]、.header 居中、「居中」按下',
+    '默认：html[data-align=center]、按钮内容居中、「居中」按下',
     alignDefault.attr === 'center' &&
-        alignDefault.textAlign === 'center' &&
+        alignDefault.justify === 'center' &&
         alignDefault.pressed.find((p) => p[0] === 'center')?.[1] === 'true',
     JSON.stringify(alignDefault)
 );
@@ -734,11 +741,21 @@ await evalJs(`document.querySelector('#alignSwitch [data-align="left"]').click()
 await sleep(400);
 const alignLeft = JSON.parse(await evalJs(ALIGN_STATE));
 check(
-    '选「左对齐」：属性/存档/排版三处同时生效',
+    '选「左对齐」：属性/存档/按钮排版三处同时生效',
     alignLeft.attr === 'left' &&
         alignLeft.stored === 'left' &&
-        alignLeft.textAlign === 'left',
+        ['flex-start', 'flow-start', 'start'].includes(alignLeft.justify),
     JSON.stringify(alignLeft)
+);
+check(
+    '对齐设置不动标题：标题横向位置与对齐方式都不随开关变化',
+    alignLeft.titleX === alignDefault.titleX && alignLeft.textAlign === alignDefault.textAlign,
+    `titleX ${alignDefault.titleX}→${alignLeft.titleX} / textAlign ${alignDefault.textAlign}→${alignLeft.textAlign}`
+);
+check(
+    '对齐设置不动页脚入口：入口仍由主题决定对齐',
+    alignLeft.footAlign === alignDefault.footAlign,
+    `${alignDefault.footAlign} → ${alignLeft.footAlign}`
 );
 check('选完对齐后⋯ 菜单不关闭（可以马上再切回来）', alignLeft.menuOpen === true, String(alignLeft.menuOpen));
 
@@ -749,47 +766,41 @@ check(
     'attr != left'
 );
 
-// 主题默认值 vs 用户偏好：list 主题默认左对齐，用户选「居中」应以用户为准
+// 主题默认值 vs 用户偏好：list 主题默认左对齐按钮，用户选「居中」应以用户为准；
+// 但**标题**始终跟主题（list 左、clay 居中），不受这条设置影响。
 await seed('/index.html', { appTheme: 'list', titleAlign: 'center' });
-const listCenter = await evalJs(
-    `getComputedStyle(document.querySelector('.header')).textAlign`
+const listCenter = JSON.parse(await evalJs(ALIGN_STATE));
+check(
+    'list 主题 + 用户「居中」：按钮居中，而标题仍按主题左对齐',
+    listCenter.justify === 'center' && listCenter.textAlign === 'left',
+    JSON.stringify({ justify: listCenter.justify, textAlign: listCenter.textAlign })
 );
-check('list 主题默认左对齐，但用户选「居中」时以用户为准', listCenter === 'center', String(listCenter));
 
 // 反向：list + 左对齐仍然是左对齐（不因为覆盖规则把主题默认值改坏）
 await seed('/index.html', { appTheme: 'list', titleAlign: 'left' });
-const listLeft = await evalJs(`getComputedStyle(document.querySelector('.header')).textAlign`);
-check('list 主题 + 左对齐仍为左对齐', listLeft === 'left', String(listLeft));
+const listLeft = JSON.parse(await evalJs(ALIGN_STATE));
+check(
+    'list 主题 + 左对齐：按钮与标题都是左对齐',
+    listLeft.justify === 'flex-start' || listLeft.justify === 'flow-start',
+    String(listLeft.justify)
+);
 
-// ── UI-23f：左对齐必须"看得见" ────────────────────────────────
-// 只改 --title-align 时，手机上标题只挪 20px、按钮纹丝不动，用户会判定"没效果"。
-// 这条反向门禁把「标题 + 按钮内容 + 页脚」三处一起钉住。
-const ALIGN_GEOM = `(() => {
-    const title = document.getElementById('title');
-    const inner = document.querySelector('.bubble-btn > *');
-    const foot = document.querySelector('.history-entry');
-    return JSON.stringify({
-        titleX: title ? Math.round(title.getBoundingClientRect().x) : null,
-        innerX: inner ? Math.round(inner.getBoundingClientRect().x) : null,
-        justify: inner ? getComputedStyle(inner).justifyContent : null,
-        footAlign: foot ? getComputedStyle(foot).textAlign : null
-    });
-})()`;
-
+// ── UI-24：对齐设置只改按钮 ────────────────────────────────────
+// 反转旧门禁：旧口径要求「标题+按钮+页脚一起动」，Human 明确只看按钮。
 for (const theme of ['bubble', 'list', 'clay', 'brutal']) {
     await seed('/index.html', { appTheme: theme, titleAlign: 'center' });
-    const centered = JSON.parse(await evalJs(ALIGN_GEOM));
+    const centered = JSON.parse(await evalJs(ALIGN_STATE));
     await seed('/index.html', { appTheme: theme, titleAlign: 'left' });
-    const left = JSON.parse(await evalJs(ALIGN_GEOM));
+    const left = JSON.parse(await evalJs(ALIGN_STATE));
 
     check(
-        `${theme}：左对齐同时移动标题与按钮内容（标题 ${centered.titleX}→${left.titleX}，内容 ${centered.innerX}→${left.innerX}）`,
-        left.titleX < centered.titleX && left.innerX < centered.innerX,
+        `${theme}：左对齐只移动按钮内容，标题纹丝不动（标题 ${centered.titleX}→${left.titleX}，内容 ${centered.innerX}→${left.innerX}）`,
+        left.innerX < centered.innerX && left.titleX === centered.titleX,
         JSON.stringify({ centered, left })
     );
     check(
-        `${theme}：左对齐把页脚入口也带成左对齐`,
-        left.footAlign === 'left' && centered.footAlign === 'center',
+        `${theme}：页脚入口不跟对齐设置走`,
+        left.footAlign === centered.footAlign,
         JSON.stringify([centered.footAlign, left.footAlign])
     );
     check(
