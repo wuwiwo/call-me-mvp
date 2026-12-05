@@ -13,6 +13,7 @@ index.html
        │    └─ countdown.js -> cooldown DOM / state
        ├─ password.js -> password modal / LocalStorage
        ├─ onboarding.js -> 动态 overlay/modal
+       ├─ introVideo.js -> 介绍视频模态框 / media/*.mp4（不预缓存）
        └─ sounds.js -> HTML Audio / sounds/
 
 history.html
@@ -41,6 +42,7 @@ history.html
 | `password.js`      | 前端密码提示、过期时间                                  | LocalStorage、动态 DOM                |
 | `onboarding.js`    | 首次访问引导                                            | LocalStorage、动态 DOM                |
 | `sounds.js`        | 音效缓存和播放                                          | Audio 网络/播放                       |
+| `introVideo.js`    | ⋮ 菜单「看 30 秒介绍」→ 预埋模态框播放 `media/call-me-intro.mp4`；关闭时 `pause()` | 动态挂载关闭回调、DOM 开关（不写 LocalStorage） |
 | `utils.js`         | 翻译、字符串、时间工具                                  | 读取 state/translations               |
 
 ## 状态管理与持久化

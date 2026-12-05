@@ -6,6 +6,18 @@
 
 ---
 
+## 🎬 30 秒介绍视频
+
+[![Call Me 介绍视频](media/call-me-intro-poster.jpg)](media/call-me-intro.mp4)
+
+一键呼叫 → 通知历史 → 四套主题 → 可安装 / 离线 / 多语言，30 秒过一遍。
+
+- **站内观看**：首页 ⋮ 菜单 → **看 30 秒介绍**。视频 `preload="none"` 且不进 Service Worker 预缓存，不点开就不产生任何流量。
+- **成片**：`media/call-me-intro.mp4`（1920×1080 / 30fps / 30.0s / H.264 High + AAC 2ch）
+- **配乐**：`media/call-me-intro-bgm.wav`（96 BPM，12 小节正好 30.0s，结尾落点用的是产品自己的 `sounds/click-soft.wav`）
+
+---
+
 ## ✨ 功能特性
 
 ### 🎯 核心功能
@@ -16,6 +28,7 @@
 - **用户资料系统** - 自定义昵称和 Emoji 头像
 - **音效反馈** - 不同头像对应独特音效，操作更有感
 - **历史记录** - 完整记录所有通知发送历史
+- **介绍视频** - ⋮ 菜单里 30 秒过一遍全部功能（视频不参与离线预缓存）
 
 ### 🎨 界面设计
 
@@ -65,8 +78,13 @@ call-me-mvp/
 │       ├── countdown.js    # 倒计时逻辑
 │       ├── history.js      # 历史记录管理
 │       ├── sounds.js       # 音效播放控制
+│       ├── introVideo.js   # 介绍视频入口（⋮ 菜单 → 模态框播放）
 │       ├── utils.js        # 工具函数
 │       └── translations.js # 多语言翻译数据
+├── media/                  # 介绍视频与配乐（不进 SW 预缓存）
+│   ├── call-me-intro.mp4
+│   ├── call-me-intro-poster.jpg
+│   └── call-me-intro-bgm.wav
 └── sounds/                 # 音效资源
     ├── dog-bark.mp3        # 狗叫声（🐶头像）
     ├── cat-meow.mp3        # 猫叫声（🐱头像）
