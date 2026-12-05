@@ -337,14 +337,18 @@ check('scope 是相对路径 "./"', manifest?.scope === './', manifest?.scope);
 
 // theme_color / background_color 必须来自 index.css 的令牌（单一来源纪律）
 const cssRoot = read('index.css');
-const accentToken = cssRoot.match(/--accent:\s*(#[0-9a-fA-F]{6})/)?.[1];
+const metaBgToken = cssRoot.match(/--meta-bg:\s*(#[0-9a-fA-F]{6})/)?.[1];
 const bgToken = cssRoot.match(/--notion-gray:\s*(#[0-9a-fA-F]{6})/)?.[1];
+// PWA S5b：theme_color 从 --accent 改成默认主题的 --meta-bg。
+// 原因：状态栏 / 安卓任务卡 / 启动画面都取这个值，蓝色会在奶油页面上闪一下；
+// 改成页面底色后，启动图与首帧同色。--accent 仍是品牌色（图标、按钮），只是
+// 不再担任「浏览器界面底色」这个角色。
 check(
-    'theme_color = 令牌 --accent',
+    'theme_color = 默认主题的 --meta-bg（与页面底色同调，不再是 --accent）',
     typeof manifest?.theme_color === 'string' &&
-        accentToken !== undefined &&
-        manifest.theme_color.toLowerCase() === accentToken.toLowerCase(),
-    `${manifest?.theme_color} vs ${accentToken}`
+        metaBgToken !== undefined &&
+        manifest.theme_color.toLowerCase() === metaBgToken.toLowerCase(),
+    `${manifest?.theme_color} vs ${metaBgToken}`
 );
 check(
     'background_color = 令牌 --notion-gray（页面底色）',
@@ -353,6 +357,15 @@ check(
         manifest.background_color.toLowerCase() === bgToken.toLowerCase(),
     `${manifest?.background_color} vs ${bgToken}`
 );
+// 每个主题都要有 --meta-bg：theme.js 换主题时读它写 <meta theme-color>，
+// 缺一个主题就会退回默认值 → 状态栏与页面不同色。
+const themeNames = ['bubble', 'list', 'clay', 'brutal'];
+const missingMetaBg = themeNames.filter((name) => {
+    if (name === 'bubble') return !/--meta-bg:/.test(cssRoot);
+    const block = cssRoot.match(new RegExp(`\\[data-theme='${name}'\\]\\s*\\{[\\s\\S]*?\\}`))?.[0] ?? '';
+    return !/--meta-bg:\s*#[0-9a-fA-F]{6}/.test(block);
+});
+check('四个主题各定义了 --meta-bg（状态栏随主题变色）', missingMetaBg.length === 0, missingMetaBg.join(','));
 
 // icons：192 + 512 至少各一条；文件真实存在且 PNG 尺寸与声明一致
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -392,6 +405,9 @@ try {
     /* 保持空 */
 }
 check('sw.js 存在', swSrc.length > 0);
+// 缓存名从 sw.js 解析，不在测试里硬编码 —— 版本号一升，这里自动跟着走
+const CACHE_NAME = swSrc.match(/const CACHE = '([^']+)'/)?.[1] ?? '';
+check('sw.js 声明了版本化缓存名', CACHE_NAME.length > 0, CACHE_NAME);
 check(
     'sw.js 含 install/activate/fetch 三个生命周期',
     /addEventListener\('install'/.test(swSrc) &&
@@ -505,9 +521,12 @@ for (const [page, html] of [
     const appleLink = html.match(
         /<link\s+rel="apple-touch-icon"[^>]*sizes="180x180"[^>]*href="([^"]+)"/i
     );
+    // href 允许带 ?v= 缓存参数（iOS 按 URL 缓存主屏图标，换 URL 才会重新下载），
+    // 但路径必须精确指向那一张 —— 参数名/值随意，路径不许漂。
+    const appleHrefPath = appleLink ? appleLink[1].split('?')[0] : null;
     check(
         `${page} 声明了 apple-touch-icon（180x180）`,
-        appleLink !== null && appleLink[1] === APPLE_ICON,
+        appleHrefPath === APPLE_ICON,
         appleLink ? appleLink[1] : 'missing'
     );
     const capable = html.match(/<meta\s+name="apple-mobile-web-app-capable"\s+content="yes"/i);
@@ -594,6 +613,100 @@ check(
     topBarShorthand.map((m) => m[1].trim().replace(/\s+/g, ' ')).join(' | ')
 );
 
+// ── iOS 启动图（apple-touch-startup-image） ─────────────────────────────────
+// 启动那一刻 iOS 画的是这里指向的静态图，不是 HTML。media 与像素尺寸必须严格
+// 对应（device-width × dpr = 图宽），对不上 iOS 就静默回落成纯色 —— 那正是
+// 「打开先白一下」的来源，所以这一组查三件事：文件真实存在、PNG 尺寸符合命名、
+// media 里的 device-width/height × dpr 等于 PNG 尺寸。
+const splashLinks = [
+    ...read('index.html').matchAll(
+        /<link\s+rel="apple-touch-startup-image"\s+href="([^"]+)"\s+media="([^"]+)"/g
+    ),
+].map((m) => ({ href: m[1], media: m[2] }));
+check('index.html 声明了 ≥5 张启动图（覆盖主流 iPhone 竖屏尺寸）', splashLinks.length >= 5, String(splashLinks.length));
+let splashBad = [];
+for (const { href, media } of splashLinks) {
+    const fp = path.join(ROOT, href);
+    const size = existsSync(fp) ? pngSize(fp) : null;
+    const w = Number(media.match(/device-width:\s*(\d+)px/)?.[1]);
+    const h = Number(media.match(/device-height:\s*(\d+)px/)?.[1]);
+    const dpr = Number(media.match(/-webkit-device-pixel-ratio:\s*(\d+)/)?.[1]);
+    const ok =
+        size !== null &&
+        w > 0 &&
+        h > 0 &&
+        dpr > 0 &&
+        size.width === w * dpr &&
+        size.height === h * dpr &&
+        href.endsWith(`${size.width}x${size.height}.png`);
+    if (!ok) splashBad.push(`${href} ${size ? `${size.width}x${size.height}` : 'missing'} vs ${w}x${h}@${dpr}`);
+}
+check('每张启动图存在且 media 的 device-* × dpr = 实际像素', splashBad.length === 0, splashBad.join(' | '));
+check(
+    '启动图底色 = manifest.background_color（与首帧同色，不闪白）',
+    (() => {
+        const p = path.join(ROOT, splashLinks[0]?.href ?? '');
+        if (!existsSync(p)) return false;
+        const buf = readFileSync(p);
+        // 左上角像素（PNG 第一行第一个像素，filter type 0）
+        const idat = [];
+        let off = 8;
+        while (off + 8 <= buf.length) {
+            const len = buf.readUInt32BE(off);
+            if (buf.toString('latin1', off + 4, off + 8) === 'IDAT') {
+                idat.push(buf.subarray(off + 8, off + 8 + len));
+            }
+            off += 12 + len;
+        }
+        const raw = zlib.inflateSync(Buffer.concat(idat));
+        if (raw[0] !== 0) return false;
+        const hex = '#' + [1, 2, 3].map((i) => raw[i].toString(16).padStart(2, '0')).join('');
+        return hex.toLowerCase() === String(manifest?.background_color).toLowerCase();
+    })(),
+    `首个启动图像素 vs ${manifest?.background_color}`
+);
+
+// ── iOS 主屏图标的根目录副本 ───────────────────────────────────────────────
+// iOS 在老版本 / 链接丢失时会直接探测「页面同级目录 /apple-touch-icon.png」，
+// 站点在 GitHub Pages 子路径下时它正好落在仓库根。副本必须与 icons/ 里的字节一致。
+const rootApple = path.join(ROOT, 'apple-touch-icon.png');
+check('仓库根有 apple-touch-icon.png（iOS 默认探测路径）', existsSync(rootApple));
+check(
+    '根副本与 icons/apple-touch-icon-180.png 字节一致',
+    existsSync(rootApple) &&
+        readFileSync(rootApple).equals(readFileSync(path.join(ROOT, APPLE_ICON)))
+);
+
+// ── 安装引导（⋮ 菜单 → 安装到桌面） ────────────────────────────────────────
+check(
+    '⋯ 菜单里有安装入口，且模态框结构齐全（三步 + 图标缓存提示）',
+    /id="installEntry"/.test(indexHtml) &&
+        /id="installModal"/.test(indexHtml) &&
+        (indexHtml.match(/class="install-step"/g) ?? []).length === 3 &&
+        /class="install-note"/.test(indexHtml)
+);
+const installSrc = read('js/modules/install.js');
+check(
+    'install.js 抓住 beforeinstallprompt（否则 Chrome 会走默认横幅，页面拿不到时机）',
+    /addEventListener\('beforeinstallprompt'/.test(installSrc) && /preventDefault\(\)/.test(installSrc)
+);
+check(
+    'install.js 用 display-mode: standalone + navigator.standalone 判定已安装',
+    /display-mode:\s*standalone/.test(installSrc) && /navigator\.standalone/.test(installSrc)
+);
+check(
+    'install.js 在主模块被初始化（否则菜单项点了没反应）',
+    /install\.init\(\)/.test(read('js/main.js'))
+);
+const themeSrc = read('js/modules/theme.js');
+check(
+    'theme.js 换主题时同步 <meta theme-color>，且色值读 --meta-bg（不在 JS 复制色值）',
+    /syncMetaColor\(\)/.test(themeSrc) &&
+        /meta\[name="theme-color"\]/.test(themeSrc) &&
+        /--meta-bg/.test(themeSrc) &&
+        !/#[0-9a-fA-F]{6}/.test(themeSrc)
+);
+
 // ══════════════════════════════════════════════════════════════
 // 2. 运行时：SW 注册 / 激活 / 预缓存落地 / manifest 可取
 // ══════════════════════════════════════════════════════════════
@@ -633,9 +746,18 @@ check(
     String(swInfo.scope)
 );
 
+// 开发机复用固定 profile（os.tmpdir()/s5-pwa-profile）：上一轮的旧 SW 可能还控制着
+// 页面，新 SW 要走完 install（建缓存）→ activate（删旧缓存）才轮到它。这里给 8s
+// 收敛窗口，超时仍判失败 —— 否则每次升缓存版本都会在本地误报一次。
+let cacheNames = await evalJs(`caches.keys()`);
+for (let i = 0; i < 40 && !cacheNames.includes(CACHE_NAME); i++) {
+    await sleep(200);
+    cacheNames = await evalJs(`caches.keys()`);
+}
+
 const cacheInfo = await evalJs(`(async () => {
     const names = await caches.keys();
-    const cache = await caches.open('call-me-mvp-v1');
+    const cache = await caches.open(${JSON.stringify(CACHE_NAME)});
     const keys = await cache.keys();
     return {
         names,
@@ -643,8 +765,8 @@ const cacheInfo = await evalJs(`(async () => {
     };
 })()`);
 check(
-    '缓存已建立（call-me-mvp-v1）',
-    Array.isArray(cacheInfo.names) && cacheInfo.names.includes('call-me-mvp-v1'),
+    `缓存已建立（${CACHE_NAME}）`,
+    Array.isArray(cacheInfo.names) && cacheInfo.names.includes(CACHE_NAME),
     JSON.stringify(cacheInfo.names)
 );
 const expectedCached = precacheList
@@ -657,7 +779,7 @@ let missingInCache = expectedCached.filter((p) => !cacheInfo.urls.includes(p));
 for (let i = 0; i < 30 && missingInCache.length > 0; i++) {
     await sleep(200);
     const urls = await evalJs(`(async () => {
-        const cache = await caches.open('call-me-mvp-v1');
+        const cache = await caches.open(${JSON.stringify(CACHE_NAME)});
         return (await cache.keys()).map((r) => new URL(r.url).pathname);
     })()`);
     missingInCache = expectedCached.filter((p) => !urls.includes(p));
@@ -681,6 +803,80 @@ check(
     '页面 <link rel="manifest"> 存在',
     (await evalJs(`!!document.querySelector('link[rel="manifest"][href$="manifest.json"]')`)) ===
         true
+);
+
+// 安装引导的运行时行为：点菜单项 → 说明模态框打开 → 三步文案已本地化 → Esc 关闭。
+// Chromium 在 headless 下不会派发 beforeinstallprompt，正好走到「说明模态框」这一支 ——
+// 也就是 iOS 用户会看到的那一支。
+const installFlow = await evalJs(`(async () => {
+    const entry = document.getElementById('installEntry');
+    const modal = document.getElementById('installModal');
+    if (!entry || !modal) return { ok: false, reason: 'missing nodes' };
+    const hiddenBefore = entry.hidden;
+    entry.click();
+    await new Promise((r) => setTimeout(r, 60));
+    const opened = modal.classList.contains('show') || getComputedStyle(modal).display !== 'none';
+    const steps = modal.querySelectorAll('.install-step').length;
+    const firstStep = (modal.querySelector('.install-step span') || {}).textContent || '';
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await new Promise((r) => setTimeout(r, 60));
+    const closed = !(modal.classList.contains('show') || getComputedStyle(modal).display !== 'none');
+    return { ok: true, hiddenBefore, opened, steps, firstStep, closed };
+})()`);
+check(
+    '安装入口可见（非独立窗口）',
+    installFlow.ok === true && installFlow.hiddenBefore === false,
+    JSON.stringify(installFlow)
+);
+// 装好之后入口靠 `hidden` 撤掉 —— 但 `.more-item` 自己写了 display:flex，
+// 没有 `.more-item[hidden] { display: none }` 这条兜底，hidden 是藏不住的。
+const hiddenHides = await evalJs(`(() => {
+    const entry = document.getElementById('installEntry');
+    if (!entry) return null;
+    entry.hidden = true;
+    const display = getComputedStyle(entry).display;
+    entry.hidden = false;
+    return display;
+})()`);
+check(
+    '安装入口 hidden 时真的隐藏（不被 .more-item 的 display:flex 盖掉）',
+    hiddenHides === 'none',
+    String(hiddenHides)
+);
+check(
+    '点安装入口 → 说明模态框打开（三步说明）',
+    installFlow.opened === true && installFlow.steps === 3,
+    JSON.stringify(installFlow)
+);
+check(
+    'Esc 能关闭安装说明（模态框不是死弹窗）',
+    installFlow.closed === true,
+    JSON.stringify(installFlow)
+);
+
+// theme-color 跟随主题：换到粘土拟态后 meta 必须变成该主题的 --meta-bg
+const metaColorFlow = await evalJs(`(async () => {
+    const { theme } = await import('/js/modules/theme.js');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const read = () => (meta ? meta.getAttribute('content') : null);
+    const before = read();
+    theme.setTheme('clay');
+    await new Promise((r) => setTimeout(r, 30));
+    const clay = read();
+    theme.setTheme('brutal');
+    await new Promise((r) => setTimeout(r, 30));
+    const brutal = read();
+    theme.setTheme('bubble');
+    await new Promise((r) => setTimeout(r, 30));
+    return { before, clay, brutal, back: read() };
+})()`);
+check(
+    '切主题时 meta theme-color 跟着变（clay / brutal 各自不同）',
+    metaColorFlow.clay === '#fef3c7' &&
+        metaColorFlow.brutal === '#ffffff' &&
+        metaColorFlow.back === '#faf7f1',
+    JSON.stringify(metaColorFlow)
 );
 
 // JSONBin 绝不进缓存：主动打一次请求（失败也没关系），再看缓存里有没有它的 URL

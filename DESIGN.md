@@ -15,7 +15,7 @@ history.css        历史页样式（依赖 index.css 的变量）
 **硬规则**
 
 1. `tokens.css` 必须在 `index.css` **之前**引入（`index.html`、`history.html` 均已如此），`sw.js` 的 `PRECACHE` 也必须包含它。
-2. **颜色 hex 只能写在 `index.css` 的 `:root`**。`tools/pwa.mjs` 从 `index.css` 读取 `--accent` / `--notion-gray` 的字面值，与 `manifest.json` 的 `theme_color` / `background_color` 比对；搬到别处会让该断言失效。`tokens.css` 只做语义别名。
+2. **颜色 hex 只能写在 `index.css` 的 `:root`**。`tools/pwa.mjs` 从 `index.css` 读取 `--meta-bg`（默认主题块）/ `--notion-gray` 的字面值，与 `manifest.json` 的 `theme_color` / `background_color` 比对；搬到别处会让该断言失效。`tokens.css` 只做语义别名。
 3. `z-index` 不令牌化：`tools/components.mjs` 要求 `.more-backdrop` 与 `.top-bar` 是数字且后者更大。
 4. `.container` 的 `max-width: 480px` 是**刻意的手机式卡片**，不是漏写；宽屏不加列。
 
@@ -127,6 +127,8 @@ history.css        历史页样式（依赖 index.css 的变量）
 - `--container-padding` 允许主题改，但**只能写单值**：页脚宽度/负边距是 `calc(100% + var(--container-pad-x) * 2)`，多值简写替换进 `calc()` 会让整条声明在计算值阶段失效，页脚会退回内容宽度（曾经「短横线 + 半截圆角白块」就是这个原因）。水平与底部内边距因此拆成单值令牌 `--container-pad-x` / `--container-pad-bottom`，**默认值派生自 `--container-padding`**；只有 list 主题因为用了三值简写，才需要显式钉住 `16px` / `24px`。
 - toast（`.notification`）是**底部居中**的浮层：`bottom: calc(var(--safe-bottom) + 24px)` + `left: 50%` + `translate(-50%, …)`。不要再移回顶栏下沿 —— 顶栏下沿到主卡顶只有 `--content-top-gap`（48px），会压在主卡右上角的回执 tag 上（Human 已否决）。`tools/ui-layout.mjs` 段落 [6c] 在 390 / 1280 两个宽度上断言「水平居中 ≤0.5px、距底 24px、与主卡和顶栏零相交」。
 - 安全区（iOS 安装层配套）：两页 viewport 都声明 `viewport-fit=cover`，令牌 `--safe-bottom` / `--safe-left` / `--safe-right` 是 `env(safe-area-inset-*)` 的唯一出处。消费点只有三处 —— `body` 底部内边距、toast 的 `bottom`、`.top-bar` 的横向 padding（`calc(var(--page-gutter) + var(--safe-left/right))`）。**横向 padding 只在基础规则声明一次**，480 / 360 断点只覆盖纵向，写简写会把安全区补偿重置掉（`tools/pwa.mjs` 有反向门禁 + viewport/令牌/toast/body 的成对断言）。
+- 浏览器界面色（状态栏 / 地址栏 / 安卓任务卡）走 `<meta name="theme-color">`，值是每个主题的 `--meta-bg`（bubble 象牙纸 `#faf7f1` / list 同 / clay 奶油 `#fef3c7` / brutal 纯白 `#ffffff`），`theme.js` 在 `apply()` 里读令牌回写 —— **JS 不复制色值**。`manifest.theme_color` 与两页的静态 meta 都取默认主题那一档，`background_color` 也是 `#faf7f1`，所以启动画面、状态栏、首帧页面三者同色，不出现「蓝色闪一下」。
+- 启动图（`apple-touch-startup-image`）：iOS 独立窗口启动的那一瞬画的是静态图，不是 HTML。7 张竖屏图由 `python tools/generate-icons.py` 生成（象牙纸底 + 居中图形，底色 = `background_color`），`media` 的 `device-width/height × dpr` 必须等于图片像素，否则 iOS 静默回落成纯色。（`tools/pwa.mjs` 逐张核对像素与 media。）
 - 滚动条只在 `@media (pointer: fine)` 里接管：8px、轨道透明、圆头拇指，颜色走主题令牌 `--scrollbar-thumb` / `--scrollbar-thumb-hover`（bubble 暖黑 / list 薄荷 / clay 深梅 / brutal 纯黑直角）。`pointer: coarse` **故意不接管**，iOS / iPadOS 用它原生的浮层指示条；Firefox 走 `@supports not selector(::-webkit-scrollbar)` 里的 `scrollbar-width` / `scrollbar-color`。接管后滚动条占位从 15–17px 降到 8px，窄容器（精简布局的图标菜单）因此不再被吃掉一列。
 
 **页脚入口 `.history-entry` 的主题差异（有意不一致）**：
@@ -170,7 +172,7 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 - 新增主题后，`tools/theme-layer.mjs` 里对 `themes.valid` 的正则要同步，属有意契约变更，需在提交信息里写明。
 - **删除主题的兼容行为**：`state.js` 按 `themes.valid` 校验存量 `appTheme`，命中不了就静默回落 `bubble`，不做迁移提示。UI-21 删除 `ink`（墨白）后，老用户存在 `appTheme='ink'` 会看到页面变成浮光絮语 —— 这是**有意行为**，不是数据损坏；不要为此加 localStorage 改写逻辑。
 - **主题来源可追溯**：若配色/形状来自 StyleKit（`stylekit_search_styles` / `get_style` 的 tokens + brief），令牌值必须与来源一致，不得自造色值；偏离要写成注释说明。
-- **浮光絮语的调色口径（UI-23）**：这是**自建配色**（不走 StyleKit），所有值都按 §2.1 的合成口径实测过。边界有四条 —— ① `--accent` 必须留 `#337ea9`（`tools/pwa.mjs` 有 golden 断言、`manifest.json` 的 `theme_color` 与 `tools/generate-icons.py` 的图标基色都依赖它），暖金只走 `--title-gold` / `--gold-text*` / `--c2`；② `--notion-gray` 改成任何值都必须同步 `manifest.json` 的 `background_color`，否则 pwa 断言失败；③ 金色当字 / 当图标是两个不同档位：标题金 `#96681a`（象牙底 4.58:1，正文阈值也过）与图标金 `#a9781f`（12% 自底色块上 3.40:1），原来的 `#d4af37` 只有 1.97:1，不能承任何前景信息；④ **标题不走金属渐变**（UI-23b）：三停 `#6b4f12 → #b4832a → #6b4f12` 在大字上会横穿一段橄榄金，配合 `titleShine` 的 200% 位移会读成"褪色金属"。`--title-gradient` 仍保留 gradient 写法（`background-clip: text` 依赖它），但两端同色即实色，`[data-theme='bubble'] .dynamic-title` 也关掉了流动动画；list / clay 的渐变标题不受影响。
+- **浮光絮语的调色口径（UI-23）**：这是**自建配色**（不走 StyleKit），所有值都按 §2.1 的合成口径实测过。边界有四条 —— ① `--accent` 必须留 `#337ea9`（断网离线回归用 computed `--accent` 判定 CSS 确实来自缓存，图标基色也取它；但**不再**充当 `theme_color`，浏览器界面色改由 `--meta-bg` 承担）；暖金只走 `--title-gold` / `--gold-text*` / `--c2`；② `--notion-gray` 改成任何值都必须同步 `manifest.json` 的 `background_color`，否则 pwa 断言失败；③ 金色当字 / 当图标是两个不同档位：标题金 `#96681a`（象牙底 4.58:1，正文阈值也过）与图标金 `#a9781f`（12% 自底色块上 3.40:1），原来的 `#d4af37` 只有 1.97:1，不能承任何前景信息；④ **标题不走金属渐变**（UI-23b）：三停 `#6b4f12 → #b4832a → #6b4f12` 在大字上会横穿一段橄榄金，配合 `titleShine` 的 200% 位移会读成"褪色金属"。`--title-gradient` 仍保留 gradient 写法（`background-clip: text` 依赖它），但两端同色即实色，`[data-theme='bubble'] .dynamic-title` 也关掉了流动动画；list / clay 的渐变标题不受影响。
 - **StyleKit `lint` 在原生 CSS 上不适用**：它按 Tailwind class token 校验，本项目无 Tailwind，会返回 `Status: inconclusive · No statically readable class tokens`。此时不要口头宣称「符合风格」，改用 computed style 取证（`border-*-width` / `border-radius` / `box-shadow` / `backdrop-filter` / `transform` / 字重 / 动画名）逐条对照该风格的 brief。
 - **`rounded-none` 风格必须全量归零**：野兽派第一轮只覆盖主卡/按钮/顶栏/菜单容器，结果菜单 hover 仍是薄荷半透明圆角条、回执卡与冷却条仍是圆角、toast 仍是毛玻璃。第二轮改成 `[data-theme='brutal'] * { border-radius: 0 !important }` + 逐类硬边化（弹层、toast、回执卡、表单、语言菜单、onboarding）。**新增任何组件后要按这条复查**：`border-radius` > 0、`box-shadow` 模糊半径 > 0、`backdrop-filter` ≠ none，三者都应为 0/0/none。例外只有菜单里的主题缩略图 `.theme-swatch` 内部 SVG —— 那是**被预览主题自己的形制**，属内容而非装饰。
 

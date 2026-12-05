@@ -115,6 +115,15 @@ export const TRANSLATIONS = {
             entry: '看 30 秒介绍',
             title: '30 秒看懂 Call Me'
         },
+        install: {
+            entry: '安装到桌面',
+            title: '安装到桌面',
+            lead: '装到桌面后是独立窗口，离线也能打开，图标不再是一张网页截图。',
+            step1: '点 Safari 底部的「分享」按钮',
+            step2: '在列表里选「添加到主屏幕」',
+            step3: '点右上角「添加」，回到桌面启动',
+            note: '图标还是旧的？先删掉主屏上的旧图标，再从 Safari 重新添加一次 —— iOS 会缓存主屏图标，不删就不会更新。'
+        },
         password: {
             title: '🔐 访问验证',
             label: '请输入访问密码',
@@ -256,6 +265,15 @@ export const TRANSLATIONS = {
         introVideo: {
             entry: 'Watch the 30s intro',
             title: 'Call Me in 30 seconds'
+        },
+        install: {
+            entry: 'Install to home screen',
+            title: 'Install to home screen',
+            lead: 'Installed, it opens in its own window and still works offline — and the icon is a real icon, not a screenshot.',
+            step1: 'Tap the Share button at the bottom of Safari',
+            step2: 'Choose "Add to Home Screen"',
+            step3: 'Tap "Add" at the top right, then launch it from the home screen',
+            note: 'Icon still the old one? Delete the old home-screen icon and add it again — iOS caches home-screen icons.'
         },
         password: {
             title: '🔐 Access Verification',
@@ -399,6 +417,15 @@ export const TRANSLATIONS = {
             entry: '30秒の紹介を見る',
             title: '30秒でわかる Call Me'
         },
+        install: {
+            entry: 'ホーム画面に追加',
+            title: 'ホーム画面に追加',
+            lead: '追加すると独立したウィンドウで開き、オフラインでも使えます。アイコンもスクリーンショットではなく専用のものになります。',
+            step1: 'Safari 下部の「共有」ボタンをタップ',
+            step2: 'メニューから「ホーム画面に追加」を選ぶ',
+            step3: '右上の「追加」をタップし、ホーム画面から起動',
+            note: 'アイコンが古いまま？ ホーム画面の古いアイコンを削除してから、Safari でもう一度追加してください（iOS はアイコンをキャッシュします）。'
+        },
         password: {
             title: '🔐 アクセス認証',
             label: 'アクセスメールワードを入力してください',
@@ -540,6 +567,15 @@ export const TRANSLATIONS = {
         introVideo: {
             entry: '30초 소개 보기',
             title: '30초로 보는 Call Me'
+        },
+        install: {
+            entry: '홈 화면에 추가',
+            title: '홈 화면에 추가',
+            lead: '설치하면 독립된 창으로 열리고 오프라인에서도 동작합니다. 아이콘도 화면 캡처가 아닌 전용 아이콘이 됩니다.',
+            step1: 'Safari 하단의 공유 버튼을 탭',
+            step2: '목록에서 "홈 화면에 추가"를 선택',
+            step3: '오른쪽 위 "추가"를 탭한 뒤 홈 화면에서 실행',
+            note: '아이콘이 그대로인가요? 홈 화면의 기존 아이콘을 삭제한 뒤 Safari에서 다시 추가하세요. iOS는 홈 화면 아이콘을 캐시합니다.'
         },
         password: {
             title: '🔐 액세스 인증',

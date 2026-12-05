@@ -42,7 +42,7 @@ export const theme = {
     },
 
     /**
-     * 把主题名写到 `<html data-theme>`。
+     * 把主题名写到 `<html data-theme>`，并同步浏览器界面色。
      *
      * @param {string} name 已归一化的主题名
      */
@@ -52,6 +52,26 @@ export const theme = {
         } catch (e) {
             console.warn('[theme] 无法写入 data-theme:', e);
         }
+        this.syncMetaColor();
+    },
+
+    /**
+     * 让 `<meta name="theme-color">` 跟随主题。
+     *
+     * 为什么要这一步：iOS Safari 与 Android 地址栏读的是这条 meta（不是 manifest 的
+     * theme_color），独立窗口里它同时决定状态栏底色。写死一个值的话，切到粘土拟态
+     * 后状态栏仍然是蓝的，和页面差一整档色。
+     *
+     * 色值**不在 JS 里复制**：读当前主题的 `--meta-bg`（index.css 每个主题定义一份），
+     * 所以换主题只改 CSS。取不到就保持 HTML 里的静态值（= 默认主题），不写空字符串。
+     */
+    syncMetaColor() {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (!meta) return;
+        const color = getComputedStyle(document.documentElement)
+            .getPropertyValue('--meta-bg')
+            .trim();
+        if (color) meta.setAttribute('content', color);
     },
 
     /**

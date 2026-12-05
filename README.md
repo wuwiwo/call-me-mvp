@@ -140,10 +140,14 @@ call-me-mvp/
 
 | 平台 | 操作 | 表现 |
 | --- | --- | --- |
-| Android / 桌面 Chrome | 地址栏右侧「安装」图标，或 ⋮ → 安装应用 | 独立窗口（无地址栏）、启动画面用 `manifest.json` 的主题色 |
-| iOS Safari | 分享 → 添加到主屏幕 | 用 `icons/apple-touch-icon-180.png` 当图标、独立全屏打开、状态栏保持 default（不侵入顶栏） |
+| Android / 桌面 Chrome | ⋯ 菜单 →「安装到桌面」（或地址栏的安装图标） | 独立窗口（无地址栏）、启动画面与状态栏用当前主题的底色 |
+| iOS Safari | ⋯ 菜单 →「安装到桌面」看分步说明，或分享 → 添加到主屏幕 | 专用图标（不再是页面截图）、独立全屏打开、有启动图、状态栏不侵入顶栏 |
 
-> iOS 不读 manifest 的 `display` / `icons`，所以两页 `<head>` 里那组 `apple-mobile-web-app-*` meta 与 `apple-touch-icon` 是必需项，不是冗余；`viewport` 的 `viewport-fit=cover` 与 `css/tokens.css` 的 `--safe-*` 令牌成对存在（横屏刘海、底部 Home 指示条）。改动任一处都会被 `tools/pwa.mjs` 拦住。
+装好之后，⋯ 菜单里的「安装到桌面」会自动消失。
+
+> **图标还是旧的？** iOS 会按站点 URL 缓存主屏图标，删掉旧图标再从 Safari 添加一次即可 —— 详见 [`docs/IOS_INSTALL_CHECKLIST.md`](docs/IOS_INSTALL_CHECKLIST.md)。
+
+> iOS 不读 manifest 的 `display` / `icons`，所以两页 `<head>` 里那组 `apple-mobile-web-app-*` meta、`apple-touch-icon`、`apple-touch-startup-image` 都是必需项，不是冗余；`viewport` 的 `viewport-fit=cover` 与 `css/tokens.css` 的 `--safe-*` 令牌成对存在（横屏刘海、底部 Home 指示条），`<meta name="theme-color">` 随主题切到各自的 `--meta-bg`。改动任一处都会被 `tools/pwa.mjs` 拦住。
 
 ---
 

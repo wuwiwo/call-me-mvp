@@ -350,7 +350,10 @@ for (const [name, html] of [
     ['history.html', historyHtml]
 ]) {
     const scriptIdx = html.indexOf("localStorage.getItem('appTheme')");
-    const cssIdx = html.indexOf('index.css');
+    // 只认真正加载样式表的那个 <link>：注释里提到 index.css 不该算数
+    // （上一版用裸 indexOf('index.css')，head 里加一句注释就能把它骗过去）。
+    // history.html 的属性跨行、路径带 `./`，所以走宽松匹配。
+    const cssIdx = html.search(/<link[^>]*href="(?:\.\/)?index\.css/);
     check(
         `${name} 的 <head> 含防闪内联脚本`,
         scriptIdx !== -1 && /setAttribute\('data-theme'/.test(html)

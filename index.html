@@ -12,13 +12,57 @@
              - status-bar-style 固定 default：black-translucent 会让 fixed 的 `.top-bar`
                钻到状态栏下面，`--topbar-h` 的 72/61/57 三档就得重算，所以刻意不用；
              - theme-color：iOS Safari / Android 地址栏读的是这条 meta，不读 manifest 的
-               theme_color。值必须与 manifest.json 一致（`tools/pwa.mjs` 有断言）。 -->
-        <meta name="theme-color" content="#337ea9" />
+               theme_color。这里的值 = manifest.theme_color = 默认主题（浮光絮语）的页面
+               底色 `--meta-bg`；换主题时 `theme.js` 会把它改成该主题的 `--meta-bg`
+               （色值只有 index.css 一份，JS 不复制）。 -->
+        <meta name="theme-color" content="#faf7f1" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="Call Me" />
-        <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png?v=2026-12-06" />
+        <!-- iOS 启动图（apple-touch-startup-image）：独立窗口启动的那一瞬 iOS 画的是
+             这条 link 指向的静态图，不是 HTML。没有它就只能拿 background_color 铺
+             一块纯色 —— 顶栏与底部安全区没有任何承接，观感就是「白屏一闪」。
+             图片由 `python tools/generate-icons.py` 生成（底色 = manifest 的
+             background_color，中间是主图标图形），media 必须与像素尺寸严格对应，
+             对不上 iOS 就静默回落成纯色。设备的 viewport 尺寸一旦变化（新机型），
+             在这里加一行 + 生成器 SPLASH_DEVICES 加一行即可。 -->
+        <link
+            rel="apple-touch-startup-image"
+            href="icons/splash/splash-750x1334.png"
+            media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)"
+        />
+        <link
+            rel="apple-touch-startup-image"
+            href="icons/splash/splash-828x1792.png"
+            media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)"
+        />
+        <link
+            rel="apple-touch-startup-image"
+            href="icons/splash/splash-1125x2436.png"
+            media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)"
+        />
+        <link
+            rel="apple-touch-startup-image"
+            href="icons/splash/splash-1170x2532.png"
+            media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)"
+        />
+        <link
+            rel="apple-touch-startup-image"
+            href="icons/splash/splash-1179x2556.png"
+            media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)"
+        />
+        <link
+            rel="apple-touch-startup-image"
+            href="icons/splash/splash-1284x2778.png"
+            media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)"
+        />
+        <link
+            rel="apple-touch-startup-image"
+            href="icons/splash/splash-1290x2796.png"
+            media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)"
+        />
         <!-- 主题防闪：ES module 是 defer，等不到它，必须在 CSS 渲染前同步写入 data-theme。
              这里只做「安全形状」校验并原样回写，合法性的唯一来源是 CONFIG.themes.valid，
              由 theme.init() 最终裁定 —— 不在这里复制允许列表，避免两处漂移。
@@ -242,6 +286,17 @@
                             <i class="fas fa-circle-play"></i>
                             <span class="more-item-label" data-i18n="introVideo.entry"
                                 >看 30 秒介绍</span
+                            >
+                        </button>
+
+                        <!-- 安装到桌面（PWA）。iOS 没有 beforeinstallprompt，
+                             点开是「分享 → 添加到主屏幕」的分步说明；Chromium 系
+                             直接调缓存的安装事件。已在独立窗口打开时整项隐藏，
+                             判断在 js/modules/install.js 里（这里只管静态结构）。 -->
+                        <button id="installEntry" class="more-item">
+                            <i class="fas fa-arrow-down-to-line"></i>
+                            <span class="more-item-label" data-i18n="install.entry"
+                                >安装到桌面</span
                             >
                         </button>
                     </div>
@@ -524,6 +579,56 @@
                     >
                         <source src="media/call-me-intro.mp4" type="video/mp4" />
                     </video>
+                </div>
+            </div>
+        </div>
+
+        <!-- 安装说明模态框（预埋节点，由 install.js 开关）。
+             Chromium 召起原生安装条后不会打开它；iOS / 已撤销安装事件的浏览器
+             在这里给「分享 → 添加到主屏幕」的分步说明。
+             步骤文案走 translations.js 的 install.*，列表结构固定三步。 -->
+        <div
+            id="installModal"
+            class="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="installTitle"
+        >
+            <div class="modal-content install-content">
+                <div class="modal-header">
+                    <h2 id="installTitle" data-i18n="install.title">安装到桌面</h2>
+                    <div class="header-actions">
+                        <button
+                            type="button"
+                            class="close-btn"
+                            aria-label="关闭"
+                            data-i18n-aria-label="common.close"
+                        >
+                            &times;
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <p class="install-lead" data-i18n="install.lead">
+                        装到桌面后是一个独立窗口，离线也能打开。
+                    </p>
+                    <ol class="install-steps">
+                        <li class="install-step">
+                            <i class="fas fa-arrow-up-from-bracket install-step-icon" aria-hidden="true"></i>
+                            <span data-i18n="install.step1">点 Safari 底部的「分享」按钮</span>
+                        </li>
+                        <li class="install-step">
+                            <i class="fas fa-square-plus install-step-icon" aria-hidden="true"></i>
+                            <span data-i18n="install.step2">选「添加到主屏幕」</span>
+                        </li>
+                        <li class="install-step">
+                            <i class="fas fa-check install-step-icon" aria-hidden="true"></i>
+                            <span data-i18n="install.step3">点右上角「添加」，回到桌面启动</span>
+                        </li>
+                    </ol>
+                    <p class="install-note" data-i18n="install.note">
+                        图标没更新时：先删掉旧图标，再从 Safari 重新添加一次（iOS 会缓存主屏图标）。
+                    </p>
                 </div>
             </div>
         </div>

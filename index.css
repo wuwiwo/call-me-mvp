@@ -4,6 +4,12 @@
     --accent: #337ea9;
     --light: #ffffff;
     --notion-gray: #faf7f1;
+    /* 浏览器界面色（status bar / 地址栏 / 安卓任务卡）：默认主题的页面底色。
+       静态 meta 与 manifest.theme_color 都取这个值，`theme.js` 换主题时改读
+       当前主题的 --meta-bg —— 色值只有这里一份，JS 不复制第二份。
+       约束：必须与 manifest.background_color 同族（启动图底色也用它），
+       不然启动画面会和首帧页面闪一下。 */
+    --meta-bg: #faf7f1;
     --notion-dark-gray: #e7e0d4;
     --notion-text: #37352f;
     --notion-blue: #337ea9;
@@ -2029,6 +2035,13 @@ p.subtitle {
     display: none;
 }
 
+/* `.more-item` 显式写了 `display: flex`（同为一个属性选择器的权重，且规则更靠后），
+   会盖掉 UA 的 `[hidden] { display: none }` —— 装好应用后「安装到桌面」那一项
+   就藏不住。这条必须留在 `.more-item` 之后。 */
+.more-item[hidden] {
+    display: none;
+}
+
 .home-history-head {
     display: flex;
     align-items: center;
@@ -2097,6 +2110,8 @@ p.subtitle {
 /* ===== [data-theme="list"]：按钮列表主题 =====
    只覆盖令牌 + 少量结构性规则，DOM 结构一律不动。 */
 [data-theme='list'] {
+    /* 浏览器界面色：白色顶栏 + 象牙纸页面 */
+    --meta-bg: #faf7f1;
     /* ④ 标题尺度：36px 左对齐 + 薄荷青绿渐变 */
     --title-size: 2.25rem;
     --title-align: left;
@@ -2312,6 +2327,8 @@ p.subtitle {
    无渐变、无半透明淡化、hover 加大阴影并左上位移、active 位移量 = 阴影像素（压平）。
    实现上只覆盖主题轴令牌 + 少量结构规则，DOM 不动。 */
 [data-theme='brutal'] {
+    /* 浏览器界面色：纯白底 + 纯黑边框，状态栏也走白 */
+    --meta-bg: #ffffff;
     --title-size: 2.875rem;
     --title-align: left;
     /* 禁止渐变：两端同色即纯黑 */
@@ -2742,6 +2759,9 @@ p.subtitle {
    对比度：深梅 #7c3f58 在奶油 6.92:1 / 白 7.68:1 / 粉 4.55:1 / 薄荷 6.00:1 / 柠檬 5.33:1 / 天蓝 5.80:1，
    都过 AA 正文；薰衣草 #c4b5fd 只有 4.15:1，只做图标块不用来承字。 */
 [data-theme='clay'] {
+    /* 浏览器界面色：对角渐变的**起点**（奶油），状态栏与启动底色同调，
+       不会出现「蓝状态栏 + 奶油页面」的断层 */
+    --meta-bg: #fef3c7;
     /* 页面：奶油→粉→薰衣草的柔和对角渐变（brief: bg-gradient-to-br from-amber-100 via-pink-100 to-purple-100） */
     --bg-glow-a: transparent;
     --bg-glow-b: transparent;
@@ -3692,4 +3712,52 @@ body.home-page .container {
     aspect-ratio: 16 / 9;
     object-fit: contain;
     background: #000;
+}
+
+/* ── 安装引导模态框（⋮ 菜单 → 安装到桌面） ────────────────────────────
+   只在「没装过 / 是 iOS」时才有意义：Chromium 会先召起原生安装条，
+   召不起来（iOS、已撤销事件、或用户之前拒绝过）才打开这张卡。
+   几何全部复用 .modal-content 的令牌，四个主题不需要单独覆盖。 */
+.install-content {
+    max-width: 420px;
+}
+
+.install-lead {
+    margin: 0 0 var(--space-4);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+}
+
+.install-steps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    /* 用图标 + 序号代替 <ol> 的默认圆点：三个步骤的图标各自表达动作 */
+    list-style: none;
+}
+
+.install-step {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    font-size: var(--text-md);
+    line-height: var(--leading-base);
+}
+
+.install-step-icon {
+    flex: 0 0 22px;
+    width: 22px;
+    margin-top: 2px;
+    text-align: center;
+    color: var(--color-accent-text);
+}
+
+.install-note {
+    margin: var(--space-4) 0 0;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-relaxed);
 }

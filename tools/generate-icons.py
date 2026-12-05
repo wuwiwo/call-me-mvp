@@ -277,10 +277,11 @@ def render(size, maskable=False, apple=False, variant="ripple"):
     return buf
 
 
-def write_png(path, size, pixels):
-    stride = size * 4
+def write_png(path, width, height, pixels):
+    """写 8bit RGBA PNG。width/height 分开传：启动图不是正方形。"""
+    stride = width * 4
     raw = bytearray()
-    for y in range(size):
+    for y in range(height):
         raw.append(0)  # filter type 0（None）
         raw += pixels[y * stride : (y + 1) * stride]
 
@@ -292,7 +293,7 @@ def write_png(path, size, pixels):
             + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
         )
 
-    ihdr = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
     blob = (
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", ihdr)
@@ -304,26 +305,172 @@ def write_png(path, size, pixels):
     return len(blob)
 
 
+# ── iOS 启动图（apple-touch-startup-image） ─────────────────────────────────
+# iOS 在**独立窗口启动的那一瞬间**画的是这里给的静态图，不是 HTML ——
+# 没有它就只能拿 background_color 铺一块纯色（底部/顶部没有任何承接，观感上是
+# 「白屏一闪」）。图由启动图自己承担：底色 = manifest.background_color 的象牙纸，
+# 中间是主方案图形，切到 App 后第一帧的页面底色与它同色，视觉上连成一片。
+
+PAPER_BG = (0xFA, 0xF7, 0xF1)  # --notion-gray，与 manifest.background_color 一致
+
+# (宽, 高, CSS 宽, CSS 高, dpr)：iPhone 竖屏常见规格。
+# media 查询必须与像素尺寸严格对应，否则 iOS 找不到匹配项 → 退回纯色。
+SPLASH_DEVICES = [
+    (750, 1334, 375, 667, 2),  # iPhone 6/7/8/SE2/SE3
+    (828, 1792, 414, 896, 2),  # iPhone XR / 11
+    (1125, 2436, 375, 812, 3),  # iPhone X / XS / 11 Pro
+    (1170, 2532, 390, 844, 3),  # iPhone 12 / 13 / 14
+    (1179, 2556, 393, 852, 3),  # iPhone 14 Pro / 15 / 15 Pro
+    (1284, 2778, 428, 926, 3),  # iPhone 12 / 13 Pro Max
+    (1290, 2796, 430, 932, 3),  # iPhone 14 Pro Max / 15 Plus / 15 Pro Max
+]
+
+SPLASH_SS = 3  # 启动图只画中间那块图形，采样可以比图标低一档
+
+
+def placed(shapes, k, cx, cy):
+    """把图形整体放大 k 倍并平移到 (cx, cy)（单位都是「画布宽的倍数」）。
+
+    ⚠️ bbox 必须一起变换：原 bbox 是 0..1 单位方块里的坐标，直接拿去当画布坐标
+    做剔除会把整个图形判成「不命中」，启动图就只剩一块底色。
+    """
+    out = []
+    for test, b in shapes:
+        def make(test=test):
+            def t(x, y):
+                return test(0.5 + (x - cx) / k, 0.5 + (y - cy) / k)
+
+            return t
+
+        out.append(
+            shape(
+                make(),
+                (
+                    cx + (b[0] - 0.5) * k,
+                    cy + (b[1] - 0.5) * k,
+                    cx + (b[2] - 0.5) * k,
+                    cy + (b[3] - 0.5) * k,
+                ),
+            )
+        )
+    return out
+
+
+def render_splash(width, height, variant="signal", mark_ratio=0.34):
+    """返回 RGBA 像素（width×height）。
+
+    坐标统一用「画布宽 = 1」的单位：这样图形是等比缩放的，不会被屏幕长宽比拉扁。
+    """
+    spec = VARIANTS[variant]()
+    extent = spec["extent"]
+    # 图形外接直径 = mark_ratio × 宽 → 放大倍数 k
+    k = (mark_ratio * width / 2.0) / (extent * width)
+    cx, cy = 0.5, (height / width) / 2.0
+
+    layers = []
+    for shapes, color, alpha in spec["layers"]:
+        layers.append((placed(shapes, k, cx, cy), color, alpha))
+
+    # 只扫图形外接矩形（+2px 余量），其余像素直接铺底色 —— 启动图动辄 3.6M 像素，
+    # 全画布超采样会慢到不可接受。
+    r = extent * k
+    x0 = max(0, int((cx - r) * width) - 2)
+    x1 = min(width, int((cx + r) * width) + 3)
+    y0 = max(0, int((cy - r) * width) - 2)
+    y1 = min(height, int((cy + r) * width) + 3)
+
+    buf = bytearray()
+    row = bytes(PAPER_BG) + b"\xff"
+    for _ in range(width):
+        buf += row
+    buf = bytearray(buf * height)
+
+    inv = 1.0 / width  # 采样步长同样按宽度归一
+    step = 1.0 / SPLASH_SS
+    total = SPLASH_SS * SPLASH_SS
+    for py in range(y0, y1):
+        base = py * width * 4
+        for px in range(x0, x1):
+            r0, g0, b0 = PAPER_BG
+            painted = False
+            for shapes, color, alpha in layers:
+                hits = 0
+                for j in range(SPLASH_SS):
+                    sy = (py + (j + 0.5) * step) * inv
+                    for i in range(SPLASH_SS):
+                        sx = (px + (i + 0.5) * step) * inv
+                        for test, b in shapes:
+                            if sx < b[0] or sx > b[2] or sy < b[1] or sy > b[3]:
+                                continue
+                            if test(sx, sy):
+                                hits += 1
+                                break
+                if not hits:
+                    continue
+                # 逐层源覆盖混合（每层单独采样，弧线边缘才是抗锯齿的）
+                a = hits / total * alpha
+                r0 = r0 + (color[0] - r0) * a
+                g0 = g0 + (color[1] - g0) * a
+                b0 = b0 + (color[2] - b0) * a
+                painted = True
+            if not painted:
+                continue
+            i4 = base + px * 4
+            buf[i4] = int(r0 + 0.5)
+            buf[i4 + 1] = int(g0 + 0.5)
+            buf[i4 + 2] = int(b0 + 0.5)
+            buf[i4 + 3] = 255
+    return buf
+
+
+def splash_media(css_w, css_h, dpr):
+    return (
+        f"(device-width: {css_w}px) and (device-height: {css_h}px) "
+        f"and (-webkit-device-pixel-ratio: {dpr})"
+    )
+
+
 def main():
-    ap = argparse.ArgumentParser(description="生成 PWA 图标")
+    ap = argparse.ArgumentParser(description="生成 PWA 图标与 iOS 启动图")
     ap.add_argument("--variant", choices=sorted(VARIANTS), default="signal")
     ap.add_argument("--out", default=None, help="输出目录（默认仓库 icons/）")
+    ap.add_argument("--skip-splash", action="store_true", help="只出图标，不出启动图")
     args = ap.parse_args()
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out_dir = args.out or os.path.join(root, "icons")
     os.makedirs(out_dir, exist_ok=True)
     jobs = [
-        ("icon-192.png", 192, False, False),
-        ("icon-512.png", 512, False, False),
-        ("icon-maskable-512.png", 512, True, False),
+        ("icon-192.png", 192, 192, False, False),
+        ("icon-512.png", 512, 512, False, False),
+        ("icon-maskable-512.png", 512, 512, True, False),
         # iOS 主屏图标：正方形实底，180×180（iPhone @3x 的标准尺寸）
-        ("apple-touch-icon-180.png", 180, False, True),
+        ("apple-touch-icon-180.png", 180, 180, False, True),
     ]
-    for name, size, maskable, apple in jobs:
+    for name, w, h, maskable, apple in jobs:
         path = os.path.join(out_dir, name)
-        n = write_png(path, size, render(size, maskable, apple, args.variant))
-        print(f"{name:24s} {size}x{size}  {n} bytes  [{args.variant}]")
+        n = write_png(path, w, h, render(w, maskable, apple, args.variant))
+        print(f"{name:26s} {w}x{h}  {n} bytes  [{args.variant}]")
+
+    # iOS 的默认探测路径是「页面同级目录 /apple-touch-icon.png」——站点部署在
+    # GitHub Pages 子路径下时它正好落在仓库根。留一份副本，老 Safari 直接命中。
+    root_icon = os.path.join(root, "apple-touch-icon.png")
+    with open(os.path.join(out_dir, "apple-touch-icon-180.png"), "rb") as f:
+        blob = f.read()
+    with open(root_icon, "wb") as f:
+        f.write(blob)
+    print(f"{'apple-touch-icon.png':26s} 180x180  {len(blob)} bytes  (仓库根副本)")
+
+    if args.skip_splash:
+        return
+    splash_dir = os.path.join(out_dir, "splash")
+    os.makedirs(splash_dir, exist_ok=True)
+    for w, h, css_w, css_h, dpr in SPLASH_DEVICES:
+        name = f"splash-{w}x{h}.png"
+        n = write_png(
+            os.path.join(splash_dir, name), w, h, render_splash(w, h, args.variant)
+        )
+        print(f"{'splash/' + name:26s} {w}x{h}  {n} bytes  [{splash_media(css_w, css_h, dpr)}]")
 
 
 if __name__ == "__main__":
