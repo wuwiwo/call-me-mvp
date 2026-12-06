@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <!-- PWA / iOS 主屏安装：与 index.html 同一组标签（两页共用一个 App）。
              逐条理由见 index.html 同位置注释。 -->
-        <meta name="theme-color" content="#faf7f1" />
+        <meta name="theme-color" content="#fef3c7" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -18,11 +18,11 @@
             (function () {
                 try {
                     var raw = localStorage.getItem('appTheme');
-                    if (typeof raw === 'string' && /^[a-zA-Z0-9_-]{1,32}$/.test(raw)) {
-                        document.documentElement.setAttribute('data-theme', raw);
-                    }
+                    var ok = typeof raw === 'string' && /^[a-zA-Z0-9_-]{1,32}$/.test(raw);
+                    // 无存量值 → 默认主题 clay（与 CONFIG.themes.default 同步）
+                    document.documentElement.setAttribute('data-theme', ok ? raw : 'clay');
                 } catch (e) {
-                    /* storage 不可访问（隐私模式等）：保持默认主题 */
+                    /* storage 不可访问（隐私模式等）：保持 :root 的默认外观 */
                 }
             })();
         </script>

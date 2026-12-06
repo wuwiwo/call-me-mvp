@@ -438,7 +438,10 @@ await evalJs(`document.getElementById('closeButtonEdit')?.click(); true`);
 // 3. 主题切换：布局令牌真的变
 // ══════════════════════════════════════════════════════════════
 console.log('\n[3] 主题切换：切到 list 后布局生效');
-await seed('/index.html', { appTheme: null });
+// UI-25：默认主题改成粘土拟态后，这一节仍以**浮光絮语**为基线（它左侧那组
+// 像素断言：圆角 10px、图标 30px、顶栏玻璃底色），所以显式 seed bubble。
+// 「默认主题是谁」由 theme-layer.mjs 单独守。
+await seed('/index.html', { appTheme: 'bubble' });
 
 const LAYOUT = `(() => {
     const btn = document.querySelector('.bubble-container .bubble-btn');
@@ -458,7 +461,7 @@ const LAYOUT = `(() => {
 })()`;
 
 const bubbleLayout = JSON.parse(await evalJs(LAYOUT));
-check('默认主题为 bubble', bubbleLayout.attr === 'bubble', bubbleLayout.attr);
+check('基线主题为 bubble（本节点显式 seed）', bubbleLayout.attr === 'bubble', bubbleLayout.attr);
 
 await evalJs(`document.getElementById('moreToggle').click(); true`);
 await evalJs(`document.querySelector('#morePanel [data-theme-name="list"]').click(); true`);

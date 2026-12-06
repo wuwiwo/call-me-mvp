@@ -89,6 +89,9 @@ export const buttonManager = {
             defaultButtonsArea: document.getElementById('defaultButtonsArea'),
             toggleModeBtn: document.getElementById('layoutSwitch'),
             layoutSwitch: document.getElementById('layoutSwitch'),
+            // UI-25：⋯ 菜单里的同一份控件（设置外侧也能改布局）。弹窗里那份保留，
+            // 两份共用 `this.displayMode`，选中态由 updateModeDisplay() 一起同步。
+            layoutSwitchQuick: document.getElementById('layoutSwitchQuick'),
             buttonsEditArea: document.getElementById('buttonsEditArea')
         };
 
@@ -216,20 +219,26 @@ export const buttonManager = {
         }
 
         // 切换显示模式（UI-23d：分段控件，「默认 / 精简」两个可见选项）
-        const layoutSwitch = document.getElementById('layoutSwitch');
-        if (layoutSwitch) {
+        // UI-25：两份控件（弹窗里的 #layoutSwitch / ⋯ 菜单里的 #layoutSwitchQuick）
+        // 共用同一个处理器，状态仍只有 `this.displayMode` 一处。
+        const bindLayoutSwitch = (id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
             // 移除旧的事件监听（防止重复绑定）
-            layoutSwitch.replaceWith(layoutSwitch.cloneNode(true));
+            el.replaceWith(el.cloneNode(true));
             // 重新获取元素并绑定事件（委托到按钮上，节点重建后无需重绑）
-            document.getElementById('layoutSwitch')?.addEventListener('click', (e) => {
+            document.getElementById(id)?.addEventListener('click', (e) => {
                 const target = e.target instanceof Element ? e.target : null;
                 const btn = target?.closest('[data-mode]');
                 if (!btn) return;
                 e.preventDefault();
+                // 菜单里点分段控件不该顺带把 ⋯ 面板关掉
                 e.stopPropagation();
                 this.setDisplayMode(btn.dataset.mode);
             });
-        }
+        };
+        bindLayoutSwitch('layoutSwitch');
+        bindLayoutSwitch('layoutSwitchQuick');
 
         // 添加自定义按钮
         this.elements.addButton?.addEventListener('click', () => {
@@ -814,11 +823,14 @@ export const buttonManager = {
 
         buttonsArea.classList.toggle('minimal-mode', this.displayMode === 'minimal');
 
-        const layoutSwitch = document.getElementById('layoutSwitch');
-        layoutSwitch?.querySelectorAll('[data-mode]').forEach((btn) => {
-            const on = btn.dataset.mode === this.displayMode;
-            btn.classList.toggle('active', on);
-            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        // UI-25：弹窗里与 ⋯ 菜单里各有一份分段控件，选中态必须一起刷新 ——
+        // 只同步一份会出现「菜单显示精简、打开弹窗却高亮默认」。
+        ['layoutSwitch', 'layoutSwitchQuick'].forEach((id) => {
+            document.getElementById(id)?.querySelectorAll('[data-mode]').forEach((btn) => {
+                const on = btn.dataset.mode === this.displayMode;
+                btn.classList.toggle('active', on);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
         });
     }
 };

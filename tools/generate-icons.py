@@ -311,7 +311,11 @@ def write_png(path, width, height, pixels):
 # 「白屏一闪」）。图由启动图自己承担：底色 = manifest.background_color 的象牙纸，
 # 中间是主方案图形，切到 App 后第一帧的页面底色与它同色，视觉上连成一片。
 
-PAPER_BG = (0xFA, 0xF7, 0xF1)  # --notion-gray，与 manifest.background_color 一致
+# 启动图底色 = 默认主题（粘土拟态）的 `--meta-bg`，也就是它页面渐变的**起点**
+# amber-100，与 manifest.background_color / theme_color 同值。切到 App 后第一帧
+# 的页面左上角就是这个颜色，视觉上连成一片。
+# ⚠️ 默认主题改成别的时候，这里要和 manifest 一起改，否则启动图会与首帧断层。
+PAPER_BG = (0xFE, 0xF3, 0xC7)
 
 # (宽, 高, CSS 宽, CSS 高, dpr)：iPhone 竖屏常见规格。
 # media 查询必须与像素尺寸严格对应，否则 iOS 找不到匹配项 → 退回纯色。
@@ -435,6 +439,7 @@ def main():
     ap.add_argument("--variant", choices=sorted(VARIANTS), default="signal")
     ap.add_argument("--out", default=None, help="输出目录（默认仓库 icons/）")
     ap.add_argument("--skip-splash", action="store_true", help="只出图标，不出启动图")
+    ap.add_argument("--skip-icons", action="store_true", help="只出启动图（改底色时用）")
     args = ap.parse_args()
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -448,18 +453,23 @@ def main():
         ("apple-touch-icon-180.png", 180, 180, False, True),
     ]
     for name, w, h, maskable, apple in jobs:
+        if args.skip_icons:
+            break
         path = os.path.join(out_dir, name)
         n = write_png(path, w, h, render(w, maskable, apple, args.variant))
         print(f"{name:26s} {w}x{h}  {n} bytes  [{args.variant}]")
 
-    # iOS 的默认探测路径是「页面同级目录 /apple-touch-icon.png」——站点部署在
-    # GitHub Pages 子路径下时它正好落在仓库根。留一份副本，老 Safari 直接命中。
-    root_icon = os.path.join(root, "apple-touch-icon.png")
-    with open(os.path.join(out_dir, "apple-touch-icon-180.png"), "rb") as f:
-        blob = f.read()
-    with open(root_icon, "wb") as f:
-        f.write(blob)
-    print(f"{'apple-touch-icon.png':26s} 180x180  {len(blob)} bytes  (仓库根副本)")
+    if args.skip_icons:
+        print("(skip-icons：图标未重新生成，仓库根副本也保持不变)")
+    else:
+        # iOS 的默认探测路径是「页面同级目录 /apple-touch-icon.png」——站点部署在
+        # GitHub Pages 子路径下时它正好落在仓库根。留一份副本，老 Safari 直接命中。
+        root_icon = os.path.join(root, "apple-touch-icon.png")
+        with open(os.path.join(out_dir, "apple-touch-icon-180.png"), "rb") as f:
+            blob = f.read()
+        with open(root_icon, "wb") as f:
+            f.write(blob)
+        print(f"{'apple-touch-icon.png':26s} 180x180  {len(blob)} bytes  (仓库根副本)")
 
     if args.skip_splash:
         return

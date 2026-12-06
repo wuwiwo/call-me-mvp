@@ -39,6 +39,9 @@ export const themeNews = {
     init() {
         const toggle = document.getElementById('moreToggle');
         if (!toggle) return;
+        // UI-25：粘土拟态成了默认主题，「新主题」提示失去对象 —— 配置里 theme 置空
+        // 时整块跳过（不留红点，也不给任何菜单项打 NEW 胶囊）。
+        if (!CONFIG.themeNews.theme) return;
 
         this.toggleEl = toggle;
         this.itemEl = document.querySelector(

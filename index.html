@@ -12,10 +12,10 @@
              - status-bar-style 固定 default：black-translucent 会让 fixed 的 `.top-bar`
                钻到状态栏下面，`--topbar-h` 的 72/61/57 三档就得重算，所以刻意不用；
              - theme-color：iOS Safari / Android 地址栏读的是这条 meta，不读 manifest 的
-               theme_color。这里的值 = manifest.theme_color = 默认主题（浮光絮语）的页面
+               theme_color。这里的值 = manifest.theme_color = 默认主题（粘土拟态）的页面
                底色 `--meta-bg`；换主题时 `theme.js` 会把它改成该主题的 `--meta-bg`
                （色值只有 index.css 一份，JS 不复制）。 -->
-        <meta name="theme-color" content="#faf7f1" />
+        <meta name="theme-color" content="#fef3c7" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -66,14 +66,15 @@
         <!-- 主题防闪：ES module 是 defer，等不到它，必须在 CSS 渲染前同步写入 data-theme。
              这里只做「安全形状」校验并原样回写，合法性的唯一来源是 CONFIG.themes.valid，
              由 theme.init() 最终裁定 —— 不在这里复制允许列表，避免两处漂移。
-             非法值不会命中任何 [data-theme] 选择器，外观等同默认主题，因此不会闪。 -->
+             没有存量值时写**默认主题 clay**：`:root` 令牌集是浮光絮语，不写这一句
+             首帧就是 bubble、随后被 theme.init() 切到 clay，会闪一下。
+             这个兜底值必须与 CONFIG.themes.default 同步。 -->
         <script>
             (function () {
                 try {
                     var raw = localStorage.getItem('appTheme');
-                    if (typeof raw === 'string' && /^[a-zA-Z0-9_-]{1,32}$/.test(raw)) {
-                        document.documentElement.setAttribute('data-theme', raw);
-                    }
+                    var ok = typeof raw === 'string' && /^[a-zA-Z0-9_-]{1,32}$/.test(raw);
+                    document.documentElement.setAttribute('data-theme', ok ? raw : 'clay');
                     // UI-23c：按钮对齐偏好同理防闪。同样只做安全形状校验，
                     // 合法性由 state/align（读 CONFIG.alignment.valid）最终裁定。
                     // UI-24：键名改为 buttonAlign；旧键 titleAlign 仅作**读回退**
@@ -239,6 +240,44 @@
                              `--title-align`，页脚入口也不再被这条设置带走。
                              Human 原话：「对齐设置只修改按钮部分」。 -->
                         <div class="more-section" data-i18n="ui.sectionTitle">界面</div>
+                        <!-- UI-25：布局切换在「设置外侧」也能改 —— 菜单里这一份与
+                             自定义按钮弹窗里的 #layoutSwitch 是同一份状态的两种呈现，
+                             选中态由 buttonManager.updateModeDisplay() 一起同步。
+                             弹窗里那份保留：编辑按钮时顺手就能看布局效果。 -->
+                        <div class="more-setting">
+                            <span
+                                class="more-setting-label"
+                                id="layoutLabelQuick"
+                                data-i18n="ui.layout"
+                                >按钮布局</span
+                            >
+                            <div
+                                class="segmented"
+                                id="layoutSwitchQuick"
+                                role="group"
+                                aria-labelledby="layoutLabelQuick"
+                            >
+                                <button
+                                    type="button"
+                                    class="segmented-btn"
+                                    data-mode="default"
+                                    aria-pressed="true"
+                                    data-i18n="ui.modeDefault"
+                                >
+                                    默认
+                                </button>
+                                <button
+                                    type="button"
+                                    class="segmented-btn"
+                                    data-mode="minimal"
+                                    aria-pressed="false"
+                                    data-i18n="ui.modeMinimal"
+                                >
+                                    精简
+                                </button>
+                            </div>
+                        </div>
+
                         <div class="more-setting">
                             <span class="more-setting-label" id="alignLabel" data-i18n="ui.align"
                                 >按钮对齐</span

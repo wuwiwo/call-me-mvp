@@ -15,7 +15,7 @@ history.css        历史页样式（依赖 index.css 的变量）
 **硬规则**
 
 1. `tokens.css` 必须在 `index.css` **之前**引入（`index.html`、`history.html` 均已如此），`sw.js` 的 `PRECACHE` 也必须包含它。
-2. **颜色 hex 只能写在 `index.css` 的 `:root`**。`tools/pwa.mjs` 从 `index.css` 读取 `--meta-bg`（默认主题块）/ `--notion-gray` 的字面值，与 `manifest.json` 的 `theme_color` / `background_color` 比对；搬到别处会让该断言失效。`tokens.css` 只做语义别名。
+2. **颜色 hex 只能写在 `index.css`**：默认主题（UI-25 起是 `clay`）住在**它自己的 `[data-theme='clay']` 块**，`bubble` 仍住在 `:root`。`tools/pwa.mjs` 先读 `config.js` 的 `themes.default`，再取对应块的 `--meta-bg` 字面值，与 `manifest.json` 的 `theme_color` / `background_color` 比对；把色值搬到别处会让该断言失效。`tokens.css` 只做语义别名。
 3. `z-index` 不令牌化：`tools/components.mjs` 要求 `.more-backdrop` 与 `.top-bar` 是数字且后者更大。
 4. `.container` 的 `max-width: 480px` 是**刻意的手机式卡片**，不是漏写；宽屏不加列。
 
@@ -158,7 +158,9 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 
 > **主题只覆盖「语义角色」，不覆盖基色。** 组件 CSS 一律消费 `--color-accent` / `--color-accent-text` / `--color-accent-soft`（`css/tokens.css` 的语义层），不直接写 `var(--notion-blue)` 这类调色板条目；主题切色因此只需改语义层。粘土拟态只把强调色与文字层级换成深梅/淡彩，没有动 `--notion-blue` 这类基色 —— 一旦主题去改 `--notion-blue`/`--accent`，等于改调色板，下一个主题就会继承到错误的基色。
 >
-> **例外**：`tools/pwa.mjs` 从 `index.css:root` 读取 `--accent` / `--notion-gray` 字面 hex 与 `manifest.json` 比对，这几个基色必须留在 `index.css`，且不能被主题覆盖。
+> **默认主题 = `clay`（UI-25，Human 拍板）。** 它的令牌住在 `[data-theme='clay']` 块里，而 `:root` 仍是 `bubble` 的令牌集 —— 所以两个 html 的 `<head>` 防闪脚本在「没有存量值」时必须**主动写 `data-theme="clay"`**，否则首帧会先按 `:root` 画一遍再被 `theme.init()` 切走（闪一下）。这一行兜底值要与 `CONFIG.themes.default` 同步。连带的三处跟着默认主题走：`manifest.theme_color` / `background_color`（`#fef3c7`，clay 渐变的起点）、两页静态 `<meta name="theme-color">`、`generate-icons.py` 的启动图底色 `PAPER_BG`。
+>
+> **例外**：`tools/pwa.mjs` 从 `index.css` 读取 `--accent` / `--notion-gray` 字面 hex 与 `manifest.json` 比对，这几个基色必须留在 `index.css`，且不能被主题覆盖（`--meta-bg` 的读取则按 `CONFIG.themes.default` 定位主题块）。
 
 新增主题的固定三步（不要改 DOM 结构）：
 

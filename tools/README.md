@@ -46,7 +46,7 @@ node tools/theme-layer.mjs          # S2：40 项断言
 node tools/theme-entry.mjs          # S3：78 项断言
 node tools/components.mjs           # S4：111 项断言
 node tools/pwa.mjs                  # S5：89 项断言（+ iOS 安装层 / 安全区 / 启动图 / 安装引导 / toast 收起态）
-node tools/ui-layout.mjs            # UI-15 版式 + UI-23 设置项 + UI-24 历史时间轴/热力图/buttonAlign 迁移/toast 落点/滚动条：156 项断言
+node tools/ui-layout.mjs            # UI-15 版式 + UI-23 设置项 + UI-24 历史时间轴/热力图/buttonAlign 迁移/toast 落点/滚动条/布局控件外置：159 项断言
 ```
 
 ### 手工反向验证（不进 CI、不进 run-all）

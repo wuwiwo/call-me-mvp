@@ -697,6 +697,81 @@ check(
     JSON.stringify(backDefault)
 );
 
+// ── UI-25：布局控件外置（⋯ 菜单里也能改，弹窗里那份保留）───────────────────
+console.log('\n[5a] 布局控件外置：⋯ 菜单里可直接改，弹窗里仍保留');
+
+const QUICK_STATE = `(() => {
+    const quick = document.getElementById('layoutSwitchQuick');
+    const inMenu = !!quick?.closest('#morePanel');
+    const menuOpen = document.getElementById('morePanel')?.classList.contains('show');
+    const pressed = (id) =>
+        [...document.querySelectorAll('#' + id + ' [data-mode]')].map((b) => [
+            b.dataset.mode,
+            b.getAttribute('aria-pressed')
+        ]);
+    return JSON.stringify({
+        quickInMenu: inMenu,
+        modalSwitchStillThere: !!document.getElementById('layoutSwitch'),
+        modalSwitchInDialog: !!document
+            .getElementById('layoutSwitch')
+            ?.closest('#buttonEditModal'),
+        homeMinimal: document.querySelector('.bubble-container').classList.contains('minimal-mode'),
+        quickPressed: pressed('layoutSwitchQuick'),
+        modalPressed: pressed('layoutSwitch'),
+        menuOpen,
+        stored: localStorage.getItem('buttonDisplayMode')
+    });
+})()`;
+
+await seed('/index.html', { appTheme: 'clay', buttonDisplayMode: 'default' });
+const quickInit = JSON.parse(await evalJs(QUICK_STATE));
+check(
+    '⋯ 菜单里有布局控件（#layoutSwitchQuick 在 #morePanel 内）',
+    quickInit.quickInMenu === true,
+    JSON.stringify(quickInit)
+);
+check(
+    '自定义按钮弹窗里的布局控件仍然保留',
+    quickInit.modalSwitchStillThere === true && quickInit.modalSwitchInDialog === true,
+    JSON.stringify(quickInit)
+);
+
+// 打开菜单 → 点「精简」：首页立刻换布局、菜单不关、两份控件同步
+await evalJs(`document.getElementById('moreToggle').click(); true`);
+await sleep(350);
+await evalJs(`document.querySelector('#layoutSwitchQuick [data-mode="minimal"]').click(); true`);
+await sleep(450);
+const quickMinimal = JSON.parse(await evalJs(QUICK_STATE));
+check(
+    '点菜单里的「精简」→ 首页进 minimal-mode 且存档为 minimal',
+    quickMinimal.homeMinimal === true && quickMinimal.stored === 'minimal',
+    JSON.stringify(quickMinimal)
+);
+check(
+    '两份控件的选中态同步（不会一份精简、一份默认）',
+    quickMinimal.quickPressed.find((p) => p[0] === 'minimal')?.[1] === 'true' &&
+        quickMinimal.modalPressed.find((p) => p[0] === 'minimal')?.[1] === 'true' &&
+        quickMinimal.quickPressed.find((p) => p[0] === 'default')?.[1] === 'false',
+    JSON.stringify({ quick: quickMinimal.quickPressed, modal: quickMinimal.modalPressed })
+);
+check(
+    '在菜单里改布局不会把 ⋯ 面板关掉',
+    quickMinimal.menuOpen === true,
+    JSON.stringify(quickMinimal)
+);
+
+// 归位：菜单里点回「默认」，并关掉菜单
+await evalJs(`document.querySelector('#layoutSwitchQuick [data-mode="default"]').click(); true`);
+await sleep(350);
+const quickBack = JSON.parse(await evalJs(QUICK_STATE));
+check(
+    '在菜单里点回「默认」同样生效',
+    quickBack.homeMinimal === false && quickBack.stored === 'default',
+    JSON.stringify(quickBack)
+);
+await evalJs(`document.getElementById('moreToggle').click(); true`);
+await sleep(350);
+
 // ══════════════════════════════════════════════════════════════
 // 5b. 对齐设置：只作用于按钮（UI-24 契约收窄）
 // ══════════════════════════════════════════════════════════════
@@ -846,9 +921,9 @@ for (const theme of ['bubble', 'list', 'clay', 'brutal']) {
 }
 
 // ══════════════════════════════════════════════════════════════
-// 5b2. 新主题提示：⋯ 红点 + 菜单 NEW 胶囊 + 版本号记忆（UI-23f）
+// 5b2. 新主题提示：UI-25 起已停用（粘土拟态成为默认主题，不再有"新"可言）
 // ══════════════════════════════════════════════════════════════
-console.log('\n[5b2] 新主题提示：红点 / NEW 胶囊 / 版本号记忆');
+console.log('\n[5b2] 新主题提示已停用（默认主题 = 粘土拟态）');
 
 const NEWS_STATE = `(() => {
     const toggle = document.getElementById('moreToggle');
@@ -862,52 +937,27 @@ const NEWS_STATE = `(() => {
     });
 })()`;
 
-// 没看过 → 入口红点 + 该主题行的 NEW 胶囊都出现
+// 就算一次都没看过（甚至留下了旧版本号），也不该再打红点 ——
+// themeNews.theme = null 时 init() 直接 return，整块提示不参与。
 await setViewport(390, 844);
 await seed('/index.html', { appTheme: 'bubble', buttonAlign: 'center', themeNewsSeen: '' });
 const newsFresh = JSON.parse(await evalJs(NEWS_STATE));
 check(
-    '首次进入：⋯ 上有红点，粘土拟态那行有 NEW 胶囊',
-    newsFresh.dot === true && newsFresh.itemNews === true && newsFresh.badgeShown === true,
+    '不再出现「新主题」红点与 NEW 胶囊',
+    newsFresh.dot === false && newsFresh.itemNews === false && newsFresh.badgeShown === false,
     JSON.stringify(newsFresh)
 );
 
-// 打开一次菜单 → 记版本号、红点撤掉；胶囊留到本次关闭
 await evalJs(`document.getElementById('moreToggle').click(); true`);
 await sleep(400);
 const newsOpened = JSON.parse(await evalJs(NEWS_STATE));
 check(
-    '打开菜单即算看过：写入版本号、红点消失，胶囊留到关闭',
-    newsOpened.dot === false && newsOpened.seen === 'clay-v1' && newsOpened.badgeShown === true,
+    '提示停用后打开菜单也不写已读版本号（没有要记的）',
+    newsOpened.seen !== 'clay-v1' && newsOpened.dot === false,
     JSON.stringify(newsOpened)
 );
-
 await evalJs(`document.getElementById('moreToggle').click(); true`);
 await sleep(400);
-const newsClosed = JSON.parse(await evalJs(NEWS_STATE));
-check(
-    '关闭菜单后胶囊也撤掉（提示只活一次打开周期）',
-    newsClosed.itemNews === false && newsClosed.badgeShown === false,
-    JSON.stringify(newsClosed)
-);
-
-// 刷新后不该再打扰
-await seed('/index.html', { appTheme: 'bubble', buttonAlign: 'center', themeNewsSeen: 'clay-v1' });
-const newsSeen = JSON.parse(await evalJs(NEWS_STATE));
-check(
-    '已读版本号匹配：刷新后既无红点也无胶囊',
-    newsSeen.dot === false && newsSeen.itemNews === false && newsSeen.badgeShown === false,
-    JSON.stringify(newsSeen)
-);
-
-// 版本号变化（将来又加主题）必须重新提示一次 —— 用旧版本号模拟
-await seed('/index.html', { appTheme: 'bubble', buttonAlign: 'center', themeNewsSeen: 'clay-v0' });
-const newsOld = JSON.parse(await evalJs(NEWS_STATE));
-check(
-    '旧版本号不算已读：换版本后红点重新出现',
-    newsOld.dot === true && newsOld.badgeShown === true,
-    JSON.stringify(newsOld)
-);
 
 // ══════════════════════════════════════════════════════════════
 // 5c. 主题色卡统一 + 「随机」= 随机挑一个图标（UI-23e）

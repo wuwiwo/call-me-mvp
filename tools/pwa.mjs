@@ -337,25 +337,34 @@ check('scope 是相对路径 "./"', manifest?.scope === './', manifest?.scope);
 
 // theme_color / background_color 必须来自 index.css 的令牌（单一来源纪律）
 const cssRoot = read('index.css');
-const metaBgToken = cssRoot.match(/--meta-bg:\s*(#[0-9a-fA-F]{6})/)?.[1];
-const bgToken = cssRoot.match(/--notion-gray:\s*(#[0-9a-fA-F]{6})/)?.[1];
+const configSrc = read('js/modules/config.js');
+// 默认主题从 config.js 读（UI-25 起是 clay）。它的配色不在 `:root` 里，
+// 而在 `[data-theme='clay']` 块；bubble 例外 —— 它住在 `:root`。
+const defaultTheme = configSrc.match(/themes:\s*\{[\s\S]*?default:\s*'(bubble|list|clay|brutal)'/)?.[1] ?? 'bubble';
+const defaultThemeBlock =
+    defaultTheme === 'bubble'
+        ? cssRoot
+        : (cssRoot.match(new RegExp(`\\[data-theme='${defaultTheme}'\\]\\s*\\{[\\s\\S]*?\\n\\}`))?.[0] ?? '');
+const defaultMetaBg = defaultThemeBlock.match(/--meta-bg:\s*(#[0-9a-fA-F]{6})/)?.[1];
 // PWA S5b：theme_color 从 --accent 改成默认主题的 --meta-bg。
 // 原因：状态栏 / 安卓任务卡 / 启动画面都取这个值，蓝色会在奶油页面上闪一下；
 // 改成页面底色后，启动图与首帧同色。--accent 仍是品牌色（图标、按钮），只是
 // 不再担任「浏览器界面底色」这个角色。
 check(
-    'theme_color = 默认主题的 --meta-bg（与页面底色同调，不再是 --accent）',
+    'theme_color = 默认主题（' + defaultTheme + '）的 --meta-bg',
     typeof manifest?.theme_color === 'string' &&
-        metaBgToken !== undefined &&
-        manifest.theme_color.toLowerCase() === metaBgToken.toLowerCase(),
-    `${manifest?.theme_color} vs ${metaBgToken}`
+        defaultMetaBg !== undefined &&
+        manifest.theme_color.toLowerCase() === defaultMetaBg.toLowerCase(),
+    `${manifest?.theme_color} vs ${defaultMetaBg}`
 );
+// 首帧底色同理跟默认主题走：默认是 bubble 时它等于 --notion-gray，
+// 换成 clay 后是它渐变的起点 #fef3c7 —— 统一按「默认主题的 --meta-bg」判。
 check(
-    'background_color = 令牌 --notion-gray（页面底色）',
+    'background_color = 默认主题的页面底色（--meta-bg）',
     typeof manifest?.background_color === 'string' &&
-        bgToken !== undefined &&
-        manifest.background_color.toLowerCase() === bgToken.toLowerCase(),
-    `${manifest?.background_color} vs ${bgToken}`
+        defaultMetaBg !== undefined &&
+        manifest.background_color.toLowerCase() === defaultMetaBg.toLowerCase(),
+    `${manifest?.background_color} vs ${defaultMetaBg}`
 );
 // 每个主题都要有 --meta-bg：theme.js 换主题时读它写 <meta theme-color>，
 // 缺一个主题就会退回默认值 → 状态栏与页面不同色。

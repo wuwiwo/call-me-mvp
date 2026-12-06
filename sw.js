@@ -15,7 +15,7 @@
  * （新 SW 立即接管，无需等用户关闭所有标签页）。
  */
 
-const CACHE = 'call-me-mvp-v3';
+const CACHE = 'call-me-mvp-v4';
 
 /* 预缓存清单：必须是仓库里真实存在的文件（cache.addAll 任一失败会导致整个 install 失败）。
  * 新增 js 模块后如果忘了加进来也没关系 —— 运行时会按「网络优先 + 运行时缓存」兜底；

@@ -315,7 +315,7 @@ const historySrc = read('js/modules/history.js');
 const indexHtml = read('index.html');
 const historyHtml = read('history.html');
 
-check('config.js 定义 themes.default', /default:\s*'bubble'/.test(configSrc));
+check('config.js 定义 themes.default', /default:\s*'clay'/.test(configSrc));
 check(
     'config.js 定义 themes.valid 含 bubble / list / clay / brutal（UI-21 以粘土拟态替换墨白）',
     /valid:\s*\[\s*'bubble',\s*'list',\s*'clay',\s*'brutal'\s*\]/.test(configSrc)
@@ -377,8 +377,8 @@ await goto(BASE + '/index.html');
 
 await seed('/index.html', { appTheme: null });
 let s = await snap();
-check('无 appTheme → data-theme = bubble', s.attr === 'bubble', JSON.stringify(s));
-check('无 appTheme → state.appTheme = bubble', s.stateTheme === 'bubble');
+check('无 appTheme → data-theme = clay', s.attr === 'clay', JSON.stringify(s));
+check('无 appTheme → state.appTheme = clay', s.stateTheme === 'clay');
 check('data-theme 属性与 dataset 一致', s.attr === s.dataset);
 check('属性非空（防闪脚本或 init 已写入）', s.attr !== null);
 
@@ -390,16 +390,16 @@ check('appTheme=list → getTheme() = list', s.getTheme === 'list');
 
 await seed('/index.html', { appTheme: 'nonexistent' });
 s = await snap();
-check('非法主题名 nonexistent → 回退 bubble', s.attr === 'bubble', JSON.stringify(s));
-check('非法主题名 → state.appTheme 同步为 bubble', s.stateTheme === 'bubble');
+check('非法主题名 nonexistent → 回退 clay', s.attr === 'clay', JSON.stringify(s));
+check('非法主题名 → state.appTheme 同步为 clay', s.stateTheme === 'clay');
 
 await seed('/index.html', { appTheme: '{' });
 s = await snap();
-check('损坏 JSON "{" → 回退 bubble 不崩', s.attr === 'bubble', JSON.stringify(s));
+check('损坏 JSON "{" → 回退 clay 不崩', s.attr === 'clay', JSON.stringify(s));
 
 await seed('/index.html', { appTheme: '{"a":1}' });
 s = await snap();
-check('JSON 对象（非字符串）→ 回退 bubble', s.attr === 'bubble', JSON.stringify(s));
+check('JSON 对象（非字符串）→ 回退 clay', s.attr === 'clay', JSON.stringify(s));
 
 await seed('/index.html', { appTheme: '"list"' });
 s = await snap();
@@ -441,13 +441,13 @@ ret = await evalJs(`(async () => {
     });
 })()`);
 r = JSON.parse(ret);
-check('setTheme("bogus") 回退 bubble', r.ret === 'bubble', JSON.stringify(r));
-check('setTheme("bogus") → data-theme = bubble', r.attr === 'bubble');
-check('setTheme("bogus") → 持久化 bubble', r.stored === 'bubble');
+check('setTheme("bogus") 回退 clay', r.ret === 'clay', JSON.stringify(r));
+check('setTheme("bogus") → data-theme = clay', r.attr === 'clay');
+check('setTheme("bogus") → 持久化 clay', r.stored === 'clay');
 
 await goto(BASE + '/index.html');
 s = await snap();
-check('非法 setTheme 刷新后仍为 bubble', s.attr === 'bubble', JSON.stringify(s));
+check('非法 setTheme 刷新后仍为 clay', s.attr === 'clay', JSON.stringify(s));
 
 console.log('');
 
@@ -458,8 +458,8 @@ console.log('[4] 历史页 history.html：与首页一致');
 
 await seed('/history.html', { appTheme: null });
 s = await snap();
-check('history 无 appTheme → data-theme = bubble', s.attr === 'bubble', JSON.stringify(s));
-check('history state.appTheme = bubble', s.stateTheme === 'bubble');
+check('history 无 appTheme → data-theme = clay', s.attr === 'clay', JSON.stringify(s));
+check('history state.appTheme = clay', s.stateTheme === 'clay');
 
 await seed('/history.html', { appTheme: 'list' });
 s = await snap();
@@ -468,7 +468,7 @@ check('history state.appTheme = list', s.stateTheme === 'list');
 
 await seed('/history.html', { appTheme: 'nonexistent' });
 s = await snap();
-check('history 非法值 → 回退 bubble', s.attr === 'bubble', JSON.stringify(s));
+check('history 非法值 → 回退 clay', s.attr === 'clay', JSON.stringify(s));
 
 // 首页切到 list 后，历史页应读到同一值
 await seed('/index.html', { appTheme: null });

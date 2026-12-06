@@ -37,8 +37,11 @@ export const CONFIG = {
     // **不在 JS 里复制第二份色值**（与 CM-010 的单一来源纪律同源）。
     // `js/modules/theme.js` 只从这里读取默认主题、合法列表与展示名键。
     themes: {
-        default: 'bubble', // bubble = 全宽胶囊气泡列表（意象名「浮光絮语」）
-        valid: ['bubble', 'list', 'clay', 'brutal'], // list = 青笺行；clay = 粘土拟态；brutal = 野兽派
+        // 默认主题 = 粘土拟态（Human 拍板：新用户第一眼就是 clay）。
+        // ⚠️ 改这里必须同时改两个 html 的 <head> 防闪脚本里的兜底值，否则首帧
+        // 会先按 `:root`（浮光絮语）画一遍再跳到 clay，出现一次闪色。
+        default: 'clay', // clay = 粘土拟态；bubble = 全宽胶囊气泡列表（浮光絮语）
+        valid: ['bubble', 'list', 'clay', 'brutal'], // list = 青笺行；brutal = 野兽派
         // ⚠️ 这里的 bubble/list 是**存储值**（写进 localStorage、写进 CSS 选择器），
         // 不改；用户看到的「浮光絮语 / 青笺行」是展示名，走 labelKeys 经 i18n 渲染。
         // LocalStorage key。与 appLanguage / buttonDisplayMode 一致，存**纯字符串**
@@ -80,10 +83,14 @@ export const CONFIG = {
     // `version` 变化即视为「又来新主题」，红点会再出现一次 ——
     // 用版本号而不是布尔值，避免每加一个主题就要清一次 localStorage。
     // 已读记录由 js/modules/themeNews.js 独占写入。
+    //
+    // UI-25：粘土拟态成为默认主题后，它不再是「新主题」——`theme` 置 null 即
+    // 关闭整套提示（themeNews.init() 直接 return，不留红点、不打胶囊）。
+    // 以后再上新主题：把 theme 改成那个名字 + version 换成新版本号即可复活。
     themeNews: {
         storageKey: 'themeNewsSeen',
-        version: 'clay-v1',
-        theme: 'clay'
+        version: 'clay-default-v1',
+        theme: null
     },
 
     // 新手引导配置
