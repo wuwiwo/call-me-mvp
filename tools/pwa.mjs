@@ -593,6 +593,20 @@ check(
     'toast 底距消费 --safe-bottom',
     /bottom:\s*calc\(var\(--safe-bottom\)\s*\+\s*24px\)/.test(cssCore)
 );
+// 收起态必须整块推出视口：下滑量是「自身高度 + 24px + 安全区」。
+// 写死百分比（旧版是 160%）在元素只有 30px 高时差 6px，底部常年露一条白边，
+// 还会用 `pointer-events` 吞掉底部居中的点击。
+const toastRule = cssCore.match(/\n\.notification\s*\{[\s\S]*?\n\}/)?.[0] ?? '';
+check(
+    'toast 收起位移 = 100% + 24px + 安全区（不再写死 160%）',
+    /transform:\s*translate\(-50%,\s*calc\(100%\s*\+\s*var\(--safe-bottom\)\s*\+\s*24px\)\)/.test(
+        toastRule
+    )
+);
+check(
+    'toast 收起态 opacity:0 + pointer-events:none（阴影不会漏出来，也不吞点击）',
+    /opacity:\s*0;/.test(toastRule) && /pointer-events:\s*none;/.test(toastRule)
+);
 check(
     'body 底部内边距叠加 --safe-bottom（长列表末尾不压指示条）',
     /padding-bottom:\s*calc\(20px\s*\+\s*var\(--safe-bottom\)\)/.test(cssCore)
@@ -853,6 +867,49 @@ check(
     'Esc 能关闭安装说明（模态框不是死弹窗）',
     installFlow.closed === true,
     JSON.stringify(installFlow)
+);
+
+// 底部那条白边：toast 收起时不能留半个身位在视口里，也不能占着底部的点击区域。
+// 静态规则在 [1] 段已钉住写法，这里用真实几何复核（后续 media query 覆盖也算数）。
+const toastGeom = await evalJs(`(async () => {
+    const el = document.getElementById('notification');
+    if (!el) return null;
+    el.classList.remove('show');
+    el.textContent = '';
+    await new Promise((r) => setTimeout(r, 450));
+    const rest = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(innerWidth / 2, innerHeight - 2);
+    const restHitSwallowed = !!(hit && (hit === el || el.contains(hit)));
+    el.textContent = '通知已发送';
+    el.classList.add('show');
+    await new Promise((r) => setTimeout(r, 500));
+    const shown = el.getBoundingClientRect();
+    el.classList.remove('show');
+    el.textContent = '';
+    return {
+        vh: innerHeight,
+        restTop: Math.round(rest.top),
+        restBottom: Math.round(rest.bottom),
+        restOpacity: getComputedStyle(el).opacity,
+        restHitSwallowed,
+        shownGap: Math.round(innerHeight - shown.bottom),
+        shownH: Math.round(shown.height)
+    };
+})()`);
+check(
+    'toast 收起时整块在视口外（底部不留白边）',
+    toastGeom !== null && toastGeom.restTop >= toastGeom.vh - 1,
+    JSON.stringify(toastGeom)
+);
+check(
+    'toast 收起时不吞底部居中的点击',
+    toastGeom !== null && toastGeom.restHitSwallowed === false,
+    JSON.stringify(toastGeom)
+);
+check(
+    'toast 展开后离底部仍是 24px（安全区为 0 时）',
+    toastGeom !== null && toastGeom.shownGap === 24 && toastGeom.shownH > 40,
+    JSON.stringify(toastGeom)
 );
 
 // theme-color 跟随主题：换到粘土拟态后 meta 必须变成该主题的 --meta-bg

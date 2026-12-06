@@ -849,9 +849,18 @@ p.subtitle {
     border-radius: var(--radius-sm);
     box-shadow: var(--shadow-lg);
     border: 1px solid var(--overlay-border);
-    /* 只动 Y：X 方向必须保留 -50%（居中靠 translate，不再用 right 定位） */
-    transform: translate(-50%, 160%);
-    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    /* 只动 Y：X 方向必须保留 -50%（居中靠 translate，不再用 right 定位）。
+       收起位置必须「整块推出视口」：`bottom` 是 24px + 安全区，所以下滑量 =
+       自身高度(100%) + 那段距离；早期写死 160%，元素空的时候只有 30px 高，
+       160% = 48px 正好差 6px，于是底部常年露出一条白边（点它还会吞掉点击）。
+       `opacity`/`pointer-events` 一并归零：`--shadow-lg` 的模糊半径比这 6px 更大，
+       只靠位移挡不住边缘的光晕。 */
+    transform: translate(-50%, calc(100% + var(--safe-bottom) + 24px));
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+        opacity 0.2s ease;
     z-index: 1000;
     font-size: var(--text-md);
     font-weight: 500;
@@ -862,6 +871,7 @@ p.subtitle {
 
 .notification.show {
     transform: translate(-50%, 0);
+    opacity: 1;
 }
 
 .notification.sent {

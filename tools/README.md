@@ -45,7 +45,7 @@ node tools/sounds.mjs               # 音频链路 / iOS：34 项断言
 node tools/theme-layer.mjs          # S2：40 项断言
 node tools/theme-entry.mjs          # S3：78 项断言
 node tools/components.mjs           # S4：111 项断言
-node tools/pwa.mjs                  # S5：83 项断言（+ iOS 安装层 / 安全区 / 启动图 / 安装引导）
+node tools/pwa.mjs                  # S5：89 项断言（+ iOS 安装层 / 安全区 / 启动图 / 安装引导 / toast 收起态）
 node tools/ui-layout.mjs            # UI-15 版式 + UI-23 设置项 + UI-24 历史时间轴/热力图/buttonAlign 迁移/toast 落点/滚动条：156 项断言
 ```
 
@@ -121,7 +121,7 @@ npm test            # = node tools/run-all.mjs
 | `theme-layer.mjs`                         | S2：主题层（data-theme + 持久化 + 防闪），40 项断言                                                                                               |
 | `theme-entry.mjs`                         | S3：切换入口（甲顶栏 / ⋯ 菜单 / 新主题布局 / 首页内历史视图），77 项断言                                                                          |
 | `components.mjs`                          | S4：组件化（接口标准化 + 语言下拉 / ⋯ 菜单 / 模态框 / 图标选择器 / 确认对话框行为不变），87 项断言                                                |
-| `pwa.mjs`                                 | S5：PWA 准备（manifest 校验 / SW 注册激活 / **停服真实离线** / JSONBin 不缓存）+ iOS 安装层（apple-touch-icon 实底校验 / apple-* meta / theme-color / 安全区令牌），83 项断言（含启动图 / 安装引导） |
+| `pwa.mjs`                                 | S5：PWA 准备（manifest 校验 / SW 注册激活 / **停服真实离线** / JSONBin 不缓存）+ iOS 安装层（apple-touch-icon 实底校验 / apple-* meta / theme-color / 安全区令牌），89 项断言（含启动图 / 安装引导 / toast 收起态） |
 | `generate-icons.py`                       | S5：PWA 图标生成器（纯标准库光栅化 + 写 PNG；192 / 512 / maskable-512 / apple-touch-icon-180，`python tools/generate-icons.py` 复现 icons/） |
 | `check-worktree.mjs`                      | 环境防护（手动）：检出「已跟踪文件在工作区被删除」，`--fix` 可从 HEAD 恢复                                                                        |
 | `worktree-guard.mjs`（已移至 `scripts/`） | 环境防护（自动）：由 `.githooks/{post-checkout,post-merge,post-commit}` 驱动，自动识别并恢复级联误伤。**不在 `tools/` 下** —— 见下节 GOV-002 说明 |
