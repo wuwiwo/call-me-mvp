@@ -278,7 +278,7 @@ const LANGS = ['zh', 'en', 'ja', 'ko'];
 console.log('─'.repeat(64));
 console.log('T1 翻译表：history 键完整性');
 console.log('─'.repeat(64));
-const REQUIRED = ['pageTitle', 'backTitle', 'clearTitle', 'cleared', 'webhookLabel', 'empty'];
+const REQUIRED = ['pageTitle', 'backTitle', 'clearTitle', 'cleared', 'sendFailedHint', 'empty'];
 const tableLangs = Object.keys(TRANSLATIONS);
 check(
     '支持语言含 zh/en/ja/ko',
@@ -298,29 +298,27 @@ for (const l of LANGS) {
 console.log('\n' + '─'.repeat(64));
 console.log('T2 翻译表：四语言取值互不相同（防止把英文复制到其他语言）');
 console.log('─'.repeat(64));
-// webhookLabel 是技术术语，四语言取值可能相同（en/ja 都用 "Webhook URL"），
-// 因此不纳入"互不相同"检查。改为两条更准确的断言：
-//   1) zh 必须恰好是 "Webhook" —— 这是一条**跨任务兼容约束**：
-//      tools/input-safety.mjs 的 error 行断言把它钉进了期望字符串
-//      （`f.err === \`Webhook: ${...}\``），而该文件不在本任务 SCOPE 内、不能修改。
-//      这里显式锁定，避免以后有人改 zh 取值时静默打红 CM-005。
-//   2) 四语言均非空。
-for (const k of ['pageTitle', 'backTitle', 'clearTitle', 'cleared']) {
+// UI-27：失败行只写本地化的「发送失败」，不再渲染 webhook 地址，
+// 因此 webhookLabel 已从翻译表删除。这里改为钉住新键 sendFailedHint 与
+// 热力图开关文案 heatToggle：两者都必须是四语言各自写出来的，不能复制英文。
+for (const k of ['pageTitle', 'backTitle', 'clearTitle', 'cleared', 'sendFailedHint', 'heatToggle']) {
     const vals = LANGS.map((l) => TRANSLATIONS[l].history[k]);
     const uniq = new Set(vals);
     check(`${k} 四语言取值互不相同`, uniq.size === LANGS.length, JSON.stringify(vals));
 }
 check(
-    "zh.webhookLabel 恰为 'Webhook'（与 CM-005 断言的期望前缀兼容）",
-    TRANSLATIONS.zh.history.webhookLabel === 'Webhook',
-    JSON.stringify(TRANSLATIONS.zh.history.webhookLabel)
+    "zh.history.sendFailedHint 恰为 '未送达，可稍后重试'（失败行文案的唯一来源）",
+    TRANSLATIONS.zh.history.sendFailedHint === '未送达，可稍后重试',
+    JSON.stringify(TRANSLATIONS.zh.history.sendFailedHint)
 );
 check(
-    'webhookLabel 四语言均非空',
-    LANGS.every((l) => {
-        const v = TRANSLATIONS[l].history.webhookLabel;
-        return typeof v === 'string' && v.trim() !== '';
-    }),
+    "zh.history.heatToggle 恰为 '通知热力图'（UI-27 由「近 6 个月」改名）",
+    TRANSLATIONS.zh.history.heatToggle === '通知热力图',
+    JSON.stringify(TRANSLATIONS.zh.history.heatToggle)
+);
+check(
+    '翻译表不再保留 webhookLabel（避免被重新渲染成 Webhook: <url>）',
+    LANGS.every((l) => !('webhookLabel' in (TRANSLATIONS[l].history || {}))),
     JSON.stringify(LANGS.map((l) => TRANSLATIONS[l].history.webhookLabel))
 );
 // golden：钉住少量具体值，避免"语言串位"（如 ja 用了 en 的串）
@@ -397,7 +395,7 @@ async function openHistory({ lang, records } = {}) {
     await goto(BASE + '/history.html');
 }
 
-// 两条基准记录：一条 success、一条 error（error 行会显示 Webhook 标签）
+// 两条基准记录：一条 success、一条 error（error 行显示本地化失败说明，不含 URL）
 const RECORDS = [
     {
         timestamp: '2026-09-19T10:00:00.000Z',
@@ -419,7 +417,7 @@ const RECORDS = [
 
 // ── 四种语言：静态文案 ──
 console.log('\n' + '─'.repeat(64));
-console.log('T3 四种语言：文档标题 / 顶部标题 / 两个按钮 title / 错误 Webhook 标签');
+console.log('T3 四种语言：文档标题 / 顶部标题 / 两个按钮 title / 失败说明');
 console.log('─'.repeat(64));
 await goto(BASE + '/history.html');
 for (const l of LANGS) {
@@ -450,8 +448,13 @@ for (const l of LANGS) {
         JSON.stringify(s.clearTitle)
     );
     check(
-        `${l}: 错误行标签 = ${JSON.stringify(t.webhookLabel)}`,
-        errItem && errItem.error === `${t.webhookLabel}: https://example.com/hook?x=1`,
+        `${l}: 失败行文案 = ${JSON.stringify(t.sendFailedHint)}`,
+        errItem && errItem.error === t.sendFailedHint,
+        JSON.stringify(errItem ? errItem.error : null)
+    );
+    check(
+        `${l}: 失败行不出现 webhook 地址（记录里的 URL 不上屏）`,
+        errItem && !String(errItem.error).includes('http'),
         JSON.stringify(errItem ? errItem.error : null)
     );
 }
@@ -505,7 +508,7 @@ check(
 check('昵称按文本渲染', s.items[0]?.name === '阿珍', String(s.items[0]?.name));
 check('消息按文本渲染', s.items[0]?.message === '早安', String(s.items[0]?.message));
 check('emoji 按文本渲染', s.items[0]?.emoji === '🐟', String(s.items[0]?.emoji));
-check('success 行不显示 Webhook 标签', s.items[0]?.error === null, String(s.items[0]?.error));
+check('success 行不显示失败说明', s.items[0]?.error === null, String(s.items[0]?.error));
 
 // ── 语言回退 ──
 console.log('\n' + '─'.repeat(64));
@@ -625,7 +628,7 @@ console.log('─'.repeat(64));
 const XSS_RECORDS = [
     {
         // 合法 error 状态 + 全部字段带恶意标记：
-        // 用于验证"error 行会显示本地化 Webhook 标签"，且标签后的 URL 仍是纯文本
+        // 用于验证"error 行只显示本地化失败文案"，恶意 webhook 值**不会**被渲染
         timestamp: '2026-09-19T12:00:00.000Z',
         message: '<img src=x onerror="window.__pwned=1">',
         nickname: '<script>window.__pwned=2</script>',
@@ -688,7 +691,7 @@ check(
     xss.classes[1] === 'history-item',
     String(xss.classes[1])
 );
-check('只有合法 error 行出现 Webhook 标签', xss.errorCount === 1, String(xss.errorCount));
+check('只有合法 error 行出现失败说明', xss.errorCount === 1, String(xss.errorCount));
 check(
     '恶意 message 作为字面文本显示',
     xss.message0 === '<img src=x onerror="window.__pwned=1">',
@@ -705,9 +708,8 @@ check(
     JSON.stringify(xss.emoji0)
 );
 check(
-    '恶意 webhook 作为字面文本显示（含本地化标签前缀）',
-    xss.errorText ===
-        `${TRANSLATIONS.zh.history.webhookLabel}: "><img src=x onerror="window.__pwned=4">`,
+    '恶意 webhook 值不进 DOM（失败行只写本地化文案）',
+    xss.errorText === TRANSLATIONS.zh.history.sendFailedHint && !xss.html.includes('__pwned=4'),
     JSON.stringify(xss.errorText)
 );
 check(

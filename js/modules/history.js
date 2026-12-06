@@ -2,7 +2,7 @@
 // /src/modules/history.js
 //
 // 历史记录：**只有时间轴一种呈现**（Human 明确取消列表/时间轴切换）
-// + 近 6 个月活动热力图。
+// + 近 3 个月（13 周）活动热力图。
 //
 // 纪律（沿用 CM-007 与 UI-14 F2）：
 // - 记录内容与回执状态都来自 LocalStorage，属于可控输入 → 一律 createElement +
@@ -27,8 +27,10 @@ const HISTORY_STATUSES = new Set(['success', 'error']);
 // 推出的 tag 种类，永远不来自存储值。
 const HISTORY_RECEIPTS = new Set(['pending', 'read', 'timeout']);
 
-// 热力图覆盖范围：26 周 = 182 天 ≈ 6 个月。
-const HEATMAP_DAYS = 182;
+// 热力图覆盖范围：13 个自然周 ≈ 3 个月（含当周）。
+// 用「周数」而不是「天数」：起点取 12 周前那一周的周一（含当周共 13 列），
+// 列数恒为 13，不会因为跨月天数差异出现 13/14 列抖动。
+const HEATMAP_WEEKS = 13;
 const DAY_MS = 86400000;
 
 // 安全的历史状态取值：非法值返回空串（不产生状态 class）。
@@ -335,8 +337,12 @@ export const history = {
         if (status === 'error') {
             const errorEl = document.createElement('div');
             errorEl.className = 'history-error';
-            // 标签跟随当前语言；URL 本身是用户数据，仍按纯文本写入
-            errorEl.textContent = `${utils.getTranslation('history.webhookLabel')}: ${item.webhook ?? ''}`;
+            // 只写本地化的「未送达，可稍后重试」。**不得**把 `item.webhook`
+            // 渲染到页面上：那是完整 webhook 地址（含 MacroDroid 触发 ID），
+            // 失败时出现「Webhook: https://trigger.macrodroid.com/…」既无助于用户，
+            // 也把长期可复用的触发入口暴露在界面上（UI-27）。
+            // 也刻意不写「发送失败」—— 右上角 tag 已经是这四个字，重复一遍只显得脏。
+            errorEl.textContent = utils.getTranslation('history.sendFailedHint');
             contentEl.appendChild(errorEl);
         }
 
@@ -356,9 +362,9 @@ export const history = {
     },
 
     /**
-     * 近 6 个月热力图。
+     * 近 3 个月（13 周）热力图。
      *
-     * 结构：26 列 × 7 行（每列一周，周一起）。列/行用 CSS grid 排，
+     * 结构：13 列 × 7 行（每列一周，周一起）。列/行用 CSS grid 排，
      * 数据只有 `data-level`（0–4）与 `title`（日期 + 条数），配色全在 CSS，
      * 这样四个主题各自覆盖颜色不用改 JS。
      *
@@ -389,12 +395,13 @@ export const history = {
             return 4;
         };
 
-        // 从今天往回 182 天；起点对齐到周一，末尾补到今天所在周
+        // 13 个自然周：起点 = 12 周前那一周的周一，末尾补到今天所在周
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        const start = new Date(today.getTime() - (HEATMAP_DAYS - 1) * DAY_MS);
-        const startWeekday = (start.getDay() + 6) % 7; // 周一=0
-        const gridStart = new Date(start.getTime() - startWeekday * DAY_MS);
+        const todayWeekday = (today.getDay() + 6) % 7; // 周一=0
+        const gridStart = new Date(
+            today.getTime() - (todayWeekday + (HEATMAP_WEEKS - 1) * 7) * DAY_MS
+        );
 
         const cellsEl = document.createElement('div');
         cellsEl.className = 'heat-grid';

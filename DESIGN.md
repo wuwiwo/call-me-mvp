@@ -216,8 +216,9 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 | --- | --- |
 | 时间轴 | 按**本地日期**分组，组头 = 圆点 + 日期 + 条数，卡片内只显示时刻 `HH:mm`；卡片复用 `.history-item`，**不加视图修饰类**（class 只可能是 `history-item [success\|error]`，`tools/history-language.mjs` 全等断言） |
 | 时间轴几何 | 组与卡片都**不做左缩进**：圆点是组头里的 inline 元素，不是占用一列竖轴。卡片左右沿必须与「返回 / 标题 / 垃圾桶」重合 |
-| 热力图 | 默认收起；26 列 × 7 行（周一起），`span.heat-cell[data-level=0-4]`，配色只在 CSS：`--heat-base` 默认 `--accent`，list 薄荷 / clay 深梅 / brutal 纯黑硬边 |
-| 宽度 | 格子宽度自适应内容盒（`grid-auto-columns: minmax(0,1fr)` + `--heat-max: 420px`）。写死 11px 会让最近 5 周在 390px 屏上被挤出视口 |
+| 热力图 | 开关文案 `history.heatToggle` = **通知热力图**（UI-27 前叫「近 6 个月」）；默认收起；**13 列 × 7 行 = 近 3 个月**（周一起，恒 13 个自然周），`span.heat-cell[data-level=0-4]`，配色只在 CSS：`--heat-base` 默认 `--accent`，list 薄荷 / clay 深梅 / brutal 纯黑硬边 |
+| 宽度 | 格子宽度自适应内容盒（`grid-auto-columns: minmax(0,1fr)` + `--heat-max: 240px`）。写死像素会让最近几周在窄屏被挤出视口 |
+| 失败行 | `_status === 'error'` 的卡片只写本地化「未送达，可稍后重试」（`history.sendFailedHint`），**不显示 webhook 地址**；不写「发送失败」——右上角 tag 已是这四个字（UI-27） |
 | 对齐 | 首页内嵌视图的 `.history-list` 横向内边距归零，卡片左右沿与「返回 / 标题 / 垃圾桶」这一行重合（`tools/ui-layout.mjs` [6b]，容差 0.5px） |
 | 回执 tag | 始终贴卡片右上角：≥601px 是网格第三列（static），≤600px 是 `absolute; top/right: 10px`；`pointer-events: none` |
 

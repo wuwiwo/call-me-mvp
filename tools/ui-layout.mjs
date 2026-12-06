@@ -1460,6 +1460,10 @@ const TOOLS_STATE = `(() => {
         heatHidden: heat ? heat.hidden : null,
         heatCells: heat ? heat.querySelectorAll('.heat-cell:not(.heat-cell--legend)').length : 0,
         legend: heat ? heat.querySelectorAll('.heat-cell--legend').length : 0,
+        heatCols: heat
+            ? new Set([...heat.querySelectorAll('.heat-cell:not(.heat-cell--legend)')].map((el) => el.getBoundingClientRect().left)).size
+            : 0,
+        toggleText: toggle ? toggle.textContent.trim() : null,
         expanded: toggle ? toggle.getAttribute('aria-expanded') : null
     });
 })()`;
@@ -1499,9 +1503,19 @@ check(
     JSON.stringify({ hidden: heatState.heatHidden, expanded: heatState.expanded })
 );
 check(
-    '热力图：覆盖近 6 个月（26 周 ≈ 182–189 格）',
-    heatState.heatCells >= 182 && heatState.heatCells <= 189,
+    '热力图：覆盖近 3 个月（13 周 ≈ 85–91 格，恒为 13 列）',
+    heatState.heatCells >= 85 && heatState.heatCells <= 91,
     String(heatState.heatCells)
+);
+check(
+    '热力图开关文案 =「通知热力图」（UI-27 改名，不再写月份）',
+    heatState.toggleText === '通知热力图',
+    JSON.stringify(heatState.toggleText)
+);
+check(
+    '热力图：列数恒为 13（不随跨月天数抖动）',
+    heatState.heatCols === 13,
+    String(heatState.heatCols)
 );
 check('热力图：图例五个档位齐全', heatState.legend === 5, String(heatState.legend));
 

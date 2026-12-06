@@ -33,7 +33,7 @@ export const homeHistory = {
 
         this.elements = dom;
 
-        // 工具行（近 6 个月热力图）由 history 托管状态：
+        // 工具行（近 3 个月「通知热力图」）由 history 托管状态：
         // 这里只把节点交过去，不复制第二套热力图开关状态。
         history.attachTools({
             list: dom.list,

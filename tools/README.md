@@ -707,7 +707,7 @@ FAIL  责任者提供 restore / startFromNow 接口 -> countdown.restore is not 
 | 语言来源             | `history.js` 在 `init()` 里调用 `language.init()` —— 读取 `appLanguage`、校验是否受支持、落到 `state.currentLang`                                                                                       |
 | 查找翻译             | 沿用 `utils.getTranslation()`（读的正是首页那份 `state.currentLang`），不建第二张表                                                                                                                     |
 | `language.js` 的改动 | **只加元素存在性判断**（`init(domElements = {})` + 各方法守卫）。历史页没有语言切换控件，而 `bindEvents()` 注册的全局 click 监听会调用 `hideLanguageMenu()`，不判断就会在历史页任意点击时抛 `TypeError` |
-| 页面文案             | `history.js` 的 `applyPageTexts()` 覆盖文档标题 / 顶部标题 / 返回按钮 title / 清除按钮 title；空状态与 Webhook 标签在 `render()` 内、清除 toast 在 `clear()` 内                                         |
+| 页面文案             | `history.js` 的 `applyPageTexts()` 覆盖文档标题 / 顶部标题 / 返回按钮 title / 清除按钮 title；空状态与失败行文案在 `render()` 内、清除 toast 在 `clear()` 内                                         |
 
 **新增翻译键**（`history.*`，四语言齐全）：
 
@@ -717,13 +717,11 @@ FAIL  责任者提供 restore / startFromNow 接口 -> countdown.restore is not 
 | `backTitle`    | 返回           | Back                 | 戻る               | 뒤로                |
 | `clearTitle`   | 清除记录       | Clear records        | 記録を消去         | 기록 지우기         |
 | `cleared`      | 历史记录已清除 | History cleared      | 履歴を消去しました | 기록이 지워졌습니다 |
-| `webhookLabel` | Webhook        | Webhook URL          | Webhook URL        | Webhook 주소        |
+| `sendFailedHint` | 未送达，可稍后重试 | Not delivered — retry later | 未達です。後で再試行してください | 전달되지 않았습니다. 나중에 다시 시도하세요 |
 
-> ⚠️ **`zh.webhookLabel` 必须保持 `Webhook`** —— 这是一条**跨任务兼容约束**：
-> `tools/input-safety.mjs:1024`（CM-005）把 `Webhook: ` 这个前缀钉进了期望字符串
-> （`f.err === \`Webhook: ${...}\``）。该文件不在 CM-007 的 SCOPE 内、未作修改，
-因此 zh 取值不能改。若将来要把它改成「Webhook 地址」一类更具体的说法，
-必须同时更新 `input-safety.mjs`的那条断言。`history-language.mjs` 已把这条约束写成显式断言，避免以后被静默改坏。
+> **UI-27 起 `webhookLabel` 已删除**：失败行不再渲染 `Webhook: <url>`（会把完整触发地址
+> 暴露在界面上），只写 `history.sendFailedHint`（「未送达，可稍后重试」）。旧的 `/Webhook/` 前缀断言已全部改成
+> 「失败行 = 本地化文案且不含 URL」。要恢复该字段时先读 `js/modules/history.js` 的注释。
 
 **观测手法**：
 
@@ -731,17 +729,17 @@ FAIL  责任者提供 restore / startFromNow 接口 -> countdown.restore is not 
    四语言键齐全、四个本地化键取值互不相同（防止把英文串复制到其他语言）、少量 golden 值。
 2. 页面侧读 DOM 实际渲染值，与该语言在表里的值逐项比对；
    回退场景的期望值按既有规则在页面内用 `navigator.language` 现算，不写死。
-3. 历史输入安全单独覆盖：恶意 message/nickname/emoji/webhook 仍只作文本，
-   非法 `_status` 不注入 class，且 `innerHTML` 中不含真实标签。
+3. 历史输入安全单独覆盖：恶意 message/nickname/emoji 仍只作文本，恶意 webhook 值
+   完全不进 DOM（UI-27），非法 `_status` 不注入 class，且 `innerHTML` 中不含真实标签。
 
 **断言分组（107 项）**：
 
 | 场景              | 覆盖                                                                                  |
 | ----------------- | ------------------------------------------------------------------------------------- |
-| T1/T2 翻译表      | 四语言六个键齐全非空；四个本地化键取值互不相同；golden 值；`zh.webhookLabel` 兼容约束 |
-| T3 四语言静态文案 | 文档标题 / 顶部标题 / 返回 title / 清除 title / 错误行 Webhook 标签                   |
+| T1/T2 翻译表      | 四语言六个键齐全非空；取值互不相同；golden 值；`sendFailedHint` / `heatToggle` 定值；`webhookLabel` 已删除 |
+| T3 四语言静态文案 | 文档标题 / 顶部标题 / 返回 title / 清除 title / 失败行文案（不含 URL）                |
 | T4 空状态         | 四语言空状态文本；`notificationHistory` 缺失时同样走空状态                            |
-| T5 记录渲染       | 条数、状态 class、昵称/消息/emoji 文本、success 行不显示 Webhook 标签                 |
+| T5 记录渲染       | 条数、状态 class、昵称/消息/emoji 文本、success 行不显示失败说明                      |
 | T6 语言回退       | 未设置 / 非法 `fr` / 空串 → 按既有规则回退，且不阻断页面                              |
 | T7 清除动作       | 只删 `notificationHistory`（其余 4 个 key 原样）、toast 跟随语言、清除后回到空状态    |
 | T8 输入安全       | `__pwned` 未设置、无注入元素、无 `on*`、非法 class、恶意字段为字面文本                |

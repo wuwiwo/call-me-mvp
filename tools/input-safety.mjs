@@ -967,8 +967,12 @@ await injectAndLoad('history.html', {
     check('恶意 message 以字面文本显示', f.msg === P.imgOnerror, JSON.stringify(f.msg));
     check('恶意 emoji 以字面文本显示', f.emoji === P.svgOnload, JSON.stringify(f.emoji));
     check(
-        '恶意 webhook 以字面文本显示（error 态）',
-        f.err === `Webhook: ${P.attrBreak}`,
+        '恶意 webhook 不上屏（error 行只写本地化失败文案）',
+        typeof f.err === 'string' &&
+            f.err.length > 0 &&
+            !f.err.includes('window.__pwned') &&
+            !/https?:/i.test(f.err) &&
+            !/webhook/i.test(f.err),
         JSON.stringify(f.err)
     );
 }
@@ -1047,7 +1051,7 @@ await injectAndLoad('history.html', {
     const errBlocks = await evalJs(
         `document.querySelectorAll("#historyList .history-error").length`
     );
-    check('仅合法 error 记录显示 Webhook 行（2 条 → 1 条）', errBlocks === 1, String(errBlocks));
+    check('仅合法 error 记录显示失败说明（2 条 → 1 条）', errBlocks === 1, String(errBlocks));
 
     const unknownClass = classes[0];
     check(

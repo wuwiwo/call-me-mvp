@@ -350,8 +350,12 @@ for (const key of NEW_KEYS) {
     check(`新增键 ${key} 四语言取值互不相同`, new Set(values).size === 4, values.join(' / '));
 }
 check(
-    'zh.history.webhookLabel 保持 Webhook（input-safety 钉死）',
-    T.zh.history.webhookLabel === 'Webhook'
+    'zh.history.sendFailedHint 固定为「未送达，可稍后重试」（UI-27 失败行唯一文案）',
+    T.zh.history.sendFailedHint === '未送达，可稍后重试'
+);
+check(
+    '翻译表不再提供 webhookLabel（UI-27 起页面不渲染 webhook 地址）',
+    LANGS.every((l) => !('webhookLabel' in (T[l].history || {})))
 );
 check(
     'translations.js 源码含新增键（防止只改了导入结果）',
@@ -608,13 +612,13 @@ await seed('/index.html', {
 await evalJs(`document.getElementById('historyEntry').click(); true`);
 const items = await evalJs(`document.querySelectorAll('#homeHistoryList .history-item').length`);
 check('内嵌视图渲染出历史条目', items === 2, String(items));
-const webhookText = await evalJs(
+const failedText = await evalJs(
     `document.querySelector('#homeHistoryList .history-error')?.textContent ?? null`
 );
 check(
-    '内嵌视图沿用 zh 的 Webhook 标签',
-    typeof webhookText === 'string' && webhookText.startsWith('Webhook'),
-    String(webhookText)
+    '内嵌视图失败行 = zh 的重试提示，不含 webhook 地址',
+    failedText === T.zh.history.sendFailedHint,
+    String(failedText)
 );
 
 // ══════════════════════════════════════════════════════════════
