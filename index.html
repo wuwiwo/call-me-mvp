@@ -175,63 +175,96 @@
                             主题
                         </div>
 
+                        <!-- UI-26：主题从「四条整行」合并成「一块色卡片组」。
+                             四项仍是四个独立按钮（点一下即切、点完关菜单），只是改成
+                             2×2 网格：手机上一屏放得下，宽屏 240 的下拉里自动退成单列。
+                             每片的语言与其它菜单行一致 —— 20px 图位（色卡）+ 名称 + 选中勾；
+                             状态仍只由 theme.js 的 .active + aria-pressed 推导。 -->
+
                         <!-- UI-23c：主题色卡统一为一套「16×16 迷你卡面」语言 ——
                              同一个外框位置、同一条 1px 发丝描边、同一个强调色条/块，
                              只有圆角、边线粗细与配色随主题变化。
                              这样 4 个图标读起来是一套，而不是四种画风。 -->
-                        <button class="more-item" data-theme-name="bubble">
-                            <span class="theme-swatch" aria-hidden="true">
-                                <svg width="16" height="16" viewBox="0 0 16 16" focusable="false">
-                                    <rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="#FAF7F1" stroke="#C9A15A" stroke-opacity="0.6" />
-                                    <rect x="4.5" y="5" width="7" height="2" rx="1" fill="#96681A" />
-                                    <rect x="4.5" y="9" width="4.5" height="1.6" rx="0.8" fill="#37352F" fill-opacity="0.35" />
-                                </svg>
-                            </span>
-                            <span class="more-item-label" data-i18n="theme.bubble">浮光絮语</span>
-                            <i class="fas fa-check more-item-check"></i>
-                        </button>
+                        <div
+                            class="theme-switch"
+                            id="themeSwitch"
+                            role="group"
+                            aria-labelledby="moreThemeLabel"
+                        >
+                            <button
+                                type="button"
+                                class="more-item theme-option"
+                                data-theme-name="bubble"
+                                aria-pressed="false"
+                            >
+                                <span class="theme-swatch" aria-hidden="true">
+                                    <svg width="16" height="16" viewBox="0 0 16 16" focusable="false">
+                                        <rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="#FAF7F1" stroke="#C9A15A" stroke-opacity="0.6" />
+                                        <rect x="4.5" y="5" width="7" height="2" rx="1" fill="#96681A" />
+                                        <rect x="4.5" y="9" width="4.5" height="1.6" rx="0.8" fill="#37352F" fill-opacity="0.35" />
+                                    </svg>
+                                </span>
+                                <span class="more-item-label" data-i18n="theme.bubble">浮光絮语</span>
+                                <i class="fas fa-check more-item-check" aria-hidden="true"></i>
+                            </button>
 
-                        <button class="more-item" data-theme-name="list">
-                            <span class="theme-swatch" aria-hidden="true">
-                                <svg width="16" height="16" viewBox="0 0 16 16" focusable="false">
-                                    <rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="#F3FBF7" stroke="#0FA480" stroke-opacity="0.45" />
-                                    <rect x="4" y="4.6" width="8" height="2" rx="1" fill="#0FA480" />
-                                    <rect x="4" y="9" width="5.5" height="1.6" rx="0.8" fill="#0BA380" fill-opacity="0.45" />
-                                </svg>
-                            </span>
-                            <span class="more-item-label" data-i18n="theme.list">青笺行</span>
-                            <i class="fas fa-check more-item-check"></i>
-                        </button>
+                            <button
+                                type="button"
+                                class="more-item theme-option"
+                                data-theme-name="list"
+                                aria-pressed="false"
+                            >
+                                <span class="theme-swatch" aria-hidden="true">
+                                    <svg width="16" height="16" viewBox="0 0 16 16" focusable="false">
+                                        <rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="#F3FBF7" stroke="#0FA480" stroke-opacity="0.45" />
+                                        <rect x="4" y="4.6" width="8" height="2" rx="1" fill="#0FA480" />
+                                        <rect x="4" y="9" width="5.5" height="1.6" rx="0.8" fill="#0BA380" fill-opacity="0.45" />
+                                    </svg>
+                                </span>
+                                <span class="more-item-label" data-i18n="theme.list">青笺行</span>
+                                <i class="fas fa-check more-item-check" aria-hidden="true"></i>
+                            </button>
 
-                        <!-- 粘土拟态：同框式，但外框圆角最大（5）、内部是奶油底 + 粉团 + 深梅点 -->
-                        <button class="more-item" data-theme-name="clay">
-                            <span class="theme-swatch" aria-hidden="true">
-                                <svg width="16" height="16" viewBox="0 0 16 16" focusable="false">
-                                    <rect x="1.5" y="1.5" width="13" height="13" rx="5" fill="#FEF3C7" />
-                                    <rect x="3.8" y="3.8" width="8.4" height="8.4" rx="3.6" fill="#F8B4D9" />
-                                    <circle cx="6.4" cy="6.1" r="1.1" fill="#FFFFFF" fill-opacity="0.9" />
-                                    <circle cx="10.4" cy="10" r="1.3" fill="#7C3F58" fill-opacity="0.75" />
-                                </svg>
-                            </span>
-                            <span class="more-item-label" data-i18n="theme.clay">粘土拟态</span>
-                            <!-- 新主题提示（UI-23f）：胶囊由 themeNews.js 切父项 .is-news 显隐，
-                                 默认 display:none —— 文本是给读屏器的，视觉上就是一枚 NEW 标签。 -->
-                            <span class="theme-news-badge">NEW</span>
-                            <i class="fas fa-check more-item-check"></i>
-                        </button>
+                            <!-- 粘土拟态：同框式，但外框圆角最大（5）、内部是奶油底 + 粉团 + 深梅点 -->
+                            <button
+                                type="button"
+                                class="more-item theme-option"
+                                data-theme-name="clay"
+                                aria-pressed="false"
+                            >
+                                <span class="theme-swatch" aria-hidden="true">
+                                    <svg width="16" height="16" viewBox="0 0 16 16" focusable="false">
+                                        <rect x="1.5" y="1.5" width="13" height="13" rx="5" fill="#FEF3C7" />
+                                        <rect x="3.8" y="3.8" width="8.4" height="8.4" rx="3.6" fill="#F8B4D9" />
+                                        <circle cx="6.4" cy="6.1" r="1.1" fill="#FFFFFF" fill-opacity="0.9" />
+                                        <circle cx="10.4" cy="10" r="1.3" fill="#7C3F58" fill-opacity="0.75" />
+                                    </svg>
+                                </span>
+                                <span class="more-item-label" data-i18n="theme.clay">粘土拟态</span>
+                                <!-- 新主题提示（UI-23f）：胶囊由 themeNews.js 切父项 .is-news 显隐，
+                                     默认 display:none —— 文本是给读屏器的，视觉上就是一枚 NEW 标签。 -->
+                                <span class="theme-news-badge">NEW</span>
+                                <i class="fas fa-check more-item-check" aria-hidden="true"></i>
+                            </button>
 
-                        <!-- 野兽派：同框式，但直角 + 2px 黑边 —— 边线粗细本身就是它的语言 -->
-                        <button class="more-item" data-theme-name="brutal">
-                            <span class="theme-swatch" aria-hidden="true">
-                                <svg width="16" height="16" viewBox="0 0 16 16" focusable="false">
-                                    <rect x="1" y="1" width="14" height="14" fill="#FFFFFF" stroke="#000000" stroke-width="2" />
-                                    <rect x="4" y="4" width="5" height="5" fill="#000000" />
-                                    <rect x="10" y="9.5" width="3" height="3" fill="#FF006E" />
-                                </svg>
-                            </span>
-                            <span class="more-item-label" data-i18n="theme.brutal">野兽派</span>
-                            <i class="fas fa-check more-item-check"></i>
-                        </button>
+                            <!-- 野兽派：同框式，但直角 + 2px 黑边 —— 边线粗细本身就是它的语言 -->
+                            <button
+                                type="button"
+                                class="more-item theme-option"
+                                data-theme-name="brutal"
+                                aria-pressed="false"
+                            >
+                                <span class="theme-swatch" aria-hidden="true">
+                                    <svg width="16" height="16" viewBox="0 0 16 16" focusable="false">
+                                        <rect x="1" y="1" width="14" height="14" fill="#FFFFFF" stroke="#000000" stroke-width="2" />
+                                        <rect x="4" y="4" width="5" height="5" fill="#000000" />
+                                        <rect x="10" y="9.5" width="3" height="3" fill="#FF006E" />
+                                    </svg>
+                                </span>
+                                <span class="more-item-label" data-i18n="theme.brutal">野兽派</span>
+                                <i class="fas fa-check more-item-check" aria-hidden="true"></i>
+                            </button>
+                        </div>
 
                         <div class="more-divider"></div>
                         <!-- UI-23c/f → UI-24：对齐方式（居中 / 左对齐）。两个按钮而不是一个开关：
@@ -245,6 +278,7 @@
                              选中态由 buttonManager.updateModeDisplay() 一起同步。
                              弹窗里那份保留：编辑按钮时顺手就能看布局效果。 -->
                         <div class="more-setting">
+                            <i class="fas fa-table-cells-large" aria-hidden="true"></i>
                             <span
                                 class="more-setting-label"
                                 id="layoutLabelQuick"
@@ -279,6 +313,7 @@
                         </div>
 
                         <div class="more-setting">
+                            <i class="fas fa-align-left" aria-hidden="true"></i>
                             <span class="more-setting-label" id="alignLabel" data-i18n="ui.align"
                                 >按钮对齐</span
                             >
@@ -333,7 +368,10 @@
                              直接调缓存的安装事件。已在独立窗口打开时整项隐藏，
                              判断在 js/modules/install.js 里（这里只管静态结构）。 -->
                         <button id="installEntry" class="more-item">
-                            <i class="fas fa-arrow-down-to-line"></i>
+                            <!-- UI-26：原先是 fa-arrow-down-to-line —— Font Awesome 6.4 免费版
+                                 没有这个类（只有 6.5 才加），结果这一行一直空着一个 20px 的图标位。
+                                 fa-download 在 6.4 里存在，语义也对得上「装到桌面」。 -->
+                            <i class="fas fa-download"></i>
                             <span class="more-item-label" data-i18n="install.entry"
                                 >安装到桌面</span
                             >

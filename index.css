@@ -934,6 +934,13 @@ p.subtitle {
     box-shadow: var(--shadow-lg), var(--shadow-inset);
     border: 1px solid var(--glass-border);
     overflow: hidden;
+    /* UI-26：矮视口（横屏手机 / 分屏）下整张卡必须留在视口里 ——
+       卡本身是个 flex 列，header/footer 不缩，只有 body 滚。
+       没有这一条时卡片高度由内容决定（60vh 的 body + 头尾），
+       视口一矮就会被 .modal 的居中外偏，头尾都点不到。 */
+    max-height: calc(100dvh - 2 * var(--space-4));
+    display: flex;
+    flex-direction: column;
 }
 
 .modal-header {
@@ -1017,12 +1024,23 @@ p.subtitle {
     transition: background 0.2s ease;
 }
 
+.modal-header,
+.modal-footer {
+    /* UI-26：卡片变 flex 列后，头尾固定、只有内容区参与收缩 */
+    flex: 0 0 auto;
+}
+
 .modal-body {
     padding: var(--space-5);
+    /* 60vh 仍是"宽松视口下的上限"，但矮视口里必须让位给 header/footer：
+       flex 收缩 + min-height:0 才能把高度压到剩余空间，否则内容被裁掉。 */
     max-height: 60vh;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
     /* iOS 惯性滚动（老版本 Safari 需要显式声明；新版无副作用） */
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
 }
 
 /* 设置行（UI-23c / UI-23d）：左边一句说明，右边一个分段控件。
@@ -1055,14 +1073,50 @@ p.subtitle {
     color: var(--text-faint);
 }
 
-/* 宽屏的 ⋯ 菜单只有 240px（传统下拉的既有宽度），一句标签 + 两个胶囊塞不进一行：
-   「标题对齐」会被挤成两行、胶囊也被压扁。这里让这一行改为上下排列，
-   菜单宽度不动（那是设计稿裁决过的形态）。编辑框里的同类行不受影响。 */
+/* 菜单里的设置行（UI-26）：与 .more-item 同一套行制 ——
+   20px 图标列、14.4px 标签、同一行高（56 / 宽屏 44）。
+   编辑框里的 .edit-setting 不在 #morePanel 内，保持原来的紧凑形制。 */
+#morePanel .more-setting {
+    justify-content: flex-start;
+    gap: var(--space-3);
+    min-height: var(--menu-row-h, 56px);
+    padding: 0 var(--menu-row-pad, 16px);
+}
+
+#morePanel .more-setting > i {
+    width: 20px;
+    flex-shrink: 0;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+#morePanel .more-setting .more-setting-label {
+    font-size: var(--text-md);
+    font-weight: 500;
+    color: var(--notion-text);
+}
+
+#morePanel .more-setting .segmented {
+    margin-left: auto;
+}
+
+/* 宽屏的 ⋯ 菜单只有 240px（传统下拉的既有宽度），「图标 + 标签 + 两个胶囊」
+   一行塞不下（实测溢出 6px：「按钮布局」被挤成两行、胶囊被压扁）。
+   这里让分段控件换到第二行、与标签左沿对齐，菜单宽度不动
+   （那是设计稿裁决过的形态）。编辑框里的同类行不受影响。
+   ⚠️ 选择器必须带 #morePanel：上面那组 `#morePanel .more-setting` 有 id，
+   只写 .more-panel 会被它压住（实测过：flex-wrap 生效、margin-left 不生效）。 */
 @media (min-width: 769px) {
-    .more-panel .more-setting {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 8px;
+    #morePanel .more-setting {
+        flex-wrap: wrap;
+        gap: 8px var(--space-3);
+        min-height: 44px;
+    }
+
+    #morePanel .more-setting .segmented {
+        /* 20px 图标列 + 行内 gap = 标签左沿 */
+        margin-left: calc(20px + var(--space-3));
+        flex: 0 0 auto;
     }
 }
 
@@ -1795,6 +1849,17 @@ p.subtitle {
     box-shadow: 0 12px 32px rgba(55, 53, 47, 0.14);
     padding: 8px 12px 16px;
     z-index: 900;
+    /* UI-26：矮视口下菜单比屏幕还高（375×667 实测整块 704px，底部「介绍 / 安装」
+       两项既看不见也点不到）。面板自己接管滚动，长度上限 = 视口 - 顶栏。 */
+    max-height: calc(100dvh - var(--topbar-h) - 8px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    /* UI-26：菜单行的共用度量。`.more-item` 与 `#morePanel .more-setting`
+       都读这两个值 —— 之前 .more-item 在 ≤480 / ≤360 各缩一次内边距，
+       设置行仍按 16px 排，于是两类的图标 / 标签左沿差 4px。改断点只改这里。 */
+    --menu-row-h: 56px;
+    --menu-row-pad: 16px;
     opacity: 0;
     visibility: hidden;
     transform: translateY(-8px);
@@ -1819,10 +1884,10 @@ p.subtitle {
         border-radius: var(--radius-md);
         padding: var(--space-2);
         box-shadow: var(--shadow-lg);
-    }
-
-    .more-item {
-        min-height: 44px;
+        /* 下拉锚在 ⋯ 按钮下方 20px，可用高度比移动端还少一截 */
+        max-height: calc(100dvh - var(--topbar-h) - 40px);
+        /* 宽屏是紧凑下拉：行高压到 44（内边距沿用 16） */
+        --menu-row-h: 44px;
     }
 }
 
@@ -1837,8 +1902,8 @@ p.subtitle {
     align-items: center;
     gap: var(--space-3);
     width: 100%;
-    min-height: 56px;
-    padding: 0 16px;
+    min-height: var(--menu-row-h, 56px);
+    padding: 0 var(--menu-row-pad, 16px);
     background: none;
     border: none;
     border-radius: var(--radius-md);
@@ -1910,6 +1975,56 @@ p.subtitle {
 
 .more-item.active .more-item-check {
     visibility: visible;
+}
+
+/* ===== 主题选择合并（UI-26）=====
+   四项主题原先各占一条 56px 的整行（合计 224px），390×667 的手机上 ⋯ 菜单
+   直接顶出视口。现在收成一块网格：每片仍是 ≥40px 的完整可点区域，
+   色卡 / 名称 / 勾与其它菜单行同一套语言。
+   minmax(132px, 1fr)：390px 手机两列；宽屏 240px 下拉放不下两列 → 自动单列。 */
+.theme-switch {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+    gap: var(--space-2);
+    padding: 2px 16px 10px;
+}
+
+.theme-switch .theme-option {
+    min-height: 40px;
+    padding: 0 10px;
+    gap: 8px;
+    font-size: var(--text-sm);
+    border: 1px solid transparent;
+    background: var(--surface-subtle);
+}
+
+/* 片内的 hover 不再整片反色（那会让网格读成一堆独立按钮），只描一圈边 */
+.theme-switch .theme-option:hover,
+.theme-switch .theme-option:focus-visible {
+    background: var(--surface-subtle);
+    color: var(--notion-text);
+    border-color: var(--notion-border);
+}
+
+.theme-switch .theme-option.active {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-text);
+    border-color: var(--notion-border);
+}
+
+/* 名称单行：宽屏窄片里宁可省略号，也不许把「浮光絮语」折成两行把行高顶开 */
+.theme-switch .theme-option .more-item-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 野兽派：色片是白底 2px 黑框（与它的菜单行同一套硬边语言），
+   选中片由下面的 .more-item.active 反白块接管 */
+[data-theme='brutal'] .theme-switch .theme-option {
+    border: 2px solid #000000;
+    background: #ffffff;
 }
 
 /* ===== 新主题提示（UI-23f）=====
@@ -2151,6 +2266,11 @@ p.subtitle {
     /* 滚动条拇指（UI-24）：跟着薄荷强调色走 */
     --scrollbar-thumb: rgba(15, 164, 127, 0.28);
     --scrollbar-thumb-hover: rgba(15, 164, 127, 0.5);
+    /* 选中态令牌（UI-26）：菜单里的 .more-item.active 与 ⋯ 菜单的主题色片
+       都读这两个值。青笺行一直没定义它们，于是「选中的那一片」退回 :root
+       的蓝色（薄荷主题里突然一块蓝底）—— 这里按薄荷补上。 */
+    --color-accent-soft: rgba(15, 164, 128, 0.14);
+    --color-accent-text: #0b7f63;
 }
 
 [data-theme='list'] .top-bar {
@@ -2957,7 +3077,8 @@ p.subtitle {
 [data-theme='clay'] .more-item.active {
     background: linear-gradient(180deg, #fce7f3 0%, #f8b4d9 100%);
     color: #7c3f58;
-    font-weight: 800;
+    /* UI-26：这里原先额外加 font-weight: 800 —— 四主题里只有粘土把选中行加粗，
+       同一份菜单在切主题时会「跳字重」。选中态统一交给底色 + 勾选表达。 */
     box-shadow: inset 2px 2px 6px rgba(255, 255, 255, 0.7), inset -2px -2px 6px rgba(219, 112, 147, 0.25);
 }
 
@@ -3312,9 +3433,10 @@ p.subtitle {
         gap: var(--space-2);
     }
 
-    .more-item {
-        min-height: 52px;
-        padding: 0 12px;
+    /* UI-26：行度量收敛到 .more-panel 的两个变量（整行与设置行一起变） */
+    .more-panel {
+        --menu-row-h: 52px;
+        --menu-row-pad: 12px;
     }
 
     .history-entry {
@@ -3357,9 +3479,13 @@ p.subtitle {
         max-width: 34vw;
     }
 
+    /* UI-26：同 480 断点，行度量由 .more-panel 的变量统一持有 */
+    .more-panel {
+        --menu-row-h: 48px;
+        --menu-row-pad: 10px;
+    }
+
     .more-item {
-        min-height: 48px;
-        padding: 0 10px;
         font-size: var(--text-md);
     }
 

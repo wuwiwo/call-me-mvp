@@ -736,6 +736,28 @@ check(
     JSON.stringify(quickInit)
 );
 
+// UI-26：首屏（还没点过任何东西）两份控件就必须画出选中态 ——
+// 之前只有 setDisplayMode / 打开编辑弹窗才调 updateModeDisplay，
+// 刚打开 ⋯ 菜单时「按钮布局」两个胶囊都是未选中，而下一行「按钮对齐」
+// 由 align.js 在初始化时自己画好了（同一块区域一行有选中、一行没有）。
+const bootActive = await evalJs(`(() => {
+    const pick = (id) => document.querySelector('#' + id + ' .segmented-btn.active')?.dataset.mode
+        ?? document.querySelector('#' + id + ' .segmented-btn.active')?.dataset.align
+        ?? null;
+    return JSON.stringify({ quick: pick('layoutSwitchQuick'), modal: pick('layoutSwitch'), align: pick('alignSwitch') });
+})()`);
+const bootActiveState = JSON.parse(bootActive);
+check(
+    '首屏未点选时菜单里的布局控件已高亮当前模式（默认）',
+    bootActiveState.quick === 'default' && bootActiveState.modal === 'default',
+    bootActive
+);
+check(
+    '同一块「界面」区两行的选中态语言一致（对齐行也有高亮）',
+    bootActiveState.align !== null,
+    bootActive
+);
+
 // 打开菜单 → 点「精简」：首页立刻换布局、菜单不关、两份控件同步
 await evalJs(`document.getElementById('moreToggle').click(); true`);
 await sleep(350);
@@ -1041,6 +1063,260 @@ for (const [w, theme] of [
         new Set(icons).size === icons.length,
         JSON.stringify(icons)
     );
+}
+
+// ══════════════════════════════════════════════════════════════
+// 5d. 主题选择合并（UI-26）：四整行 → 一块色片网格
+// ══════════════════════════════════════════════════════════════
+console.log('\n[5d] 主题选择合并成一块色片');
+
+const THEME_MERGE = `(() => {
+    const panel = document.getElementById('morePanel');
+    const group = document.getElementById('themeSwitch');
+    const chips = [...(group?.querySelectorAll('[data-theme-name]') || [])];
+    const rects = chips.map((c) => c.getBoundingClientRect());
+    const active = panel?.querySelector('[data-theme-name].active');
+    return JSON.stringify({
+        groupInPanel: !!group?.closest('#morePanel'),
+        count: chips.length,
+        allInGroup: chips.every((c) => !!c.closest('#themeSwitch')),
+        labels: chips.map((c) => c.querySelector('.more-item-label')?.textContent?.trim() || ''),
+        pressed: chips.map((c) => c.getAttribute('aria-pressed')),
+        activeName: active?.dataset.themeName || null,
+        firstRowCount: rects.filter((r) => Math.abs(r.top - (rects[0]?.top ?? 0)) < 1).length,
+        minH: Math.min(...rects.map((r) => Math.round(r.height))),
+        labelLines: chips.map((c) => c.querySelector('.more-item-label')?.getClientRects().length ?? 0),
+        panelH: Math.round(panel.getBoundingClientRect().height)
+    });
+})()`;
+
+await setViewport(390, 844);
+await seed('/index.html', { appTheme: 'bubble', buttonAlign: 'center' });
+await evalJs(`document.getElementById('moreToggle').click(); true`);
+await sleep(400);
+
+const mergeInit = JSON.parse(await evalJs(THEME_MERGE));
+check(
+    '四项主题收在同一块 #themeSwitch 里（不再各占一整行菜单项）',
+    mergeInit.groupInPanel === true &&
+        mergeInit.count === 4 &&
+        mergeInit.allInGroup === true,
+    JSON.stringify(mergeInit)
+);
+check(
+    '四个主题名都还在（收起 ≠ 只剩色块猜谜）',
+    mergeInit.labels.length === 4 && mergeInit.labels.every((x) => x.length > 0),
+    JSON.stringify(mergeInit.labels)
+);
+check(
+    '390px：色片排成 2 列，每片 ≥40px 高、名称单行不折',
+    mergeInit.firstRowCount === 2 &&
+        mergeInit.minH >= 40 &&
+        mergeInit.labelLines.every((n) => n === 1),
+    JSON.stringify({ firstRow: mergeInit.firstRowCount, minH: mergeInit.minH, lines: mergeInit.labelLines })
+);
+check(
+    '当前主题那片同时是 .active 与 aria-pressed=true（且只有一片）',
+    mergeInit.activeName === 'bubble' &&
+        mergeInit.pressed.filter((p) => p === 'true').length === 1 &&
+        mergeInit.pressed[0] === 'true',
+    JSON.stringify(mergeInit.pressed)
+);
+check(
+    '合并后整块菜单比合并前矮（375×667 实测 704 → 612 以内）',
+    mergeInit.panelH < 640,
+    String(mergeInit.panelH)
+);
+
+// 点色片 = 真的切主题，选中态跟着走（不是只换高亮）
+await evalJs(`document.querySelector('#themeSwitch [data-theme-name="brutal"]').click(); true`);
+await sleep(500);
+const mergeAfter = JSON.parse(await evalJs(THEME_MERGE));
+const mergeThemeAttr = await evalJs(`document.documentElement.getAttribute('data-theme')`);
+check('点色片即切主题（data-theme=brutal）', mergeThemeAttr === 'brutal', String(mergeThemeAttr));
+check(
+    '切换后选中态只落在新的一片上',
+    mergeAfter.activeName === 'brutal' &&
+        mergeAfter.pressed[3] === 'true' &&
+        mergeAfter.pressed.filter((p) => p === 'true').length === 1,
+    JSON.stringify(mergeAfter.pressed)
+);
+
+// ══════════════════════════════════════════════════════════════
+// 5d2. 菜单行格式统一（UI-26）：图位 20px、标签同字号、图标类真的存在
+// ══════════════════════════════════════════════════════════════
+console.log('\n[5d2] 菜单行格式统一：图位 / 字号 / 图标是否真的存在');
+
+const ROW_FORMAT = `(() => {
+    const rows = [...document.querySelectorAll('#morePanel > .more-item, #morePanel > .more-setting')];
+    const out = rows.map((row) => {
+        const icon = row.querySelector('i:first-child, .theme-swatch:first-child');
+        const cls = icon && icon.tagName === 'I' ? icon.className : null;
+        return {
+            id: row.id || (row.querySelector('.more-setting-label')?.textContent || '').trim(),
+            iconW: icon ? +icon.getBoundingClientRect().width.toFixed(1) : null,
+            glyph: cls ? getComputedStyle(icon, '::before').content : null,
+            cls,
+            labelLeft: Math.round(row.querySelector('.more-item-label, .more-setting-label').getBoundingClientRect().left),
+            fontSize: getComputedStyle(row.querySelector('.more-item-label, .more-setting-label')).fontSize
+        };
+    });
+    return JSON.stringify(out);
+})()`;
+await evalJs(`document.getElementById('moreToggle').click(); true`);
+await sleep(350);
+const rowFormat = JSON.parse(await evalJs(ROW_FORMAT));
+check(
+    '每一行的图位都是同一个 20px 列（图标 / 色卡不再各宽各的）',
+    rowFormat.length >= 7 && rowFormat.every((r) => r.iconW === 20),
+    JSON.stringify(rowFormat.map((r) => [r.id, r.iconW]))
+);
+check(
+    '每一行的标签都从同一左沿开始',
+    new Set(rowFormat.map((r) => r.labelLeft)).size === 1,
+    JSON.stringify(rowFormat.map((r) => [r.id, r.labelLeft]))
+);
+check(
+    '每一行的标签字号一致',
+    new Set(rowFormat.map((r) => r.fontSize)).size === 1,
+    JSON.stringify(rowFormat.map((r) => [r.id, r.fontSize]))
+);
+check(
+    '每个 Font Awesome 图标类在加载的样式表里真有字形（安装项不再是空图位）',
+    rowFormat
+        .filter((r) => r.cls)
+        .every((r) => r.glyph && r.glyph !== 'none'),
+    JSON.stringify(rowFormat.map((r) => [r.id, r.cls, r.glyph]))
+);
+
+// ══════════════════════════════════════════════════════════════
+// 5e. ⋯ 菜单在矮屏上自己滚动（内容不再顶出视口）
+// ══════════════════════════════════════════════════════════════
+console.log('\n[5e] ⋯ 菜单矮屏滚动：面板不越界、滚到底能点到最后一项');
+
+for (const [w, h] of [
+    [375, 667],
+    [667, 375]
+]) {
+    await setViewport(w, h);
+    await seed('/index.html', { appTheme: 'clay', buttonAlign: 'center' });
+    await evalJs(`document.getElementById('moreToggle').click(); true`);
+    await sleep(450);
+
+    const menuGeo = JSON.parse(
+        await evalJs(`(() => {
+            const p = document.getElementById('morePanel');
+            const r = p.getBoundingClientRect();
+            const cs = getComputedStyle(p);
+            return JSON.stringify({
+                vh: innerHeight,
+                panelBottom: Math.round(r.bottom),
+                overflowY: cs.overflowY,
+                contentH: p.scrollHeight,
+                boxH: Math.round(p.clientHeight)
+            });
+        })()`)
+    );
+    check(
+        `${w}×${h}：面板底边不越过视口`,
+        menuGeo.panelBottom <= menuGeo.vh,
+        JSON.stringify(menuGeo)
+    );
+    check(
+        `${w}×${h}：超长时由面板自己滚（overflow-y:auto 且确有可滚量）`,
+        menuGeo.overflowY === 'auto' && menuGeo.contentH > menuGeo.boxH,
+        JSON.stringify(menuGeo)
+    );
+
+    await evalJs(`(() => { const p = document.getElementById('morePanel'); p.scrollTop = p.scrollHeight; return true; })()`);
+    await sleep(300);
+    const menuBottom = JSON.parse(
+        await evalJs(`(() => {
+            const p = document.getElementById('morePanel');
+            const lr = document.getElementById('installEntry').getBoundingClientRect();
+            const pr = p.getBoundingClientRect();
+            return JSON.stringify({
+                lastBottom: Math.round(lr.bottom),
+                panelBottom: Math.round(pr.bottom),
+                vh: innerHeight
+            });
+        })()`)
+    );
+    check(
+        `${w}×${h}：滚到底后「安装到桌面」完整落在面板 / 视口内`,
+        menuBottom.lastBottom <= menuBottom.vh &&
+            menuBottom.lastBottom <= menuBottom.panelBottom + 0.5,
+        JSON.stringify(menuBottom)
+    );
+
+    await evalJs(`document.getElementById('moreToggle').click(); true`);
+    await sleep(250);
+}
+
+// ══════════════════════════════════════════════════════════════
+// 5f. 设置弹窗在矮视口里滚动：整卡在视口内、头尾不动、只有内容区滚
+// ══════════════════════════════════════════════════════════════
+console.log('\n[5f] 设置弹窗矮视口：整卡不越界、标题与保存按钮都在、内容区滚');
+
+for (const [w, h] of [
+    [390, 560],
+    [667, 375]
+]) {
+    await setViewport(w, h);
+    await seed('/index.html', { appTheme: 'clay', buttonAlign: 'center' });
+    await evalJs(`document.getElementById('moreToggle').click(); true`);
+    await sleep(300);
+    await evalJs(`document.getElementById('editButtons').click(); true`);
+    await sleep(800);
+
+    const modalGeo = JSON.parse(
+        await evalJs(`(() => {
+            const m = document.getElementById('buttonEditModal');
+            const c = m.querySelector('.modal-content');
+            const b = m.querySelector('.modal-body');
+            const head = m.querySelector('.modal-header');
+            const foot = m.querySelector('.modal-footer');
+            const R = (el) => {
+                const r = el.getBoundingClientRect();
+                return { top: Math.round(r.top), bottom: Math.round(r.bottom) };
+            };
+            return JSON.stringify({
+                vh: innerHeight,
+                shown: getComputedStyle(m).display,
+                content: R(c),
+                head: R(head),
+                body: R(b),
+                foot: R(foot),
+                bodyScrollH: b.scrollHeight,
+                bodyClientH: b.clientHeight,
+                bodyOverflow: getComputedStyle(b).overflowY
+            });
+        })()`)
+    );
+    check(
+        `${w}×${h}：弹窗打开`,
+        modalGeo.shown === 'flex',
+        JSON.stringify(modalGeo.shown)
+    );
+    check(
+        `${w}×${h}：整张卡留在视口内（上沿 ≥0、下沿 ≤ 视口）`,
+        modalGeo.content.top >= 0 && modalGeo.content.bottom <= modalGeo.vh,
+        JSON.stringify(modalGeo.content)
+    );
+    check(
+        `${w}×${h}：标题与底部「保存设置」都在卡内可见`,
+        modalGeo.head.top >= modalGeo.content.top &&
+            modalGeo.foot.bottom <= modalGeo.content.bottom,
+        JSON.stringify({ head: modalGeo.head, foot: modalGeo.foot, content: modalGeo.content })
+    );
+    check(
+        `${w}×${h}：只有内容区滚（body overflow:auto 且确有可滚量）`,
+        modalGeo.bodyOverflow === 'auto' && modalGeo.bodyScrollH > modalGeo.bodyClientH,
+        JSON.stringify({ scrollH: modalGeo.bodyScrollH, clientH: modalGeo.bodyClientH })
+    );
+
+    await evalJs(`document.getElementById('closeButtonEdit').click(); true`);
+    await sleep(350);
 }
 
 // ══════════════════════════════════════════════════════════════

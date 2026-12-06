@@ -158,7 +158,11 @@ export const theme = {
         if (!panel) return;
 
         panel.querySelectorAll('[data-theme-name]').forEach((el) => {
-            el.classList.toggle(ITEM_ACTIVE_CLASS, el.dataset.themeName === state.appTheme);
+            const isActive = el.dataset.themeName === state.appTheme;
+            el.classList.toggle(ITEM_ACTIVE_CLASS, isActive);
+            // UI-26：主题从「四整行」收起成「一块色片」后，选中态只剩底色与勾选两种
+            // 视觉线索。把状态同时交给读屏器 —— 与分段控件（.segmented-btn）同一套语义。
+            el.setAttribute('aria-pressed', String(isActive));
         });
     }
 };

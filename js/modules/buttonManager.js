@@ -105,6 +105,12 @@ export const buttonManager = {
         this.setupEventListeners();
         this.renderButtons();
 
+        // UI-26：首屏就要把两份分段控件的选中态画出来。
+        // 之前只有 setDisplayMode / 打开编辑弹窗时才调 updateModeDisplay ——
+        // 结果是刚打开 ⋯ 菜单时「按钮布局」两个胶囊都是未选中态（对齐那一行
+        // 由 align.js 在初始化时自己画，于是同一块区域里一行有选中、一行没有）。
+        this.updateModeDisplay();
+
         // 验证按钮数量（在渲染后）
         this.validateButtonCount();
 

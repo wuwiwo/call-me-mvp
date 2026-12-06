@@ -189,6 +189,17 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 
 判定口径写成了断言，见 `tools/ui-layout.mjs` 段落 [5c]：色卡必须仍是四块、共用 16×16 画布且都有底板 rect、底板颜色互不相同、野兽派是直角其余带圆角。**换色卡不要只改一处**——颜色要与该主题 `:root` 里的实际令牌对得上。
 
+### 6.1b 主题选择合并成色片（UI-26）
+
+四项主题原先在 ⋯ 菜单里各占一条 56px 的整行（合计 224px），390×667 的手机上整块菜单 704px、直接顶出视口。现在收进 `#themeSwitch` 的一块网格：`repeat(auto-fit, minmax(132px, 1fr))` —— 390px 两列、宽屏 240px 下拉自动退成单列（**不要写死 `repeat(2, 1fr)`，也不要为了宽屏好看去加宽 `.more-panel`**，240 是设计稿裁决值）。
+
+| 部分 | 规则 |
+| --- | --- |
+| 每一片 | `button.more-item.theme-option[data-theme-name]`：16×16 色卡（图位仍占 20px 列）+ 名称 + 选中勾；`min-height: 40px`，名称单行（窄片用省略号，不许折行把行高顶开） |
+| 状态 | 点击语义不变：`theme.js` 的 `setTheme()` 仍是 `appTheme` / `<html data-theme>` 的唯一写入者；`syncMenu()` 同时刷 `.active` 与 `aria-pressed`（只刷一个会出现「高亮对了、读屏器读不到」） |
+| 选中态的语言 | 底色 + 描边 + 勾；**不再靠加粗** —— 粘土拟态原先单独给 `.more-item.active` 加 `font-weight: 800`，同一份菜单切主题会跳字重（UI-26 已删） |
+| 回归 | [5d]（四片同一块、名称齐全、2 列、`aria-pressed` 唯一、点片即切）+ [5c]（色卡几何） |
+
 ### 6.2 界面设置：对齐与布局（UI-23c / UI-23d）
 
 - **按钮对齐**（⋯ 菜单 → 界面的「按钮对齐」）：存储值 `buttonAlign`（`center` / `left`；UI-24 从 `titleAlign` 改名，旧键由 `state.js` 一次性迁移读并保留），唯一写入者是 `js/modules/align.js`，取值只来自 `CONFIG.alignment.valid`。CSS 用 `html[data-align='…']` 覆盖 **`--btn-justify`，且只覆盖它**（UI-24）：标题继续跟主题的 `--title-align`，页脚入口也不再跟着翻 —— Human 原话「对齐设置只修改按钮部分」。`tools/ui-layout.mjs` [5b] 把「标题纹丝不动」写成了四条反向门禁（四主题各一条）+ 三条键名迁移断言，`tools/theme-entry.mjs` 守着「偏好能压过主题的 `--btn-justify`」。防闪在 `index.html` 的 `<head>` 内联脚本里（新键 + 旧键双读），改键名要同步 `config.js` / `state.js` / `<head>` 三处。
