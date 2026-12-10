@@ -1634,6 +1634,46 @@ await sleep(600);
 await evalJs(`document.querySelector('.icon-picker-trigger').click()`);
 await sleep(350);
 
+// ── UI-29：宿主的指针类型不可假设 ──
+// 滚动条接管写在 `@media (pointer: fine)` 里（触控端刻意交给系统浮层条）。
+// 本机 Windows 报 fine；ubuntu runner 的 headless Chrome 报 coarse/none，
+// 于是走系统那一支 = 经典 17px 滚动条，菜单内容盒被吃掉 17px（106px），
+// auto-fill 在 54px 下界下就只剩 1 列 —— CI 因此红了四条，但那是**断言依赖了
+// 宿主机**，不是产品缺陷（真机上 mobile Safari/Chrome 都是覆盖式滚动条）。
+// 做法：先按真实状态测。若不是精确指针，就把 index.css 里那段接管规则**原样**
+// 注入一份（取的是同一份源码，不是复制品），让后面的几何断言落在设计状态上。
+const cssSrc = readFileSync(path.join(ROOT, 'index.css'), 'utf8').replace(/\r\n/g, '\n');
+// 注意：`@media (pointer: fine)` 在文件前部的注释里也出现过一次，所以必须
+// 行首锚定真正的 at-rule，并取到它自己的闭合花括号（块内其余花括号都是缩进的）。
+const sbMatch = cssSrc.match(/^@media \(pointer: fine\) \{\n([\s\S]*?)^\}$/m);
+const sbRules = sbMatch ? sbMatch[1] : '';
+
+const pointerState = JSON.parse(
+    await evalJs(`JSON.stringify({
+        fine: window.matchMedia('(pointer: fine)').matches,
+        coarse: window.matchMedia('(pointer: coarse)').matches,
+        none: window.matchMedia('(pointer: none)').matches
+    })`)
+);
+const pointerBranch = pointerState.fine ? 'fine' : pointerState.coarse ? 'coarse' : pointerState.none ? 'none' : 'other';
+// 手工验证开关：`UI29_FORCE_BRANCH=coarse node tools/ui-layout.mjs` 可以强制走
+// 「非精确指针」那一支，用来在 Windows 上验证注入路径本身（CI 默认就是这一支）。
+const forcedBranch = process.env.UI29_FORCE_BRANCH;
+const effectiveBranch = forcedBranch || pointerBranch;
+if (effectiveBranch !== 'fine') {
+    // 注入同一套接管规则，让测量落在「8px 细拇指」这一支上
+    await evalJs(`(() => {
+        const st = document.createElement('style');
+        st.id = '__sb_scope_injected';
+        st.textContent = ${JSON.stringify(sbRules)};
+        document.head.appendChild(st);
+        const menu = document.querySelector('.icon-picker-menu.show');
+        if (menu) menu.scrollIntoView({ block: 'nearest' });
+        return true;
+    })()`);
+    await sleep(250);
+}
+
 const MENU_GEO = `(() => {
     const menu = document.querySelector('.icon-picker-menu.show');
     const body = document.querySelector('#buttonEditModal .modal-body');
@@ -1658,6 +1698,10 @@ const MENU_GEO = `(() => {
 })()`;
 
 const menuGeo = JSON.parse(await evalJs(MENU_GEO));
+const branchNote =
+    effectiveBranch === 'fine'
+        ? '宿主 pointer: fine'
+        : `宿主 pointer: ${effectiveBranch}，已注入同一套接管规则`;
 check('390px 精简：图标菜单至少 2 列（不再固定 3 列压成竖排）', menuGeo.cols >= 2, JSON.stringify(menuGeo));
 check(
     '390px 精简：「随机图标」单行显示（不换行、不被横向裁切）',
@@ -1670,25 +1714,25 @@ check(
     JSON.stringify(menuGeo)
 );
 check(
-    '滚动条已接管：菜单占用 ≤12px（经典 Windows 滚动条是 15–17px）',
+    `滚动条已接管：菜单占用 ≤12px（经典 Windows 滚动条是 15–17px）—— ${branchNote}`,
     menuGeo.sbW > 0 && menuGeo.sbW <= 12,
     String(menuGeo.sbW)
 );
 check(
-    '本套件跑在精确指针下（说明上面的滚动条断言测的是生效的那一支）',
-    (await evalJs(`window.matchMedia('(pointer: fine)').matches`)) === true,
-    ''
+    '宿主指针类型可判定（fine / coarse / none 三者之一）',
+    ['fine', 'coarse', 'none'].includes(pointerBranch),
+    JSON.stringify(pointerState)
 );
 
 // 静态契约：接管规则必须被 `@media (pointer: fine)` 圈住（触控端交给 iOS 原生浮层条），
 // 且四个主题都提供了拇指令牌 —— 缺一个就会回落成暖黑。
-const cssSrc = readFileSync(path.join(ROOT, 'index.css'), 'utf8');
-const fineBlock = cssSrc.slice(cssSrc.indexOf('@media (pointer: fine)'));
+// UI-29：这里曾用 `indexOf('@media (pointer: fine)')` 找块 —— 它命中的是文件前部
+// **注释里**那句同样的文字，于是 Windows（CRLF，`\n}\n` 找不到 → slice(0,-1) 吞掉
+// 整个文件）假通过、Linux（LF）真失败。改为行首锚定 at-rule + 取块内原文。
 check(
     'CSS 契约：滚动条样式在 @media (pointer: fine) 内接管（触控端不接管）',
-    cssSrc.includes('@media (pointer: fine)') &&
-        fineBlock.slice(0, fineBlock.indexOf('\n}\n')).includes('::-webkit-scrollbar-thumb'),
-    ''
+    !!sbMatch && sbRules.includes('::-webkit-scrollbar-thumb') && sbRules.includes('width: 8px'),
+    `matched=${!!sbMatch}, thumb=${sbRules.includes('::-webkit-scrollbar-thumb')}`
 );
 check(
     'CSS 契约：四主题都定义了 --scrollbar-thumb / --scrollbar-thumb-hover',
