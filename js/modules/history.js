@@ -11,7 +11,7 @@
 //   `history-tag pending|read|failed`；
 // - 分组与热力图只是**渲染方式**，不改存储结构、不引入第二个数据源。
 import { utils } from './utils.js';
-import { readJsonSafe } from './state.js';
+import { state, readJsonSafe } from './state.js';
 import { language } from './language.js';
 import { theme } from './theme.js';
 import { notification } from './notification.js';
@@ -98,8 +98,46 @@ export const history = {
 
         this.bindEvents();
         this.bindHistoryTools();
+        this.bindVisibilitySync();
         this.render();
+        // UI-28：先把本地记录画出来，再对一次账 —— 网络慢不能让历史页白屏。
+        // 命中时 syncReceipts 内部会重绘，把「未回执」改成「已回执」。
+        this.syncReceipts();
         return true;
+    },
+
+    /**
+     * 把未决回执与 JSONBin 对一次账，命中后重绘当前视图（UI-28）。
+     *
+     * 对账本身归 `notification.refreshReceipts()`（回执写入的唯一所有者），
+     * 这里只负责「在历史可见时发起」+「有变化就重画」。
+     *
+     * @returns {Promise<number>} 被推进为 read 的条数
+     */
+    syncReceipts() {
+        return notification
+            .refreshReceipts()
+            .then((changed) => {
+                if (changed > 0) this.render();
+                return changed;
+            })
+            .catch(() => 0);
+    },
+
+    /**
+     * 页面从后台回到前台时补一次对账（UI-28）。
+     *
+     * 手机浏览器常把页面挂起好几天，A 回切时数据早已变化，
+     * 但历史视图不会重新触发 open()。只在「可见」时对账，隐藏时不做无效请求。
+     * 用实例标记守卫，避免 init/attachTools 重复挂监听。
+     */
+    bindVisibilitySync() {
+        if (this._visibilitySyncBound) return;
+        this._visibilitySyncBound = true;
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') this.syncReceipts();
+        });
     },
 
     /**
@@ -158,6 +196,8 @@ export const history = {
         if (!dom) return;
         this.elements = Object.assign({}, this.elements, dom);
         this.bindHistoryTools();
+        // 首页没有 history.init()：回切对账要在挂载工具行时一并接上（UI-28）
+        this.bindVisibilitySync();
     },
 
     /** 展开 / 收起热力图；展开时才计算与渲染（默认隐藏，不做无用功） */
@@ -408,10 +448,14 @@ export const history = {
 
         const t = (key) => utils.getTranslation(key);
         let cursor = new Date(gridStart);
+        let windowTotal = 0;
+        // 每一列（一周）首日的月份，用于上面那行月份刻度（UI-28）
+        const columnMonths = [];
 
         while (cursor <= today) {
             const key = dayKeyOf(cursor.getTime());
             const count = counts.get(key) || 0;
+            windowTotal += count;
 
             const cell = document.createElement('span');
             cell.className = 'heat-cell';
@@ -419,9 +463,40 @@ export const history = {
             cell.dataset.date = key;
             cell.title = `${key} · ${utils.formatString(t('history.heatCount'), { count })}`;
             if (count > 0) cell.dataset.count = String(count);
+            // 今天那一格描一圈边：用户一眼知道右端是"当前"，而不是"数据到这就停了"
+            if (key === dayKeyOf(today.getTime())) cell.dataset.today = '1';
             cellsEl.appendChild(cell);
 
+            // 列内第一天（cursor 恰好是周一，因为 gridStart 已对齐周一）
+            if ((cursor.getTime() - gridStart.getTime()) / DAY_MS % 7 === 0) {
+                columnMonths.push(cursor.getMonth());
+            }
+
             cursor = new Date(cursor.getTime() + DAY_MS);
+        }
+
+        // ── 月份刻度（UI-28）──
+        // 13 列跨约 3 个月，没有刻度就只能自己数格子；这里每组连续同月的列
+        // 合成一个标签（`grid-column: start / span n`），文案走 Intl，四语言自动适配。
+        const monthsEl = document.createElement('div');
+        monthsEl.className = 'heat-months';
+        monthsEl.setAttribute('aria-hidden', 'true');
+
+        const locale =
+            { zh: 'zh-CN', en: 'en-US', ja: 'ja-JP', ko: 'ko-KR' }[state.currentLang] || 'zh-CN';
+        const monthFmt = new Intl.DateTimeFormat(locale, { month: 'short' });
+
+        let groupStart = 0;
+        for (let col = 1; col <= columnMonths.length; col++) {
+            const changed = col === columnMonths.length || columnMonths[col] !== columnMonths[groupStart];
+            if (!changed) continue;
+
+            const label = document.createElement('span');
+            label.className = 'heat-month';
+            label.textContent = monthFmt.format(gridStart.getTime() + groupStart * 7 * DAY_MS);
+            label.style.gridColumn = `${groupStart + 1} / span ${col - groupStart}`;
+            monthsEl.appendChild(label);
+            groupStart = col;
         }
 
         const legendEl = document.createElement('div');
@@ -443,9 +518,24 @@ export const history = {
         }
         legendEl.appendChild(moreEl);
 
+        // ── 底部一行：左边统计（近 3 个月 · 共 N 条），右边少→多色阶（UI-28）──
+        // 只在右对齐留一个色阶，用户看不出"这块到底统计多少"。
+        const footEl = document.createElement('div');
+        footEl.className = 'heat-foot';
+
+        const totalEl = document.createElement('span');
+        totalEl.className = 'heat-total';
+        totalEl.textContent = utils.formatString(t('history.heatSummary'), { count: windowTotal });
+
+        footEl.appendChild(totalEl);
+        footEl.appendChild(legendEl);
+
         panel.textContent = '';
+        panel.setAttribute('role', 'img');
+        panel.setAttribute('aria-label', totalEl.textContent);
+        panel.appendChild(monthsEl);
         panel.appendChild(cellsEl);
-        panel.appendChild(legendEl);
+        panel.appendChild(footEl);
     },
 
     /**

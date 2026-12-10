@@ -321,6 +321,14 @@ check(
     LANGS.every((l) => !('webhookLabel' in (TRANSLATIONS[l].history || {}))),
     JSON.stringify(LANGS.map((l) => TRANSLATIONS[l].history.webhookLabel))
 );
+check(
+    'heatSummary 四语言齐全且都含 {count} 占位',
+    LANGS.every((l) => {
+        const v = TRANSLATIONS[l].history.heatSummary;
+        return typeof v === 'string' && v.includes('{count}');
+    }),
+    JSON.stringify(LANGS.map((l) => TRANSLATIONS[l].history.heatSummary))
+);
 // golden：钉住少量具体值，避免"语言串位"（如 ja 用了 en 的串）
 const GOLDEN = {
     zh: { pageTitle: '通知历史', backTitle: '返回' },

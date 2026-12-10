@@ -256,7 +256,16 @@ const INSTRUMENT = `
         webhookCalls: 0,
         binCalls: 0,
         lastMsgId: null,
-        readForMsgId: null,
+        // 默认"永不匹配"；需要"开屏那一刻就命中"的场景（S7b 跨天对账）
+        // 用 sessionStorage 预先写入 —— 每个新文档都会重建这个桩，
+        // 只在导航之后才 setReadFor 的话，页面脚本早已跑完了。
+        readForMsgId: (() => {
+            try {
+                return window.sessionStorage.getItem('__stubReadFor') || null;
+            } catch {
+                return null;
+            }
+        })(),
         disabled: false
     };
     window.fetch = async function (url) {
@@ -699,6 +708,112 @@ check(
     `${before} -> ${s.pending2s}`
 );
 check('第二次发送后仍只有一个轮询句柄', s.pollArmed === true, String(s.pollArmed));
+
+// ── S7b 跨天回执对账（UI-28）──
+// 场景：A 发通知、B 第二天才回执，A 的 30s 轮询早已结束。
+// 期望：A 下次打开应用（或回切页面）时补一次 JSONBin 读取，命中就把
+// 历史里那条 pending/timeout 推进成 read，首页徽章也补上。
+console.log('\n' + '─'.repeat(64));
+console.log('S7b UI-28 跨天对账：开屏补一次，命中才翻案');
+console.log('─'.repeat(64));
+await openApp();
+await evalJs(`(() => {
+    const now = Date.now();
+    const base = {
+        nickname: '测试', emoji: 'x', _status: 'success', webhook: 'https://example.invalid/h'
+    };
+    localStorage.setItem('notificationHistory', JSON.stringify([
+        { ...base, timestamp: new Date(now - 26 * 3600e3).toISOString(), message: '隔天回的', msgId: 'old-read', receipt: 'pending' },
+        { ...base, timestamp: new Date(now - 27 * 3600e3).toISOString(), message: '超时那条', msgId: 'old-timeout', receipt: 'timeout' },
+        { ...base, timestamp: new Date(now - 28 * 3600e3).toISOString(), message: '没回执', msgId: 'old-never', receipt: 'pending' }
+    ]));
+    return true;
+})()`);
+await evalJs(`(() => {
+    // 开屏那一刻就必须命中：桩是每个新文档重建的，只能借 sessionStorage 预置
+    sessionStorage.setItem('__stubReadFor', 'old-read');
+    return true;
+})()`);
+await goto(BASE + '/index.html');
+await wait(1500);
+s = await snap();
+const reconciled = JSON.parse(
+    await evalJs(`(() => {
+        const h = JSON.parse(localStorage.getItem('notificationHistory') || '[]');
+        return JSON.stringify({
+            receipts: h.map((r) => r.receipt),
+            binCalls: (window.__stub || {}).binCalls || 0
+        });
+    })()`)
+);
+check(
+    '开屏只读 1 次 JSONBin（不是又起了轮询）',
+    reconciled.binCalls === 1,
+    String(reconciled.binCalls)
+);
+check(
+    'pending + 命中 msgId → 推进为 read',
+    reconciled.receipts[0] === 'read',
+    String(reconciled.receipts[0])
+);
+check(
+    'timeout + 未命中 → 保持 timeout（不谎报已读）',
+    reconciled.receipts[1] === 'timeout',
+    String(reconciled.receipts[1])
+);
+check(
+    '未命中且仍是 pending → 保持 pending',
+    reconciled.receipts[2] === 'pending',
+    String(reconciled.receipts[2])
+);
+check(
+    '首页回执徽章补成 read',
+    s.cls === 'receipt-status read',
+    String(s.cls)
+);
+check('对账不会留下活跃轮询', s.pollArmed === false, String(s.pollArmed));
+
+// 节流/单飞：同一页面内紧接着再对一次，不得再打 JSONBin
+const again = await evalJs(`(async () => {
+    const { notification } = await import('/js/modules/notification.js');
+    const before = (window.__stub || {}).binCalls || 0;
+    const changed = await notification.refreshReceipts();
+    return JSON.stringify({ before, after: (window.__stub || {}).binCalls || 0, changed });
+})()`);
+const againObj = JSON.parse(again);
+check(
+    '30s 内重复对账被节流（不再发请求）',
+    againObj.after === againObj.before && againObj.changed === 0,
+    JSON.stringify(againObj)
+);
+
+// 历史页：同一份数据，打开时也要完成对账（tag 直接是三态事实）
+await goto(BASE + '/history.html');
+await wait(1500);
+const histTags = JSON.parse(
+    await evalJs(`(() => {
+        const items = [...document.querySelectorAll('#historyList .history-item')];
+        return JSON.stringify({
+            messages: items.map((el) => el.querySelector('.history-message')?.textContent),
+            tags: items.map((el) => el.querySelector('.history-tag')?.textContent),
+            receipts: JSON.parse(localStorage.getItem('notificationHistory') || '[]').map((r) => r.receipt)
+        });
+    })()`)
+);
+check(
+    '历史页开屏同样完成对账（pending→read）',
+    histTags.receipts[0] === 'read',
+    JSON.stringify(histTags.receipts)
+);
+check(
+    '历史页 tag 三态与存储一致',
+    histTags.tags.length === 3 &&
+        histTags.tags[0] === '已回执' &&
+        histTags.tags[1] === '未回执' &&
+        histTags.tags[2] === '未回执',
+    JSON.stringify(histTags.tags)
+);
+await evalJs(`(() => { sessionStorage.removeItem('__stubReadFor'); return true; })()`);
 
 // ── S7 同源性扫描：参数遮蔽已修 + 状态条写入点唯一 ──
 console.log('\n' + '─'.repeat(64));

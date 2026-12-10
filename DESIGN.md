@@ -217,10 +217,12 @@ list 主题没有主卡，吸底必须给不透明底，而渐变页面上任何
 | 时间轴 | 按**本地日期**分组，组头 = 圆点 + 日期 + 条数，卡片内只显示时刻 `HH:mm`；卡片复用 `.history-item`，**不加视图修饰类**（class 只可能是 `history-item [success\|error]`，`tools/history-language.mjs` 全等断言） |
 | 时间轴几何 | 组与卡片都**不做左缩进**：圆点是组头里的 inline 元素，不是占用一列竖轴。卡片左右沿必须与「返回 / 标题 / 垃圾桶」重合 |
 | 热力图 | 开关文案 `history.heatToggle` = **通知热力图**（UI-27 前叫「近 6 个月」）；默认收起；**13 列 × 7 行 = 近 3 个月**（周一起，恒 13 个自然周），`span.heat-cell[data-level=0-4]`，配色只在 CSS：`--heat-base` 默认 `--accent`，list 薄荷 / clay 深梅 / brutal 纯黑硬边 |
-| 宽度 | 格子宽度自适应内容盒（`grid-auto-columns: minmax(0,1fr)` + `--heat-max: 240px`）。写死像素会让最近几周在窄屏被挤出视口 |
+| 宽度 | 整块**满宽**（UI-28，`--heat-max` 已删）：格子宽 `grid-auto-columns: minmax(0,1fr)` 自适应内容盒，网格左右沿 = 卡片左右沿（容差 0.5px）。写死像素会让最近几周在窄屏被挤出视口 |
+| 图示 | ① 月份刻度行（与网格同 13 列同 gap，按该列首日所在月份分组，`Intl.DateTimeFormat` 本地化）；② 今天那格 `data-today='1'` 用内缩 `outline: 2px`（`--heat-today`：clay 深梅 / list 薄荷 / brutal 纯黑），避免外扩描边被容器裁掉；③ 底部统计「近 3 个月 · 共 N 条」（`history.heatSummary`，同时作 `aria-label`）+ 右端「少 … 多」5 档色阶 |
 | 失败行 | `_status === 'error'` 的卡片只写本地化「未送达，可稍后重试」（`history.sendFailedHint`），**不显示 webhook 地址**；不写「发送失败」——右上角 tag 已是这四个字（UI-27） |
 | 对齐 | 首页内嵌视图的 `.history-list` 横向内边距归零，卡片左右沿与「返回 / 标题 / 垃圾桶」这一行重合（`tools/ui-layout.mjs` [6b]，容差 0.5px） |
 | 回执 tag | 始终贴卡片右上角：≥601px 是网格第三列（static），≤600px 是 `absolute; top/right: 10px`；`pointer-events: none` |
+| 跨天回执 | 发送方与接收方不必同时在线：开屏（`main.js`）、打开历史视图、页面重新可见时各做一次 JSONBin 对账（`notification.refreshReceipts()`，单飞 + 30s 节流，只读一次、不新增轮询）。命中同一 `msgId` 才把 pending/timeout 推进成 `read`；`/latest` 只存最新一条，属尽力补救，文案不得宣称实时送达（UI-28） |
 
 
 

@@ -122,6 +122,11 @@ class CallMeApp {
             notification.init(this.elements.notificationEl);
             countdown.init(this.elements);
 
+            // UI-28：开屏补一次回执对账 —— 发送方与接收方不必同时在线。
+            // 只读一次 JSONBin（30s 节流 + 单飞），命中就把历史里的「未回执」
+            // 推进成「已回执」，并把首页徽章补上；失败静默，不阻塞启动。
+            notification.refreshReceipts();
+
             // 恢复冷却状态。
             // 这是页面加载/刷新的**唯一**恢复入口：读 lastClickTime、
             // 决定放行还是启动倒计时，全部由 countdown（唯一责任者）完成。

@@ -1464,6 +1464,29 @@ const TOOLS_STATE = `(() => {
             ? new Set([...heat.querySelectorAll('.heat-cell:not(.heat-cell--legend)')].map((el) => el.getBoundingClientRect().left)).size
             : 0,
         toggleText: toggle ? toggle.textContent.trim() : null,
+        heatGeo: (() => {
+            if (!heat) return null;
+            const grid = heat.querySelector('.heat-grid');
+            if (!grid) return null;
+            const item = document.querySelector('#homeHistoryList .history-item');
+            const r = (el) => el.getBoundingClientRect();
+            const months = [...heat.querySelectorAll('.heat-month')];
+            const todayCell = heat.querySelector('.heat-cell[data-today="1"]');
+            const total = heat.querySelector('.heat-total');
+            return {
+                itemLeft: item ? +r(item).left.toFixed(1) : null,
+                itemRight: item ? +r(item).right.toFixed(1) : null,
+                gridLeft: +r(grid).left.toFixed(1),
+                gridRight: +r(grid).right.toFixed(1),
+                monthCount: months.length,
+                firstMonthLeft: months.length ? +r(months[0]).left.toFixed(1) : null,
+                monthTexts: months.map((m) => m.textContent),
+                todayDate: todayCell ? todayCell.dataset.date : null,
+                todayOutline: todayCell ? getComputedStyle(todayCell).outlineWidth : null,
+                total: total ? total.textContent : null,
+                aria: heat.getAttribute('aria-label')
+            };
+        })(),
         expanded: toggle ? toggle.getAttribute('aria-expanded') : null
     });
 })()`;
@@ -1518,6 +1541,34 @@ check(
     String(heatState.heatCols)
 );
 check('热力图：图例五个档位齐全', heatState.legend === 5, String(heatState.legend));
+
+// UI-28：热力图宽度与卡片左右沿重合（Human 截图红线 = 卡片左沿），并带上图示
+const hg = heatState.heatGeo || {};
+check(
+    '热力图：左沿 = 卡片左沿（容差 0.5px）',
+    hg.itemLeft !== null && Math.abs(hg.gridLeft - hg.itemLeft) <= 0.5,
+    JSON.stringify({ grid: hg.gridLeft, item: hg.itemLeft })
+);
+check(
+    '热力图：右沿 = 卡片右沿（容差 0.5px）',
+    hg.itemRight !== null && Math.abs(hg.gridRight - hg.itemRight) <= 0.5,
+    JSON.stringify({ grid: hg.gridRight, item: hg.itemRight })
+);
+check(
+    '热力图：月份刻度 3–4 段，且首段贴网格左沿',
+    hg.monthCount >= 3 && hg.monthCount <= 4 && Math.abs(hg.firstMonthLeft - hg.gridLeft) <= 0.5,
+    JSON.stringify({ n: hg.monthCount, left: hg.firstMonthLeft, grid: hg.gridLeft })
+);
+check(
+    '热力图：今天那一格带 2px 描边（知道右端是"今天"）',
+    typeof hg.todayDate === 'string' && hg.todayOutline === '2px',
+    JSON.stringify({ date: hg.todayDate, outline: hg.todayOutline })
+);
+check(
+    '热力图：底部统计行 =「近 3 个月 · 共 N 条」且与 aria-label 一致',
+    typeof hg.total === 'string' && /^近 3 个月 · 共 \d+ 条$/.test(hg.total) && hg.aria === hg.total,
+    JSON.stringify({ total: hg.total, aria: hg.aria })
+);
 
 // 收起再展开：折叠态必须清空格子（不留上一份数据）
 await evalJs(`document.getElementById('homeHistoryHeatToggle').click()`);

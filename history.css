@@ -596,13 +596,12 @@ body.history-page .container {
 .history-heatmap {
     --heat-base: 51, 126, 169; /* 默认：--accent #337ea9 */
     --heat-0: rgba(55, 53, 47, 0.07);
-    --heat-max: 240px;
     display: flex;
     flex-direction: column;
-    /* 右对齐：工具行只剩右侧的热力图开关，网格贴同一条右沿，
-       否则 13 列的 240px 区块会从左边起、和一个右对齐的按钮脱开。 */
-    align-items: flex-end;
-    gap: 6px;
+    /* 与卡片同一条左沿、同一条右沿（width: 100%），不再做 240px 的右对齐小块
+       —— Human 的截图红线就是卡片左沿：热力图必须从这里起。 */
+    align-items: stretch;
+    gap: 4px;
     margin: var(--space-3) 0 var(--space-2);
 }
 
@@ -611,9 +610,8 @@ body.history-page .container {
 }
 
 /* 13 列 = 13 周，列宽**自适应内容盒**（不写死像素）：
-   正常情况下按 `--heat-max: 240px` 均分，一格约 16px；比内容盒还窄的
-   极窄屏（<~280px）再按内容盒等比缩小。这样"近 3 个月"永远能一眼看全，
-   不需要横向滚动去找最近的那几格 —— 列数固定，最近一周永远贴着右沿。 */
+   390px 屏上内容盒约 320px → 一格约 22px；宽屏跟着卡片走。
+   列数固定，最近一周永远贴着右沿，不需要横向滚动找最近几格。 */
 .heat-grid {
     display: grid;
     grid-auto-flow: column;
@@ -621,9 +619,26 @@ body.history-page .container {
     grid-auto-columns: minmax(0, 1fr);
     gap: 3px;
     width: 100%;
-    max-width: var(--heat-max);
     overflow-x: auto;
     padding-bottom: 2px;
+}
+
+/* 月份刻度：与网格同 13 列、同 gap，标签按 `grid-column: start / span n`
+   横跨同月的几列。字体比色阶说明亮一档，才读得出"这是坐标轴"而不是图例。 */
+.heat-months {
+    display: grid;
+    grid-template-columns: repeat(13, minmax(0, 1fr));
+    gap: 3px;
+    width: 100%;
+    margin-bottom: 2px;
+    font-size: var(--text-xs);
+    line-height: 1.2;
+    color: var(--text-faint);
+}
+
+.heat-month {
+    justify-self: start;
+    white-space: nowrap;
 }
 
 .heat-cell {
@@ -632,6 +647,16 @@ body.history-page .container {
     aspect-ratio: 1;
     border-radius: 3px;
     background: var(--heat-0);
+}
+
+/* 今天那一格描边：最后那一列不足 7 格时，用户才知道右端是"今天"，
+   而不是数据只到上周。用 outline 而不是 box-shadow —— 四个主题的
+   `.heat-cell` 都各自写了 box-shadow（粘土的内侧高光、野兽派归零），
+   同属性会互相覆盖。 */
+.heat-cell[data-today='1'] {
+    outline: 2px solid var(--heat-today, var(--accent));
+    /* 内缩 2px：网格右沿就是卡片内容盒右沿，外扩描边会被容器裁掉半圈 */
+    outline-offset: -2px;
 }
 
 .heat-cell[data-level='1'] {
@@ -650,13 +675,27 @@ body.history-page .container {
     background: rgba(var(--heat-base), 1);
 }
 
+/* 底部一行：左边「近 3 个月 · 共 N 条」统计，右边「少 … 多」色阶。
+   两端各占一半才读得懂这块图在统计什么；只留右角色阶等于没有说明。 */
+.heat-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    width: 100%;
+    font-size: var(--text-xs);
+    color: var(--text-faint);
+}
+
+.heat-total {
+    white-space: nowrap;
+}
+
 .heat-legend {
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 4px;
-    width: 100%;
-    max-width: var(--heat-max);
     margin-top: 0;
     font-size: var(--text-xs);
     color: var(--text-faint);
@@ -735,6 +774,7 @@ body.history-page .container {
 [data-theme='clay'] .history-heatmap {
     --heat-base: 124, 63, 88; /* 深梅，与 clay 的文字色同相 */
     --heat-0: rgba(124, 63, 88, 0.12);
+    --heat-today: #7c3f58; /* 深梅描边：放在浅底和深梅格子上都读得出 */
 }
 
 [data-theme='clay'] .heat-cell {
@@ -742,9 +782,19 @@ body.history-page .container {
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
 }
 
+/* 粘土 · 今天：深梅外框 + 白色内圈，4 级（深梅实色）那一格也不糊在一起 */
+[data-theme='clay'] .heat-cell[data-today='1'] {
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
+[data-theme='list'] .history-heatmap {
+    --heat-today: #0fa380;
+}
+
 [data-theme='brutal'] .history-heatmap {
     --heat-base: 0, 0, 0;
     --heat-0: #fff;
+    --heat-today: #000;
 }
 
 [data-theme='brutal'] .heat-cell {
@@ -752,9 +802,20 @@ body.history-page .container {
     box-shadow: none;
 }
 
+/* 野兽派：今天那格保持 2px 直角描边（outline 不带圆角，正合该主题） */
+[data-theme='brutal'] .heat-cell[data-today='1'] {
+    outline: 2px solid #000;
+    outline-offset: -2px;
+}
+
 [data-theme='brutal'] .history-tools .history-heat-toggle {
     border: 2px solid #000;
     box-shadow: 3px 3px 0 #000;
+}
+
+[data-theme='brutal'] .heat-foot,
+[data-theme='brutal'] .heat-month {
+    color: #000;
 }
 
 [data-theme='brutal'] .heat-legend {

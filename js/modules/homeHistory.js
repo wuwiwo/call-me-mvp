@@ -69,6 +69,10 @@ export const homeHistory = {
         history.renderInto(this.elements.list);
         this.elements.homeView.hidden = true;
         this.elements.view.hidden = false;
+
+        // UI-28：打开历史就补一次回执对账 —— A 隔天回来看，才能看到 B 的已读。
+        // 命中时 history 会自己重绘，这里不重复调用 renderInto。
+        history.syncReceipts();
     },
 
     /**

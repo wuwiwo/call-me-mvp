@@ -4,6 +4,47 @@ import { utils } from './utils.js';
 import { state, readJsonSafe } from './state.js';
 import { soundManager } from './sounds.js';
 
+// 跨天回执对账的节流窗口（UI-28）。
+// 页面每次加载、每次从后台回切都只允许一次 JSONBin 读取，避免被反复刷新打成轮询。
+const RECEIPT_SYNC_MIN_MS = 30 * 1000;
+
+/**
+ * 从 JSONBin 响应里收集「已读」的 msgId 集合。
+ *
+ * 设备侧目前写的是单条 `{ record: { msgId, status } }`（latest 端点只留最新一条），
+ * 但这里刻意做得宽容：数组、`record` 单条、`records` / `history` 列表都接受，
+ * 这样 MacroDroid 以后改成写数组时前端不用再改一次。
+ */
+function readMsgIdsFromBin(payload) {
+    const ids = new Set();
+    const consider = (rec) => {
+        if (!rec || typeof rec !== 'object') return;
+        if (typeof rec.msgId !== 'string' || !rec.msgId) return;
+        if (rec.status !== 'read') return;
+        ids.add(rec.msgId);
+    };
+
+    if (!payload || typeof payload !== 'object') return ids;
+    if (Array.isArray(payload)) {
+        payload.forEach(consider);
+        return ids;
+    }
+    consider(payload.record);
+    consider(payload);
+    [payload.records, payload.history].forEach((list) => {
+        if (Array.isArray(list)) list.forEach(consider);
+    });
+    return ids;
+}
+
+/** 未决回执：发送成功、有 msgId、且还没走到 read（pending / timeout 都可能翻案）。 */
+function isUnresolvedReceipt(record) {
+    if (!record || typeof record !== 'object') return false;
+    if (record._status === 'error') return false;
+    if (typeof record.msgId !== 'string' || !record.msgId) return false;
+    return record.receipt === 'pending' || record.receipt === 'timeout';
+}
+
 // 通知系统管理
 export const notification = {
     // DOM元素
@@ -18,6 +59,12 @@ export const notification = {
     //     绝不再写 #receiptStatus。做法与 CM-006 的 countdown.generation 一致。
     receiptPollTimer: null,
     receiptPollGeneration: 0,
+
+    // ── 跨天回执对账状态（UI-28） ──
+    // receiptSyncInFlight：同一次对账只允许一个在飞请求（避免并发重复打 JSONBin）
+    // receiptSyncAt：上一次对账的时间戳，用于 RECEIPT_SYNC_MIN_MS 节流
+    receiptSyncInFlight: false,
+    receiptSyncAt: 0,
 
     // 初始化
     init(domElement) {
@@ -122,6 +169,89 @@ export const notification = {
         } catch (e) {
             // 写入失败（配额/隐私模式）不影响本次发送的可见结果，仅记录
             console.warn('回执状态写入失败:', e);
+        }
+    },
+
+    /**
+     * 跨天回执对账（UI-28）。
+     *
+     * 解决的问题：发送方与接收方**不必同时在线**。B 可能第二天才点开消息，
+     * 而 A 的 30 秒轮询早就收尾成了 `timeout`。此时 A 再打开应用，
+     * 历史里那条记录仍然显示「未回执」——回执事实明明已在 JSONBin 里。
+     *
+     * 做法（不新增轮询、不新增存储键、不改 webhook 协议）：
+     * 1. 只在「打开历史视图 / 页面回到前台」时跑一次，30 秒节流 + 单飞守卫；
+     * 2. 只查**未决**记录（pending / timeout 且有 msgId），read 已是终态不再查；
+     * 3. 一次 `fetch` 读 latest 端点；命中 `msgId` 且 `status=read` 就推进为 read；
+     * 4. 写回 LocalStorage 走本模块（与 `markReceipt` 同一所有者），批量一次写入。
+     *
+     * 局限（真实且必须写清）：latest 端点只保留**最新一条**回执，
+     * 若 A 之后又发了别的消息并覆盖了该条，旧 msgId 就查不回来。
+     * 所以这是「尽力而为的补救」，不能宣称即时送达确认。
+     *
+     * @param {{force?: boolean}} options force=true 跳过节流（测试/刚发送后用）
+     * @returns {Promise<number>} 被推进为 read 的记录条数
+     */
+    async refreshReceipts(options = {}) {
+        const binUrl = CONFIG.jsonBin?.binUrl;
+        if (!binUrl) return 0;
+
+        // 单飞：上一次对账还没回来就不再发第二次请求
+        if (this.receiptSyncInFlight) return 0;
+
+        const now = Date.now();
+        if (!options.force && now - this.receiptSyncAt < RECEIPT_SYNC_MIN_MS) return 0;
+
+        const existing = readJsonSafe('notificationHistory', [], (v) => Array.isArray(v));
+        if (!Array.isArray(existing) || existing.length === 0) return 0;
+        if (!existing.some(isUnresolvedReceipt)) return 0;
+
+        this.receiptSyncInFlight = true;
+        this.receiptSyncAt = now;
+
+        try {
+            const res = await fetch(binUrl, { cache: 'no-store' });
+            if (!res.ok) return 0;
+
+            const data = await res.json();
+            const readIds = readMsgIdsFromBin(data);
+            if (readIds.size === 0) return 0;
+
+            // 异步边界后重新读一次：期间可能有新发送写入历史
+            const fresh = readJsonSafe('notificationHistory', [], (v) => Array.isArray(v));
+            if (!Array.isArray(fresh) || fresh.length === 0) return 0;
+
+            let changed = 0;
+            fresh.forEach((record) => {
+                if (isUnresolvedReceipt(record) && readIds.has(record.msgId)) {
+                    record.receipt = 'read';
+                    changed += 1;
+                }
+            });
+            if (changed === 0) return 0;
+
+            try {
+                localStorage.setItem('notificationHistory', JSON.stringify(fresh));
+            } catch (e) {
+                // 配额/隐私模式下写不进去：本次对账按无效处理，不假装成功
+                console.warn('回执对账写入失败:', e);
+                return 0;
+            }
+
+            // 首页回执徽章：若推进的是最新一条、且徽章还是空白（刚刷新过页面），
+            // 就把「已回执」补上 —— 否则对账只改了历史，用户在主界面依旧看不见。
+            const chip = document.getElementById('receiptStatus');
+            if (chip && fresh[0] && fresh[0].receipt === 'read') {
+                const cls = chip.className || '';
+                if (!/\b(read|timeout|sent)\b/.test(cls)) this.setReceiptStatus('read');
+            }
+
+            return changed;
+        } catch (e) {
+            console.warn('回执对账失败（不影响其它功能）:', e);
+            return 0;
+        } finally {
+            this.receiptSyncInFlight = false;
         }
     },
 

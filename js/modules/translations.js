@@ -104,6 +104,7 @@ export const TRANSLATIONS = {
             heatCount: '{count} 条',
             heatLess: '少',
             heatMore: '多',
+            heatSummary: '近 3 个月 · 共 {count} 条',
             unknownDate: '日期未知',
             tag: {
                 pending: '未回执',
@@ -255,6 +256,7 @@ export const TRANSLATIONS = {
             heatCount: '{count} records',
             heatLess: 'Less',
             heatMore: 'More',
+            heatSummary: 'Last 3 months · {count} total',
             unknownDate: 'Unknown date',
             tag: {
                 pending: 'Unread',
@@ -406,6 +408,7 @@ export const TRANSLATIONS = {
             heatCount: '{count} 件',
             heatLess: '少',
             heatMore: '多',
+            heatSummary: '過去 3 か月・計 {count} 件',
             unknownDate: '日付不明',
             tag: {
                 pending: '未読',
@@ -557,6 +560,7 @@ export const TRANSLATIONS = {
             heatCount: '{count}건',
             heatLess: '적음',
             heatMore: '많음',
+            heatSummary: '최근 3개월 · 총 {count}건',
             unknownDate: '날짜 없음',
             tag: {
                 pending: '미확인',

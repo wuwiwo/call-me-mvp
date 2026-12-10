@@ -38,15 +38,15 @@ node tools/storage-resilience.mjs   # CM-003：51 项断言（自带服务器）
 node tools/button-ids.mjs           # CM-004：52 项断言（自带服务器）
 node tools/input-safety.mjs         # CM-005：97 项断言
 node tools/cooldown.mjs             # CM-006：87 项断言
-node tools/history-language.mjs     # CM-007：148 项断言
-node tools/receipt-lifecycle.mjs    # CM-008：54 项断言（约 2 分钟）
+node tools/history-language.mjs     # CM-007：156 项断言
+node tools/receipt-lifecycle.mjs    # CM-008 + UI-28：63 项断言（约 2 分钟）
 node tools/password-gate.mjs        # CM-010：60 项断言
 node tools/sounds.mjs               # 音频链路 / iOS：34 项断言
 node tools/theme-layer.mjs          # S2：40 项断言
 node tools/theme-entry.mjs          # S3：78 项断言
 node tools/components.mjs           # S4：111 项断言
 node tools/pwa.mjs                  # S5：89 项断言（+ iOS 安装层 / 安全区 / 启动图 / 安装引导 / toast 收起态）
-node tools/ui-layout.mjs            # UI-15 版式 + UI-23 设置项 + UI-24 历史时间轴/热力图/buttonAlign 迁移/toast 落点/滚动条/布局控件外置 + UI-26 主题合并/矮屏滚动/行格式：186 项断言
+node tools/ui-layout.mjs            # UI-15 版式 + UI-23 设置项 + UI-24 历史时间轴/热力图/buttonAlign 迁移/toast 落点/滚动条/布局控件外置 + UI-26 主题合并/矮屏滚动/行格式 + UI-28 热力图满宽/月份刻度/今天格/统计行：193 项断言
 ```
 
 ### 手工反向验证（不进 CI、不进 run-all）
@@ -111,9 +111,9 @@ npm test            # = node tools/run-all.mjs
 | `negative-input-safety.mjs`               | CM-005：反向验证（从基线 ref 取原文覆盖，非手写回退片段）                                                                                         |
 | `cooldown.mjs`                            | CM-006：cooldown 单一责任（状态转换 / 持久化 / timer 生命周期），87 项断言                                                                        |
 | `negative-cooldown.mjs`                   | CM-006：反向验证（从基线 ref 取原文覆盖 5 个被测源码）                                                                                            |
-| `history-language.mjs`                    | CM-007：历史页语言初始化与多语言文案 + 声明式文案覆盖，148 项断言                                                                                                  |
+| `history-language.mjs`                    | CM-007：历史页语言初始化与多语言文案 + 声明式文案覆盖，156 项断言（含 UI-28 `heatSummary` 四语言）                                                                |
 | `negative-history-language.mjs`           | CM-007：反向验证（从基线 ref 取原文覆盖 4 个被测文件）                                                                                            |
-| `receipt-lifecycle.mjs`                   | CM-008：已读回执轮询的可取消与单一所有权，54 项断言                                                                                               |
+| `receipt-lifecycle.mjs`                   | CM-008：已读回执轮询的可取消与单一所有权，63 项断言（含 UI-28 S7b 跨天对账：开屏只读 1 次、命中才翻案、30s 节流、历史页同步）                       |
 | `negative-receipt-lifecycle.mjs`          | CM-008：反向验证（从基线 ref 取原文覆盖 1 个被测源码）                                                                                            |
 | `password-gate.mjs`                       | CM-010：访问提示触发语义 / 单一来源 / 诚实文案，60 项断言                                                                                         |
 | `negative-password-gate.mjs`              | CM-010：反向验证（从基线 ref 取原文覆盖 2 个被测文件）                                                                                            |
@@ -322,6 +322,8 @@ netstat -ano | findstr :<port>     # 看是不是别的进程把它当源端口�
 
 > `tools/receipt-lifecycle.mjs` 会启动真实浏览器，用 fetch 桩**完全离线**模拟
 > webhook 与 JSONBin 回执，不产生任何真实外部请求；只读写被测页面的 LocalStorage。
+> 桩随每个新文档重建，因此需要「开屏那一刻就命中」的断言（S7b 跨天对账）必须
+> 在导航**之前**把 `readForMsgId` 写进 `sessionStorage.__stubReadFor`。
 > **单次运行约 2 分钟**（含两处约 32s 的超时窗口，用于越过轮询自身的超时点）。
 > `negative-receipt-lifecycle.mjs` 会临时改写 `js/modules/notification.js`，
 > 属**手工反向验证工具，不纳入普通 CI**；全流程约 4 分钟。
@@ -736,7 +738,7 @@ FAIL  责任者提供 restore / startFromNow 接口 -> countdown.restore is not 
 
 | 场景              | 覆盖                                                                                  |
 | ----------------- | ------------------------------------------------------------------------------------- |
-| T1/T2 翻译表      | 四语言六个键齐全非空；取值互不相同；golden 值；`sendFailedHint` / `heatToggle` 定值；`webhookLabel` 已删除 |
+| T1/T2 翻译表      | 四语言六个键齐全非空；取值互不相同；golden 值；`sendFailedHint` / `heatToggle` 定值；`heatSummary` 含 `{count}`；`webhookLabel` 已删除 |
 | T3 四语言静态文案 | 文档标题 / 顶部标题 / 返回 title / 清除 title / 失败行文案（不含 URL）                |
 | T4 空状态         | 四语言空状态文本；`notificationHistory` 缺失时同样走空状态                            |
 | T5 记录渲染       | 条数、状态 class、昵称/消息/emoji 文本、success 行不显示失败说明                      |
@@ -789,6 +791,11 @@ timer 不保存在状态中，新请求无法取消旧请求。
 | 参数遮蔽   | `setReceiptStatus(state)` → `setReceiptStatus(statusName)`（原参数名遮蔽了导入的 `state` 模块）                      |
 
 > 刻意**不用 AbortController**：那会改动既有 JSONBin 读取方式（NON-GOALS）。
+
+**UI-28 增补（S7b 跨天对账）**：发送方与接收方不必同时在线。`refreshReceipts()` 是
+**只读一次、不开轮询**的补救路径 —— 无未决回执直接返回 0；单飞 + 30s 节流；命中同一
+`msgId` 才把 `pending`/`timeout` 推进成 `read`，并补首页徽章。S7b 断言：开屏只读 1 次
+JSONBin、命中翻案、未命中保持原状（不谎报已读）、同页面重复调用被节流、历史页开屏同样完成对账。
 > 代际校验已足以保证旧轮询不写状态条；旧轮询在飞的请求返回后被直接丢弃。
 
 **单次行为不变**：每 2s 一次、最多 15 次（约 32s），read/timeout 语义与文案不变；
