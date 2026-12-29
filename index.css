@@ -700,16 +700,27 @@ p.subtitle {
    不再需要 .countdown-info 的规则，留着会让人误以为结构还在。 */
 .countdown-head {
     display: flex;
+    /* 昵称过长时允许回执徽章换到下一行（靠 margin-left:auto 继续右对齐），
+       不再把名字挤成一列竖排单字。 */
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2) var(--space-3);
     font-size: var(--text-md);
     color: var(--text-soft);
 }
 
-/* 名字占满中间，把徽章挤到最右（设计稿 18:38：徽章右对齐，x180/卡宽335） */
+.countdown-head #countdownAvatar {
+    flex: 0 0 auto;
+}
+
+/* 名字占满中间，把徽章挤到最右（设计稿 18:38：徽章右对齐，x180/卡宽335）。
+   名字永远保持单行：空间不足时省略号截断，而不是逐字竖排换行。 */
 .countdown-head #countdownName {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: 700;
     color: var(--text-strong);
 }
@@ -766,6 +777,9 @@ p.subtitle {
     justify-content: center;
     gap: 7px;
     width: fit-content;
+    max-width: 100%;
+    flex: 0 0 auto;
+    white-space: nowrap;
     font-size: var(--text-sm);
     font-weight: 700;
     background: var(--surface-soft);

@@ -1742,6 +1742,140 @@ check(
 );
 
 // ══════════════════════════════════════════════════════════════
+// 6d. 回执卡长昵称：单行省略 / 徽章换行，不得竖排单字
+// ══════════════════════════════════════════════════════════════
+console.log('\n[6d] 回执卡长昵称：不竖排、不重叠、不横向溢出');
+
+async function showReceiptWithNickname(nickname, theme = 'clay', status = 'sent') {
+    await seed('/index.html', {
+        appTheme: theme,
+        userProfile: JSON.stringify({ nickname, emoji: '🐟' })
+    });
+    await evalJs(`(async () => {
+        const { countdown } = await import('/js/modules/countdown.js');
+        const { notification } = await import('/js/modules/notification.js');
+        countdown.startFromNow();
+        notification.setReceiptStatus(${JSON.stringify(status)});
+        return true;
+    })()`);
+    await sleep(120);
+}
+
+const COUNTDOWN_GEO = `(() => {
+    const card = document.getElementById('countdown');
+    const head = document.querySelector('.countdown-head');
+    const avatar = document.getElementById('countdownAvatar');
+    const name = document.getElementById('countdownName');
+    const badge = document.getElementById('receiptStatus');
+    if (!card || !head || !avatar || !name || !badge) return JSON.stringify(null);
+    const cr = card.getBoundingClientRect();
+    const hr = head.getBoundingClientRect();
+    const ar = avatar.getBoundingClientRect();
+    const nr = name.getBoundingClientRect();
+    const br = badge.getBoundingClientRect();
+    const cs = getComputedStyle(name);
+    const overlap = (a, b) =>
+        a.left < b.right - 0.5 &&
+        a.right > b.left + 0.5 &&
+        a.top < b.bottom - 0.5 &&
+        a.bottom > b.top + 0.5;
+    return JSON.stringify({
+        active: card.classList.contains('active'),
+        nameH: Math.round(nr.height * 10) / 10,
+        nameW: Math.round(nr.width),
+        nameFont: parseFloat(cs.fontSize),
+        nameWs: cs.whiteSpace,
+        nameOverflow: cs.overflow,
+        nameEllipsis: cs.textOverflow,
+        nameClipped: name.scrollWidth > name.clientWidth + 1,
+        badgeW: Math.round(br.width),
+        badgeH: Math.round(br.height * 10) / 10,
+        badgeInsideCard:
+            br.left >= cr.left - 0.5 &&
+            br.right <= cr.right + 0.5 &&
+            br.top >= cr.top - 0.5 &&
+            br.bottom <= cr.bottom + 0.5,
+        headOverflow: head.scrollWidth - head.clientWidth,
+        cardOverflow: card.scrollWidth - card.clientWidth,
+        headH: Math.round(hr.height),
+        overlapNameBadge: overlap(nr, br),
+        overlapAvatarBadge: overlap(ar, br),
+        overlapAvatarName: overlap(ar, nr)
+    });
+})()`;
+
+const TWELVE_CHAR_NAME = '超长名字测试超长名字测试'; // 12 字（输入框 maxlength 上限）
+for (const theme of ['bubble', 'list', 'clay', 'brutal']) {
+    await setViewport(360, 800);
+    await showReceiptWithNickname(TWELVE_CHAR_NAME, theme);
+    const g = JSON.parse(await evalJs(COUNTDOWN_GEO));
+    check(`360px · ${theme}：回执卡已展开`, g && g.active === true, JSON.stringify(g));
+    check(
+        `360px · ${theme}：长昵称保持单行（不竖排单字）`,
+        g.nameH <= g.nameFont * 1.9,
+        `height=${g.nameH}, fontSize=${g.nameFont}`
+    );
+    check(
+        `360px · ${theme}：昵称单行省略契约生效`,
+        g.nameWs === 'nowrap' && g.nameOverflow === 'hidden' && g.nameEllipsis === 'ellipsis',
+        JSON.stringify({ ws: g.nameWs, overflow: g.nameOverflow, ellipsis: g.nameEllipsis })
+    );
+    check(
+        `360px · ${theme}：头像 / 昵称 / 回执徽章互不重叠`,
+        g.overlapNameBadge === false && g.overlapAvatarBadge === false && g.overlapAvatarName === false,
+        JSON.stringify(g)
+    );
+    check(
+        `360px · ${theme}：回执卡与头部无横向溢出，徽章完整落在卡内`,
+        g.headOverflow <= 1 && g.cardOverflow <= 1 && g.badgeInsideCard === true && g.badgeW > 80,
+        `headOverflow=${g.headOverflow}, cardOverflow=${g.cardOverflow}, badge=${g.badgeW}x${g.badgeH}`
+    );
+}
+
+// 旧数据/异常数据超长（超过 12 字）：必须省略号截断，仍不竖排
+await setViewport(390, 800);
+await showReceiptWithNickname('一个名字特别特别特别特别特别长的老用户昵称', 'clay');
+const legacyLong = JSON.parse(await evalJs(COUNTDOWN_GEO));
+check(
+    '390px：超长历史昵称单行省略（出现截断且不溢出）',
+    legacyLong.nameH <= legacyLong.nameFont * 1.9 &&
+        legacyLong.nameClipped === true &&
+        legacyLong.headOverflow <= 1 &&
+        legacyLong.cardOverflow <= 1,
+    JSON.stringify(legacyLong)
+);
+check(
+    '390px：超长历史昵称下徽章仍完整可读、不重叠',
+    legacyLong.badgeInsideCard === true &&
+        legacyLong.overlapNameBadge === false &&
+        legacyLong.overlapAvatarBadge === false &&
+        legacyLong.badgeW > 80,
+    JSON.stringify(legacyLong)
+);
+
+// 短昵称 + 短徽章（发送中）：空间足够时保持同一行，不应被长昵称修复误伤
+await setViewport(390, 800);
+await showReceiptWithNickname('小鱼', 'clay', 'sending');
+const shortName = JSON.parse(await evalJs(COUNTDOWN_GEO));
+check(
+    '390px：短昵称 + 短徽章仍保持头像 / 名字 / 徽章同一行',
+    shortName.headH <= 48 && shortName.nameClipped === false && shortName.overlapNameBadge === false,
+    JSON.stringify(shortName)
+);
+// 长昵称 + 短徽章：名字放不下时同样单行（徽章可换行）
+await setViewport(360, 800);
+await showReceiptWithNickname(TWELVE_CHAR_NAME, 'clay', 'sending');
+const longShortBadge = JSON.parse(await evalJs(COUNTDOWN_GEO));
+check(
+    '360px：长昵称 + 发送中徽章仍不竖排、不重叠',
+    longShortBadge.nameH <= longShortBadge.nameFont * 1.9 &&
+        longShortBadge.overlapNameBadge === false &&
+        longShortBadge.headOverflow <= 1 &&
+        longShortBadge.cardOverflow <= 1,
+    JSON.stringify(longShortBadge)
+);
+
+// ══════════════════════════════════════════════════════════════
 // 7. 页面无异常
 // ══════════════════════════════════════════════════════════════
 console.log('\n[7] 页面无异常');
