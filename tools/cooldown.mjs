@@ -308,7 +308,7 @@ const INSTRUMENT = `
                 hasSignal: !!(options.signal && typeof options.signal.addEventListener === 'function')
             };
             // 'hang'：模拟手机端迟迟不响应，只等 AbortController 超时中止
-            if (mode === 'hang' && u.indexOf('msgId=') !== -1) {
+            if (stub.mode === 'hang' && u.indexOf('msgId=') !== -1) {
                 stub.webhookCalls += 1;
                 stub.lastRequest = req;
                 return new Promise((resolve, reject) => {
@@ -320,12 +320,12 @@ const INSTRUMENT = `
             }
             // 'fail-once'：只让**第一次** webhook 调用失败，用于覆盖
             // "失败回滚 → 立即重试成功 → 重新进入冷却" 这条完整链路。
-            if (mode === 'fail-once' && stub.webhookCalls === 0 && u.indexOf('msgId=') !== -1) {
+            if (stub.mode === 'fail-once' && stub.webhookCalls === 0 && u.indexOf('msgId=') !== -1) {
                 stub.webhookCalls += 1;
                 stub.lastRequest = req;
                 throw new Error('stub: simulated network failure');
             }
-            if (mode === 'fail') {
+            if (stub.mode === 'fail') {
                 stub.webhookCalls += 1;
                 throw new Error('stub: simulated network failure');
             }
@@ -781,13 +781,56 @@ await wait(500);
 s = await snap();
 check('等待响应期间处于冷却中', s.canClick === false, String(s.canClick));
 check('已发出 1 次 webhook 请求', s.webhookCalls === 1, String(s.webhookCalls));
+const busyUi = JSON.parse(
+    await evalJs(`JSON.stringify({
+        statusCls: document.getElementById('receiptStatus')?.className || '',
+        statusText: document.getElementById('receiptStatus')?.textContent || '',
+        barText: document.getElementById('countdownText')?.textContent || '',
+        busy: document.querySelector('.bubble-btn')?.getAttribute('aria-busy'),
+        errorHidden: document.getElementById('sendError')?.hidden === true,
+        errorText: document.getElementById('sendErrorText')?.textContent || ''
+    })`)
+);
+check(
+    '等待响应期间回执徽章为 sending',
+    busyUi.statusCls === 'receipt-status sending',
+    String(busyUi.statusCls)
+);
+check(
+    '等待响应期间冷却条显示正在发送',
+    busyUi.barText.includes('正在发送'),
+    JSON.stringify(busyUi.barText)
+);
+check(
+    '发送中徽章含本地化 loading 文案与转圈图标',
+    busyUi.statusText.includes('发送中') &&
+        (await evalJs(
+            `!!document.querySelector('#receiptStatus .fa-spinner')`
+        )) === true,
+    JSON.stringify(busyUi.statusText)
+);
+check(
+    '等待响应期间按钮 aria-busy=true',
+    busyUi.busy === 'true',
+    String(busyUi.busy)
+);
+check(
+    '发送中不显示失败提示',
+    busyUi.errorHidden === true && busyUi.errorText === '',
+    JSON.stringify(busyUi)
+);
 // 等满 30s 超时 + 1.2s 余量
 await wait(31200);
 s = await snap();
 const timeoutUi = JSON.parse(
     await evalJs(`JSON.stringify({
         toast: document.getElementById('notification')?.textContent || '',
-        status: (JSON.parse(localStorage.getItem('notificationHistory') || '[]')[0] || {})._status || ''
+        status: (JSON.parse(localStorage.getItem('notificationHistory') || '[]')[0] || {})._status || '',
+        statusCls: document.getElementById('receiptStatus')?.className || '',
+        statusText: document.getElementById('receiptStatus')?.textContent || '',
+        busy: document.querySelector('.bubble-btn')?.getAttribute('aria-busy'),
+        errorHidden: document.getElementById('sendError')?.hidden === true,
+        errorText: document.getElementById('sendErrorText')?.textContent || ''
     })`)
 );
 check('超时后 canClick 恢复 true（失败回滚）', s.canClick === true, String(s.canClick));
@@ -799,6 +842,54 @@ check(
     JSON.stringify(timeoutUi.toast)
 );
 check('超时历史记录记为 error', timeoutUi.status === 'error', String(timeoutUi.status));
+check(
+    '超时后回执徽章为 error',
+    timeoutUi.statusCls === 'receipt-status error' &&
+        timeoutUi.statusText.includes('发送失败'),
+    `${timeoutUi.statusCls} / ${timeoutUi.statusText}`
+);
+check(
+    '失败提示条持久留在页面上（含失败原因）',
+    timeoutUi.errorHidden === false &&
+        timeoutUi.errorText.includes('发送失败') &&
+        timeoutUi.errorText.includes('可能不在线'),
+    JSON.stringify({ hidden: timeoutUi.errorHidden, text: timeoutUi.errorText })
+);
+check(
+    '失败后按钮移除 aria-busy（可重试）',
+    timeoutUi.busy === null,
+    String(timeoutUi.busy)
+);
+
+// 失败后立即重试（切回成功桩）：失败提示应被清除、进入发送中并成功
+await evalJs(`window.__stubState.mode = 'ok'`);
+const retryClick = await clickFirstButton();
+check('失败后按钮可再次点击', retryClick === 'ok', String(retryClick));
+await wait(300);
+const retryUi = JSON.parse(
+    await evalJs(`JSON.stringify({
+        statusCls: document.getElementById('receiptStatus')?.className || '',
+        busy: document.querySelector('.bubble-btn')?.getAttribute('aria-busy'),
+        errorHidden: document.getElementById('sendError')?.hidden === true,
+        errorText: document.getElementById('sendErrorText')?.textContent || '',
+        active: document.getElementById('countdown')?.classList.contains('active')
+    })`)
+);
+check(
+    '重试成功后失败提示条已清除',
+    retryUi.errorHidden === true && retryUi.errorText === '',
+    JSON.stringify(retryUi)
+);
+check(
+    '重试成功后状态条为 sent',
+    retryUi.statusCls === 'receipt-status sent',
+    String(retryUi.statusCls)
+);
+check(
+    '重试成功后按钮不再 busy',
+    retryUi.busy === null,
+    String(retryUi.busy)
+);
 
 console.log('\n' + '─'.repeat(64));
 console.log('S12 页面异常检查');

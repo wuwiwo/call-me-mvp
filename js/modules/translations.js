@@ -48,16 +48,19 @@ export const TRANSLATIONS = {
             bubble3: '紧急情况',
             bubble4: '领奖品',
             countdownText: '请等待 {seconds} 秒后再试',
-            cooldownMsg: '冷却中，{seconds}秒后可再次发送'
+            cooldownMsg: '冷却中，{seconds}秒后可再次发送',
+            sendingMsg: '正在发送通知…'
         },
         notification: {
             successMsg: '已发送！',
             errorMsg: '发送失败: {error}'
         },
         receipt: {
+            sending: '发送中…',
             sent: '已发送，等待回执~',
             read: 'ok~收到啦👌',
-            timeout: '可能不在线Q-Q'
+            timeout: '可能不在线Q-Q',
+            failed: '发送失败'
         },
         profile: {
             bindTitle: '绑定账号',
@@ -202,16 +205,19 @@ export const TRANSLATIONS = {
             bubble3: 'Emergency',
             bubble4: 'Claim rewards',
             countdownText: 'Please wait {seconds} seconds',
-            cooldownMsg: 'Cooldown, try again in {seconds}s'
+            cooldownMsg: 'Cooldown, try again in {seconds}s',
+            sendingMsg: 'Sending notification…'
         },
         notification: {
             successMsg: 'Sent！',
             errorMsg: 'Failed to send: {error}'
         },
         receipt: {
+            sending: 'Sending…',
             sent: 'Sent, waiting for reply~',
             read: 'ok~Got it👌',
-            timeout: 'Might be offline Q-Q'
+            timeout: 'Might be offline Q-Q',
+            failed: 'Failed to send'
         },
         profile: {
             bindTitle: 'Bind Account',
@@ -354,16 +360,19 @@ export const TRANSLATIONS = {
             bubble3: '緊急事態',
             bubble4: '報酬受取',
             countdownText: '{seconds}秒お待ちください',
-            cooldownMsg: 'クールダウン中、{seconds}秒後に再試行'
+            cooldownMsg: 'クールダウン中、{seconds}秒後に再試行',
+            sendingMsg: '通知を送信中…'
         },
         notification: {
             successMsg: '送信しました！',
             errorMsg: '送信失敗: {error}'
         },
         receipt: {
+            sending: '送信中…',
             sent: '送信済み、返信待ち~',
             read: 'ok~受け取った👌',
-            timeout: 'オフラインかも Q-Q'
+            timeout: 'オフラインかも Q-Q',
+            failed: '送信失敗'
         },
         profile: {
             bindTitle: 'アカウント登録',
@@ -506,16 +515,19 @@ export const TRANSLATIONS = {
             bubble3: '긴급 상황',
             bubble4: '보상 수령',
             countdownText: '{seconds}초 기다려 주세요',
-            cooldownMsg: '쿨다운 중, {seconds}초 후 다시 시도'
+            cooldownMsg: '쿨다운 중, {seconds}초 후 다시 시도',
+            sendingMsg: '알림 전송 중…'
         },
         notification: {
             successMsg: '전송 완료！',
             errorMsg: '전송 실패: {error}'
         },
         receipt: {
+            sending: '전송 중…',
             sent: '전송됨, 응답 대기~',
             read: 'ok~받았어👌',
-            timeout: '오프라인일수도 Q-Q'
+            timeout: '오프라인일수도 Q-Q',
+            failed: '전송 실패'
         },
         profile: {
             bindTitle: '계정 등록',

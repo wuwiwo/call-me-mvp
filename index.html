@@ -416,6 +416,14 @@
                     </div>
                 </div>
 
+                <!-- 发送失败提示（持久展示，直到下一次成功发起发送；由 notification.js 的
+                     showSendError / clearSendError 写入，正文走 textContent 防注入）。
+                     toast 4 秒就收起了，这里补一条留在页面上的错误态。 -->
+                <div id="sendError" class="send-error" role="alert" hidden>
+                    <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+                    <span id="sendErrorText"></span>
+                </div>
+
                 <!-- 历史入口：首页内切换视图，不跳转（Human 要求） -->
                 <button id="historyEntry" class="history-entry" data-i18n="history.viewEntry">
                     查看通知历史

@@ -357,7 +357,7 @@ export const buttonManager = {
         buttonEl.appendChild(contentEl);
 
         buttonEl.addEventListener('click', () => {
-            this.handleButtonClick(button);
+            this.handleButtonClick(button, buttonEl);
         });
 
         return buttonEl;
@@ -395,8 +395,9 @@ export const buttonManager = {
     /**
      * 处理按钮点击事件
      * @param {Object} button - 按钮配置对象
+     * @param {HTMLElement} [buttonEl] - 被点击的按钮节点（用于发送中 aria-busy 态）
      */
-    handleButtonClick(button) {
+    handleButtonClick(button, buttonEl = null) {
         // 移除这里的用户资料检查，让 notification.sendNotification 来处理
         // if (!state.userProfile) {
         //     notification.show(utils.getTranslation("profile.bindTitle"), false);
@@ -419,6 +420,9 @@ export const buttonManager = {
         }
 
         state.isRequestPending = true;
+        // 发送中态：按钮进入 busy（CSS 负责压暗 + 转圈 loading），
+        // 请求结束（成功或失败）后统一移除；闸门仍由 countdown 负责。
+        if (buttonEl) buttonEl.setAttribute('aria-busy', 'true');
 
         // 开始冷却：写入 lastClickTime、把 canClick 置为 false、启动倒计时，
         // 三件事都由 countdown（唯一责任者）完成，本模块不再自己写（CM-006）。
@@ -443,6 +447,11 @@ export const buttonManager = {
                 // 异常回滚：与失败路径同一处理
                 countdown.cancel();
                 state.isRequestPending = false;
+            })
+            .finally(() => {
+                if (buttonEl) buttonEl.removeAttribute('aria-busy');
+                // 请求结束后把「正在发送通知…」刷回冷却文案（成功）/ 空（失败已回滚）
+                countdown.updateDisplay();
             });
     },
 

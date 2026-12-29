@@ -243,7 +243,7 @@ export const notification = {
             const chip = document.getElementById('receiptStatus');
             if (chip && fresh[0] && fresh[0].receipt === 'read') {
                 const cls = chip.className || '';
-                if (!/\b(read|timeout|sent)\b/.test(cls)) this.setReceiptStatus('read');
+                if (!/\b(read|timeout|sent|sending|error)\b/.test(cls)) this.setReceiptStatus('read');
             }
 
             return changed;
@@ -270,6 +270,12 @@ export const notification = {
         }
 
         state.isRequestPending = true;
+
+        // 发送开始：旧轮询立即失效（否则上一轮的回调可能覆盖“发送中”状态），
+        // 清掉上一次的失败提示，并把回执徽章切到 loading 态。
+        this.stopReceiptPolling();
+        this.clearSendError();
+        this.setReceiptStatus('sending');
 
         // 不再在这里写 `lastClickTime`（CM-006）。
         // 冷却的持久化由 countdown（唯一责任者）在点击链路里完成；
@@ -343,6 +349,8 @@ export const notification = {
                 error: error.message
             });
             this.show(errorMessage, false);
+            this.setReceiptStatus('error');
+            this.showSendError(errorMessage);
             this.addHistoryRecord(buttonData.message, false);
             return false;
         } finally {
@@ -358,22 +366,48 @@ export const notification = {
      * 所以过去没有实际故障，但一旦以后在这里读 `state.userProfile` 之类的字段，
      * 就会静默读到字符串参数 —— 属真实隐患。
      *
-     * @param {"read"|"timeout"|"sent"} statusName 回执状态
+     * @param {"sending"|"read"|"timeout"|"sent"|"error"} statusName 回执状态
      */
     setReceiptStatus(statusName) {
         const el = document.getElementById('receiptStatus');
         if (!el) return;
         const t = utils.getTranslation;
-        if (statusName === 'read') {
+        if (statusName === 'sending') {
+            el.className = 'receipt-status sending';
+            el.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${t('receipt.sending')}`;
+        } else if (statusName === 'read') {
             el.className = 'receipt-status read';
             el.innerHTML = `<i class="fas fa-check-double"></i> ${t('receipt.read')}`;
         } else if (statusName === 'timeout') {
             el.className = 'receipt-status timeout';
             el.innerHTML = `<i class="fas fa-hourglass-half"></i> ${t('receipt.timeout')}`;
+        } else if (statusName === 'error') {
+            el.className = 'receipt-status error';
+            el.innerHTML = `<i class="fas fa-circle-exclamation"></i> ${t('receipt.failed')}`;
         } else {
             el.className = 'receipt-status sent';
             el.innerHTML = `<i class="fas fa-check"></i> ${t('receipt.sent')}<span class="dots-loader"><span></span><span></span><span></span></span>`;
         }
+    },
+
+    /**
+     * 持久展示发送失败提示（toast 只停留 4 秒，失败信息需要留在页面上）。
+     * 正文包含外部 error.message，因此只走 textContent。
+     */
+    showSendError(message) {
+        const box = document.getElementById('sendError');
+        const text = document.getElementById('sendErrorText');
+        if (!box || !text) return;
+        text.textContent = String(message ?? '');
+        box.hidden = false;
+    },
+
+    /** 清除发送失败提示（下一次发送开始时调用）。 */
+    clearSendError() {
+        const box = document.getElementById('sendError');
+        const text = document.getElementById('sendErrorText');
+        if (box) box.hidden = true;
+        if (text) text.textContent = '';
     },
 
     /**

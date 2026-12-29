@@ -262,8 +262,14 @@ export const countdown = {
         this.elements.countdownAvatarEl.textContent =
             state.userProfile?.emoji || CONFIG.defaultAvatar;
 
-        // 更新倒计时文本 - 使用正确的翻译
-        if (this.remainingTime > 0) {
+        // 更新倒计时文本 - 使用正确的翻译。
+        // 请求进行中（state.isRequestPending 由 notification 维护）优先显示发送中文案，
+        // 避免把「冷却中」误当成已经发送完成；请求结束后 updateDisplay() 再切回冷却态。
+        if (this.remainingTime > 0 && state.isRequestPending) {
+            this.elements.countdownTextEl.textContent = utils.getTranslation(
+                'mainPage.sendingMsg'
+            );
+        } else if (this.remainingTime > 0) {
             // 使用 seconds 而不是 time，因为翻译文件中使用的是 {seconds}
             this.elements.countdownTextEl.textContent = utils.formatString(
                 utils.getTranslation('mainPage.cooldownMsg'),
