@@ -278,6 +278,8 @@ export const notification = {
 
         try {
             const msgId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+            // 字段名（message / nickname / emoji / msgId）仍走查询参数：
+            // 手机端 MacroDroid 宏从同名变量读取它们，msgId 仍用于 JSONBin 已读回执。
             const params = new URLSearchParams({
                 message: buttonData.message,
                 nickname: state.userProfile.nickname,
@@ -287,10 +289,34 @@ export const notification = {
 
             const url = `${CONFIG.webhookUrl}?${params}`;
 
-            const response = await fetch(url, {
-                method: 'GET',
-                mode: 'cors'
-            });
+            // 2026-12-29 起改用 MacroDroid 带响应 webhook（ask.macrodroid.com）：
+            // - 方法 POST，正文放纯文本 message（新版带响应版从请求体读取文本，不要发 JSON；
+            //   四个字段的查询参数仍保留在 URL 上，见上方注释）；
+            //   Content-Type 用 text/plain 属于 CORS 安全列表值，浏览器不会发预检。
+            // - 手机端执行完才返回 200（约 3~7s），200/2xx 才算真实送达；
+            //   旧版 GET 会入队即回 200，无法感知超时或失败。
+            // - 30s 超时用 AbortController 中止，按发送失败展示并回滚冷却。
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), CONFIG.webhookTimeoutMs);
+            let response;
+            try {
+                response = await fetch(url, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+                    body: buttonData.message,
+                    signal: controller.signal
+                });
+            } catch (error) {
+                if (error && error.name === 'AbortError') {
+                    throw new Error(utils.getTranslation('receipt.timeout'), {
+                        cause: error
+                    });
+                }
+                throw error;
+            } finally {
+                clearTimeout(timeoutId);
+            }
 
             if (!response.ok) {
                 throw new Error(`HTTP错误: ${response.status} ${response.statusText}`);

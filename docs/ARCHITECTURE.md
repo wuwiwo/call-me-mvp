@@ -53,7 +53,7 @@ history.html
 
 ## 网络模型
 
-1. webhook：`notification.sendNotification()` 将 message、nickname、emoji、msgId 拼入 GET query string。
+1. webhook（2026-12-29 起）：`notification.sendNotification()` 以 **POST** 发往 MacroDroid 带响应地址 `ask.macrodroid.com/<uuid>/mvp`：正文为纯文本 `message`（`Content-Type: text/plain; charset=utf-8`），`message`、`nickname`、`emoji`、`msgId` 仍作为查询参数随 URL 发给手机端宏；30 秒超时（`AbortController`），200/2xx 才视为真实送达。
 2. 回执：成功后 `pollReadStatus()` 每 2 秒 GET JSONBin 公开 endpoint，匹配 `msgId` 与 `status === "read"`，最多 15 次。轮询句柄化、可取消：新发送先取消旧轮询（CM-008）。
 3. 音频/CDN：Font Awesome、Google Fonts 和音效资源也依赖网络/静态资源路径。
 

@@ -1,5 +1,11 @@
 export const CONFIG = {
-    webhookUrl: 'https://trigger.macrodroid.com/6eafac25-d8ec-4aff-b139-ca213fa50423/MVP',
+    // MacroDroid 带响应 webhook（2026-12-29 迁移）：
+    // 旧地址 trigger.macrodroid.com/<uuid>/MVP（GET ?message=...）已弃用，
+    // 新地址为 ask.macrodroid.com/<uuid>/mvp：POST 纯文本正文，等手机端执行完才返回 200。
+    // 路径大小写敏感（/mvp 不是 /MVP）。字段名 message / nickname / emoji / msgId 不变。
+    webhookUrl: 'https://ask.macrodroid.com/6eafac25-d8ec-4aff-b139-ca213fa50423/mvp',
+    // 新版带响应 webhook 要等手机端执行完（实测约 3~7s）；超时上限 30 秒，超时按发送失败处理。
+    webhookTimeoutMs: 30 * 1000,
     cooldownTime: 60, // 冷却时间(秒)
     maxHistoryRecords: 100, // 最大历史记录数
     // 已读回执：JSONBin 公开读（Master Key 仅在 MacroDroid 侧，不入网页）

@@ -293,14 +293,36 @@ const INSTRUMENT = `
 
     // 2) fetch 观测 / 离线桩
     const mode = localStorage.getItem('__fetchMode') || 'off';
-    const stub = window.__stubState = { webhookCalls: 0, binCalls: 0, lastMsgId: null, mode };
+    const stub = window.__stubState = { webhookCalls: 0, binCalls: 0, lastMsgId: null, lastRequest: null, mode };
+    const origFetch = window.fetch.bind(window);
     if (mode !== 'off') {
-        window.fetch = async function (url) {
+        window.fetch = async function (url, options = {}) {
             const u = String(url);
+            // 同源静态资源请求（如 S13 源码扫描）不走桩，交还真实 fetch
+            if (u.indexOf('http') !== 0) return origFetch(url, options);
+            const req = {
+                url: u,
+                method: String(options.method || 'GET').toUpperCase(),
+                contentType: String((options.headers && (options.headers['Content-Type'] || options.headers['content-type'])) || ''),
+                body: typeof options.body === 'string' ? options.body : null,
+                hasSignal: !!(options.signal && typeof options.signal.addEventListener === 'function')
+            };
+            // 'hang'：模拟手机端迟迟不响应，只等 AbortController 超时中止
+            if (mode === 'hang' && u.indexOf('msgId=') !== -1) {
+                stub.webhookCalls += 1;
+                stub.lastRequest = req;
+                return new Promise((resolve, reject) => {
+                    const abort = () => reject(new DOMException('Aborted', 'AbortError'));
+                    if (!options.signal) return; // 无 signal 则永久挂起
+                    if (options.signal.aborted) return abort();
+                    options.signal.addEventListener('abort', abort);
+                });
+            }
             // 'fail-once'：只让**第一次** webhook 调用失败，用于覆盖
             // "失败回滚 → 立即重试成功 → 重新进入冷却" 这条完整链路。
             if (mode === 'fail-once' && stub.webhookCalls === 0 && u.indexOf('msgId=') !== -1) {
                 stub.webhookCalls += 1;
+                stub.lastRequest = req;
                 throw new Error('stub: simulated network failure');
             }
             if (mode === 'fail') {
@@ -310,6 +332,7 @@ const INSTRUMENT = `
             // webhook 请求带 msgId 查询参数
             if (u.indexOf('msgId=') !== -1) {
                 stub.webhookCalls += 1;
+                stub.lastRequest = req;
                 const m = /msgId=([^&]+)/.exec(u);
                 stub.lastMsgId = m ? decodeURIComponent(m[1]) : null;
                 return { ok: true, status: 200, statusText: 'OK', json: async () => ({}) };
@@ -404,7 +427,8 @@ const SNAP = `(async () => {
         longTimeouts: (T.timeoutDelays || []).filter(d => d >= 5000).length,
         active: !!el && el.classList.contains('active'),
         text: document.getElementById('countdownText')?.textContent || '',
-        webhookCalls: st.webhookCalls || 0
+        webhookCalls: st.webhookCalls || 0,
+        lastRequest: st.lastRequest || null
     });
 })()`;
 
@@ -509,6 +533,31 @@ check('成功后有冷却', s.canClick === false, String(s.canClick));
 check('剩余接近 60s（57-60）', s.remaining >= 57 && s.remaining <= 60, String(s.remaining));
 check('恰好武装 1 个 interval', s.armed === 1, String(s.armed));
 check('发出 1 次 webhook 请求', s.webhookCalls === 1, String(s.webhookCalls));
+const req4 = s.lastRequest || {};
+check('webhook 请求方法为 POST', req4.method === 'POST', String(req4.method));
+check(
+    'Content-Type 为 text/plain; charset=utf-8',
+    /^text\/plain;\s*charset=utf-8$/i.test(req4.contentType || ''),
+    String(req4.contentType)
+);
+check(
+    '正文为按钮文案（纯文本，不拼 query/JSON）',
+    req4.body === '呼叫 R4/5（Call R4/5）',
+    JSON.stringify(req4.body)
+);
+check(
+    'URL 指向 ask.macrodroid.com 的 /mvp（带响应版 webhook）',
+    /^https:\/\/ask\.macrodroid\.com\/6eafac25-d8ec-4aff-b139-ca213fa50423\/mvp\?/.test(
+        req4.url || ''
+    ),
+    String(req4.url)
+);
+check(
+    'URL 仍带 message/nickname/emoji/msgId 四个字段',
+    ['message=', 'nickname=', 'emoji=', 'msgId='].every((k) => (req4.url || '').includes(k)),
+    String(req4.url)
+);
+check('请求带 AbortSignal（30s 超时）', req4.hasSignal === true, String(req4.hasSignal));
 check(
     'lastClickTime 已写入且为有限数',
     s.stored !== null && Number.isFinite(parseInt(s.stored, 10)),
@@ -722,6 +771,34 @@ check(
 );
 check('旧回调未解除冷却', sl.afterStale?.canClick === false, String(sl.afterStale?.canClick));
 check('仍只有 1 个 interval', sl.armed === 1, String(sl.armed));
+
+console.log('\n' + '─'.repeat(64));
+console.log('S14 带响应 webhook 超时（30s 无响应 → AbortController 中止 → 失败回滚）');
+console.log('─'.repeat(64));
+await seed({ fetchMode: 'hang' });
+check('首页按钮可点击', (await clickFirstButton()) === 'ok');
+await wait(500);
+s = await snap();
+check('等待响应期间处于冷却中', s.canClick === false, String(s.canClick));
+check('已发出 1 次 webhook 请求', s.webhookCalls === 1, String(s.webhookCalls));
+// 等满 30s 超时 + 1.2s 余量
+await wait(31200);
+s = await snap();
+const timeoutUi = JSON.parse(
+    await evalJs(`JSON.stringify({
+        toast: document.getElementById('notification')?.textContent || '',
+        status: (JSON.parse(localStorage.getItem('notificationHistory') || '[]')[0] || {})._status || ''
+    })`)
+);
+check('超时后 canClick 恢复 true（失败回滚）', s.canClick === true, String(s.canClick));
+check('超时后清除 lastClickTime', s.stored === null, String(s.stored));
+check('超时后 interval 已释放（armed = 0）', s.armed === 0, String(s.armed));
+check(
+    '超时 toast 为发送失败 + 离线提示',
+    timeoutUi.toast.includes('发送失败') && timeoutUi.toast.includes('可能不在线'),
+    JSON.stringify(timeoutUi.toast)
+);
+check('超时历史记录记为 error', timeoutUi.status === 'error', String(timeoutUi.status));
 
 console.log('\n' + '─'.repeat(64));
 console.log('S12 页面异常检查');

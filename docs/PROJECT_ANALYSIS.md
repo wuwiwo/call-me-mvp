@@ -9,7 +9,7 @@
 
 ## 项目是什么
 
-Call Me MVP 是一个纯前端、静态部署的通知推送工具。用户绑定昵称与 Emoji 后，点击首页通知按钮，通过 Fetch GET 请求向 MacroDroid webhook 发送消息；发送结果写入浏览器 LocalStorage，并可在历史页查看。最近版本还增加了 JSONBin 轮询形式的已读回执、密码访问提示与新手引导。
+Call Me MVP 是一个纯前端、静态部署的通知推送工具。用户绑定昵称与 Emoji 后，点击首页通知按钮，通过 Fetch POST（纯文本正文 + 字段查询参数）向 MacroDroid 带响应 webhook 发送消息；发送结果写入浏览器 LocalStorage，并可在历史页查看。最近版本还增加了 JSONBin 轮询形式的已读回执、密码访问提示与新手引导。
 
 ### 当前技术栈与部署
 
@@ -24,7 +24,7 @@ Call Me MVP 是一个纯前端、静态部署的通知推送工具。用户绑�
 | 功能               | 状态                   | 源码事实                                                                                                          |
 | ------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | 首页通知按钮       | 部分完成               | `buttonManager` 动态渲染按钮并调用 `notification.sendNotification`。成功/失败链路存在，但状态由多个模块共同维护。 |
-| MacroDroid webhook | 已完成（依赖外部服务） | `notification.js:85-112` 以 GET + query string 发起请求，并检查 `response.ok`。                                   |
+| MacroDroid webhook | 已完成（依赖外部服务） | `notification.sendNotification()` 以 POST 发往带响应地址，正文为纯文本 message、查询参数带 message/nickname/emoji/msgId，30 秒超时，并检查 `response.ok`。 |
 | 冷却倒计时         | 部分完成               | `state`、`main`、`buttonManager`、`countdown` 都参与冷却状态；存在重复写入和重复定时器风险。                      |
 | 用户资料           | 已完成                 | `profile.js` 保存昵称和 Emoji 到 `userProfile`。输入来自用户并直接进入动态 HTML 的风险见技术债。                  |
 | 按钮编辑/自定义    | 存在问题               | 自定义已有按钮编辑路径访问不存在的 `.icon-selector`；默认 ID 也会被重写。                                         |

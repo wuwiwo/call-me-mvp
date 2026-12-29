@@ -6,7 +6,7 @@
 
 ## 项目概览
 
-Call Me MVP 是一个纯前端静态通知工具：用户设置昵称和 Emoji，点击首页按钮后通过 Fetch GET 请求向 MacroDroid webhook 发送通知。项目使用原生 JavaScript ES Modules、HTML、CSS 和 LocalStorage，无前端框架、无构建步骤、无后端。
+Call Me MVP 是一个纯前端静态通知工具：用户设置昵称和 Emoji，点击首页按钮后通过 Fetch POST（纯文本正文 + 字段查询参数）向 MacroDroid 带响应 webhook 发送通知。项目使用原生 JavaScript ES Modules、HTML、CSS 和 LocalStorage，无前端框架、无构建步骤、无后端。
 
 主要入口与模块：
 
@@ -237,6 +237,7 @@ LocalStorage key：
 - `buttonManager.js`、`history.js`：动态 HTML 可能承载用户输入。
 - `state.js`、`main.js`、`buttonManager.js`、`notification.js`：冷却状态只读 `state.canClick`；冷却转换与 `lastClickTime` 写入由 `countdown.js` 独占（CM-006）。
 - `history.html`：只加载 `history.js`，由其自行调用 `language.init()`（CM-007）。
+- `notification.js`（2026-12-29 webhook 迁移）：请求发往 MacroDroid **带响应版** webhook `https://ask.macrodroid.com/6eafac25-d8ec-4aff-b139-ca213fa50423/mvp`（路径 `/mvp` 小写、大小写敏感；旧 `trigger.macrodroid.com/.../MVP` 已弃用）。协议固定为 **POST + `Content-Type: text/plain; charset=utf-8`**，正文是纯文本 `message`，同时 URL 查询参数仍带 `message / nickname / emoji / msgId`（手机端宏从同名变量读取，回执靠 `msgId`）；等待手机端执行完才回 200，30 秒超时（`CONFIG.webhookTimeoutMs` + `AbortController`）按失败处理并回滚冷却。`tools/cooldown.mjs` 的 S4/S14 钉住这些契约。
 - `notification.js`：已读回执轮询句柄化、可取消；新发送先 `stopReceiptPolling()` 使旧轮询失效，同一时刻活跃轮询 ≤ 1（CM-008）。
 - `index.html` / `index.css`（UI-15）：首页顶部留白**只有一处来源** —— `body.home-page` 的
   `padding-top: calc(var(--topbar-h) + var(--content-top-gap))`（`--content-top-gap` 恒为 48px），

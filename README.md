@@ -159,7 +159,8 @@ call-me-mvp/
 
 ```javascript
 export const CONFIG = {
-    webhookUrl: 'YOUR_WEBHOOK_URL_HERE', // 修改为你的 webhook 地址
+    webhookUrl: 'YOUR_WEBHOOK_URL_HERE', // 修改为你的 webhook 地址（MacroDroid 带响应版：POST 纯文本正文）
+    webhookTimeoutMs: 30 * 1000, // 等待手机端响应的超时（毫秒）
     cooldownTime: 60, // 冷却时间（秒）
     maxHistoryRecords: 100 // 最大历史记录数
     // ... 其他配置

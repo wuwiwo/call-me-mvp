@@ -379,7 +379,7 @@ export const history = {
             errorEl.className = 'history-error';
             // 只写本地化的「未送达，可稍后重试」。**不得**把 `item.webhook`
             // 渲染到页面上：那是完整 webhook 地址（含 MacroDroid 触发 ID），
-            // 失败时出现「Webhook: https://trigger.macrodroid.com/…」既无助于用户，
+            // 失败时出现「Webhook: https://ask.macrodroid.com/…」既无助于用户，
             // 也把长期可复用的触发入口暴露在界面上（UI-27）。
             // 也刻意不写「发送失败」—— 右上角 tag 已经是这四个字，重复一遍只显得脏。
             errorEl.textContent = utils.getTranslation('history.sendFailedHint');

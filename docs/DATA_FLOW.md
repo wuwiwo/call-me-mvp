@@ -46,7 +46,7 @@ DOMContentLoaded
   -> countdown.start()
   -> notification.sendNotification(buttonData)
        -> 检查 userProfile
-       -> GET webhookUrl?message&nickname&emoji&msgId
+       -> POST webhookUrl?message&nickname&emoji&msgId（正文纯文本 message，30s 超时）
        -> 成功：toast、写 notificationHistory、显示 sent、开始回执轮询
        -> 失败：错误 toast、写 error 历史
   -> then(success)
@@ -57,7 +57,7 @@ DOMContentLoaded
 
 ## Webhook 与已读回执
 
-- webhook 是 GET，参数经 `URLSearchParams` 编码；HTTP 非 2xx 被视为失败。
+- webhook 是 MacroDroid 带响应版地址（`ask.macrodroid.com/<uuid>/mvp`），POST 纯文本正文（`message`），字段参数仍经 `URLSearchParams` 编码放在查询串；手机端执行完才返回 200，HTTP 非 2xx 或 30 秒超时都被视为失败。
 - 成功后每 2 秒读取 JSONBin；读取到同一 `msgId` 且 `status=read` 就更新回执，否则约 30 秒后 timeout。
 - 轮询已句柄化、可取消（CM-008）：新一次发送会先 `stopReceiptPolling()` 使旧轮询失效（代际守卫），同一时刻活跃轮询 ≤ 1；`#receiptStatus` 只反映最新一次发送的回执。
 
